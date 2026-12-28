@@ -128,6 +128,7 @@ Web 构建会把应用壳、字体、数学引擎、ONNX Runtime、三个模型�
 - PWA 离线：首次加载完成 Service Worker 预缓存（208 项、约 344 MB，包含 Whisper / Pix2Text / CoMER 模型）后，断网重载仍可计算 2+3×4=14；缓存检查确认三类模型均已进入 Cache Storage。
 - 本地模型：在 Chrome 中分别验证 Whisper 空白音频推理、Pix2Text 从测试图片识别出公式、CoMER 从手写笔画识别出公式；识别结果均经过可编辑预览。扫描与手写模型是在 Vite 开发服务器下完成推理验证的，最终离线资源打包通过上述 PWA 缓存检查间接确认。
 - 安卓：调试 APK 构建成功，大小 238,210,051 字节（约 227 MB）；包名为 app.lecal.calculator，minSdk 26、targetSdk 37；v2 签名校验通过；APK 内已核对包含 Whisper、Pix2Text、CoMER 模型文件与 PWA 图标；清单权限为 INTERNET、RECORD_AUDIO、MODIFY_AUDIO_SETTINGS、CAMERA、VIBRATE。尚未在模拟器或实体安卓设备上安装操作，触控、麦克风权限弹窗和 WebView 识别性能留待真机验证。
+- 干净克隆复现：在独立临时目录克隆提交 `0d199dd` 后，`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`（27 项）、`pnpm build`、`pnpm exec cap sync android` 与 Gradle `assembleDebug` 全部成功；APK 为 238,210,035 字节，同样包含三套模型资源；克隆的 Git 树哈希与源仓库一致（`fe18edd…`）。
 
 ## 尚未覆盖 / 后续
 

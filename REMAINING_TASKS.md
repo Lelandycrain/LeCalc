@@ -10,6 +10,7 @@
 - 全部品牌、目录、浏览器存储键、PWA 名称和安卓包名（`app.lecal.calculator`）从 xCal 改为 LeCal；L= 新图标已重新生成，PWA/安卓图标已更新。
 - 源码、测试、锁文件、`public/` 下的模型（约 199 MB）与 ONNX Runtime、安卓工程源码、文档和截图已提交并推送到 GitHub。
 - 仓库不包含 `node_modules`、`dist`、Android 的 `build/`、`cap sync` 生成的 `android/app/src/main/assets/public` 和调试 APK；它们都不是构建输入，可按 README 重新生成。
+- 已在独立临时目录克隆该提交并重新安装依赖：Web 的 `pnpm typecheck`、27 项单测和 `pnpm build` 通过；安卓的 `cap sync` 与 `assembleDebug` 也成功，生成的 APK 为 238,210,035 字节；克隆的树哈希与源仓库一致。
 - DSH 的工作区注册记录（标题和环境目录）已改为 LeCal；需要完全退出并重新打开 DeepSeek Harness 后生效。
 
 ## 明天第一时间
@@ -52,3 +53,4 @@
 - PWA 离线：预缓存 208 项（含 Whisper / Pix2Text / CoMER），断网重载计算 2+3×4=14。
 - 安卓：Gradle 构建成功，app-debug.apk 约 227 MB（238,210,051 字节），applicationId 为 app.lecal.calculator，minSdk 26、targetSdk 37，v2 签名通过，模型资源已打包；未做真机/模拟器触摸与权限实测。
 - 本地模型推理曾经实测：Whisper 空白音频推理、Pix2Text 识别测试图、CoMER 识别手写笔画。
+- 干净克隆复现（提交 0d199dd）：`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`（27 项）、`pnpm build`、`pnpm exec cap sync android`、`gradlew.bat :app:assembleDebug` 全部通过；APK 238,210,035 字节；Git 树哈希 `fe18edd7ef30f7261cd9afa539e68b5db8775c9c` 与源仓库一致。
