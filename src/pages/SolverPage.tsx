@@ -1,0 +1,253 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Check, Sigma, Sparkles } from 'lucide-react';
+import { MathField } from '../input/MathField';
+import { MathKeypad } from '../input/MathKeypad';
+import { MathInputTools } from '../input/MathInputTools';
+import { MathFormula } from '../components/MathFormula';
+import { ResultDisplay } from '../components/ResultDisplay';
+import { getActiveMathEditor } from '../input/mathEditorBus';
+import { solve } from '../math/client';
+import { translateError } from '../math/errors';
+import { fail, type MathFailure } from '../math/types';
+import { useAppStore } from '../store/appStore';
+import { useToastStore } from '../store/toastStore';
+
+const EXAMPLES: Array<{ label: string; latex: string }> = [
+  { label: '解一元二次方程', latex: 'x^{2}-5x+6=0' },
+  { label: '解方程组', latex: '\\begin{cases}x+y=3\\\\x-y=1\\end{cases}' },
+  { label: '解不等式', latex: 'x^{2}<4' },
+  { label: '定积分', latex: '\\int_0^{\\pi}\\sin x\\,dx' },
+  { label: '极限', latex: '\\lim_{x\\to0}\\frac{\\sin x}{x}' },
+  { label: '求导', latex: '\\frac{d}{dx}\\left(x^{3}+\\sin x\\right)' },
+  { label: '符号求和', latex: '\\sum_{k=1}^{n}k^{2}' },
+  { label: '复根', latex: 'x^{2}+1=0' }
+];
+
+export function SolverPage() {
+  const navigate = useNavigate();
+  const solveState = useAppStore(state => state.solve);
+  const settings = useAppStore(state => state.settings);
+  const setSolveLatex = useAppStore(state => state.setSolveLatex);
+  const setSolveResult = useAppStore(state => state.setSolveResult);
+  const setSolveComplex = useAppStore(state => state.setSolveComplex);
+  const setSolveVariable = useAppStore(state => state.setSolveVariable);
+  const addHistory = useAppStore(state => state.addHistory);
+  const addGraphExpression = useAppStore(state => state.addGraphExpression);
+  const updateSettings = useAppStore(state => state.updateSettings);
+  const showToast = useToastStore(state => state.showToast);
+
+  const [error, setError] = useState<MathFailure | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [second, setSecond] = useState(false);
+  const result = solveState.result;
+
+  const changeInput = (latex: string) => {
+    setSolveLatex(latex);
+    if (error) setError(null);
+  };
+
+  const runSolve = async (variableOverride?: string) => {
+    if (busy) return;
+    const latex = getActiveMathEditor()?.getLatex() ?? solveState.latex;
+    if (!latex.trim()) {
+      setError(fail('empty'));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const outcome = await solve(latex, settings.angleMode, {
+        complex: solveState.complex,
+        variable: variableOverride ?? (solveState.variable || undefined)
+      }, settings.digits);
+      if (outcome.ok) {
+        setSolveLatex(latex);
+        setSolveResult(outcome);
+        addHistory({
+          workspace: 'solve',
+          inputLatex: outcome.inputLatex ?? latex,
+          inputPlain: outcome.inputPlain ?? latex,
+          label: outcome.label ?? '=',
+          exactLatex: outcome.exactLatex,
+          exactPlain: outcome.exactPlain,
+          approxLatex: outcome.approxLatex,
+          approxPlain: outcome.approxPlain,
+          preferApprox: outcome.preferApprox,
+          angleMode: settings.angleMode,
+          kind: outcome.kind
+        });
+      } else {
+        setSolveResult(null);
+        setError(outcome);
+      }
+    } catch (err) {
+      setSolveResult(null);
+      setError(translateError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clear = () => {
+    setSolveLatex('');
+    setSolveResult(null);
+    setSolveVariable('');
+    setError(null);
+    getActiveMathEditor()?.clear();
+  };
+
+  const toggleAngle = () => {
+    updateSettings({ angleMode: settings.angleMode === 'DEG' ? 'RAD' : 'DEG' });
+    setSolveResult(null);
+    setError(null);
+  };
+
+  const toggleComplex = () => {
+    setSolveComplex(!solveState.complex);
+    setSolveResult(null);
+    setError(null);
+  };
+
+  const chooseExample = (latex: string) => {
+    setSolveLatex(latex);
+    setSolveResult(null);
+    setSolveVariable('');
+    setError(null);
+    window.setTimeout(() => getActiveMathEditor()?.focus(), 20);
+  };
+
+  const chooseVariable = (variable: string) => {
+    setSolveVariable(variable);
+    void runSolve(variable);
+  };
+
+  const plotResult = () => {
+    const inputLatex = result?.inputLatex ?? solveState.latex;
+    addGraphExpression(inputLatex);
+    navigate('/graph');
+  };
+
+  const graphExpression = result?.inputLatex ?? solveState.latex;
+
+  return (
+    <div className="page page--solver">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">SOLVE · 符号与数值</p>
+          <h1>求解</h1>
+          <p className="page-subtitle">把方程、不等式和微积分交给符号内核，先看精确形式，再看数值。</p>
+        </div>
+        <div className="page-header__status">
+          <span className="status-pill"><span className="status-pill__dot" /> {settings.angleMode}</span>
+          <span className="status-pill">精确形式 + 数值</span>
+        </div>
+      </header>
+
+      <div className="solver-layout">
+        <section className="solver-main card" aria-label="求解输入">
+          <div className="solver-options">
+            <button type="button" className="status-chip" onClick={toggleAngle} title="切换三角单位">
+              <span className="status-chip__dot" /> {settings.angleMode}
+            </button>
+            <button type="button" className={'option-toggle ' + (solveState.complex ? 'is-on' : '')} aria-pressed={solveState.complex} onClick={toggleComplex}>
+              {solveState.complex && <Check size={13} />} 包含复数解
+            </button>
+            <span className="solver-options__hint">等号是关系符号，按“求解”计算</span>
+          </div>
+          <div className="solver-stage">
+            <div className="stage-head">
+              <p className="calc-stage__label">方程 / 表达式</p>
+              <MathInputTools compact />
+            </div>
+            <MathField
+              value={solveState.latex}
+              onChange={changeInput}
+              placeholder="输入方程、不等式、方程组，或一个微积分表达式"
+              ariaLabel="求解输入"
+              onSubmit={() => { void runSolve(); }}
+            />
+          </div>
+
+          {error && (
+            <div className="error-banner" role="alert">
+              <AlertCircle size={18} />
+              <div><strong>{error.message}</strong>{error.detail && <small>{error.detail}</small>}</div>
+            </div>
+          )}
+
+          {result && (
+            <>
+              <ResultDisplay
+                result={result}
+                inputLatex={result.inputLatex ?? solveState.latex}
+                inputPlain={result.inputPlain ?? solveState.latex}
+                source="求解"
+                onGraph={plotResult}
+                className="solver-result"
+              />
+              {!!result.variables?.length && result.variables.length > 1 && (
+                <div className="variable-picker">
+                  <span>按变量求解</span>
+                  {result.variables.map(variable => (
+                    <button key={variable} type="button" className={'chip ' + (solveState.variable === variable ? 'chip--active' : '')} onClick={() => chooseVariable(variable)}>
+                      {variable}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {!result && !error && (
+            <div className="calc-hint">
+              <Sigma size={16} />
+              <span>{solveState.latex ? '按“求解”查看精确结果、数值近似和图形。' : '可以输入方程、不等式、方程组、积分、极限、求和或含参表达式。'}</span>
+            </div>
+          )}
+
+          <MathKeypad
+            submitKind="solve"
+            showScience
+            showRelations
+            second={second}
+            onToggleSecond={() => setSecond(!second)}
+            onSubmit={() => { void runSolve(); }}
+            onClear={clear}
+          />
+        </section>
+
+        <aside className="solver-side">
+          <section className="card solver-examples">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">TRY IT</p>
+                <h2>从一个例子开始</h2>
+              </div>
+              <Sparkles size={18} />
+            </div>
+            <div className="example-list">
+              {EXAMPLES.map(example => (
+                <button key={example.label} type="button" className="example-item" onClick={() => chooseExample(example.latex)}>
+                  <span>{example.label}</span>
+                  <small><MathFormula latex={example.latex} ariaLabel={example.label} /></small>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card solver-notes">
+            <h3>求解约定</h3>
+            <ul>
+              <li>实数解优先；开启“包含复数解”后也显示 <em>a+bi</em> 根。</li>
+              <li>方程组用花括号、逗号或逗号分隔输入。</li>
+              <li>不定积分不自动补积分常数，定积分与极限会给出精确值。</li>
+              <li>无法符号求解时明确提示，不会把数值猜测伪装成解析解。</li>
+            </ul>
+            <p className="solver-notes__foot">{graphExpression ? '结果可一键送入绘图。' : '求解完成后可回填、绘图与分享。'}</p>
+          </section>
+        </aside>
+      </div>
+      <p className="calc-footnote">符号运算在本机 Worker 中运行 · 结果始终可回填和检查</p>
+    </div>
+  );
+}

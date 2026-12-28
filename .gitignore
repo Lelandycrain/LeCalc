@@ -1,0 +1,27 @@
+node_modules
+dist
+dev-dist
+.vite
+*.log
+*.tsbuildinfo
+.DS_Store
+test-results
+playwright-report
+blob-report
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+android/.idea
+android/gradle-build.log
+
+# Local reference material kept on this machine only
+新建文件夹/
+新建文件夹.zip
+
+# Local secrets / signing material (never commit)
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks

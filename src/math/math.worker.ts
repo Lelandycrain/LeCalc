@@ -1,0 +1,50 @@
+import { calculateLatex, inputTextFromLatex, solveLatex } from './evaluate';
+import { sampleGraphExpressions } from './graph';
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions } from './types';
+
+interface GraphViewportPayload {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+export type MathWorkerRequest =
+  | { id: number; action: 'calculate'; latex: string; angleMode: AngleMode; digits?: number }
+  | { id: number; action: 'solve'; latex: string; angleMode: AngleMode; digits?: number; options?: SolveOptions }
+  | { id: number; action: 'sample'; angleMode: AngleMode; expressions: Array<{ id: string; latex: string }>; viewport: GraphViewportPayload; samples?: number };
+
+export type MathWorkerResponse =
+  | { id: number; ok: true; value: MathOutcome | SampledCurve[] }
+  | { id: number; ok: false; error: string }
+  | { ready: true };
+
+self.onmessage = (event: MessageEvent<MathWorkerRequest>) => {
+  const request = event.data;
+  try {
+    let value: MathOutcome | SampledCurve[];
+    if (request.action === 'sample') {
+      value = sampleGraphExpressions(request.expressions, request.viewport, request.angleMode, request.samples ?? 480);
+    } else if (request.action === 'solve') {
+      value = solveLatex(request.latex, request.angleMode, request.options, request.digits ?? 12);
+    } else {
+      value = calculateLatex(request.latex, request.angleMode, request.digits ?? 12);
+    }
+    if (request.action !== 'sample' && value && 'ok' in value && value.ok) {
+      value = {
+        ...value,
+        inputLatex: value.inputLatex ?? request.latex,
+        inputPlain: value.inputPlain ?? inputTextFromLatex(request.latex, request.angleMode)
+      };
+    }
+    const response: MathWorkerResponse = { id: request.id, ok: true, value };
+    self.postMessage(response);
+  } catch (error) {
+    const response: MathWorkerResponse = { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
+    self.postMessage(response);
+  }
+};
+
+// Tell the client that module loading finished, so the first calculation is
+// not posted into a worker whose message handler is not installed yet.
+self.postMessage({ ready: true });

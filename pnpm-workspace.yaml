@@ -1,0 +1,9 @@
+packages:
+  - '.'
+
+ignoredBuiltDependencies:
+  - onnxruntime-node
+  - protobufjs
+  - sharp
+
+strictDepBuilds: false

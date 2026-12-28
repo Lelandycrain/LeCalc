@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { ClipboardPaste, Keyboard, Mic, PenLine, ScanLine } from 'lucide-react';
+import { getActiveMathEditor } from './mathEditorBus';
+import { VoicePanel } from './VoicePanel';
+import { HandwritingPanel } from './HandwritingPanel';
+import { ScanPanel } from './ScanPanel';
+import { LatexPanel } from './LatexPanel';
+import { useToastStore } from '../store/toastStore';
+
+type Tool = 'voice' | 'handwriting' | 'scan' | 'latex' | null;
+
+interface MathInputToolsProps {
+  compact?: boolean;
+  /** Use 'dark' on a paper-like light surface such as handwriting or share cards. */
+  className?: string;
+}
+
+export function MathInputTools({ compact = false, className = '' }: MathInputToolsProps) {
+  const [tool, setTool] = useState<Tool>(null);
+  const showToast = useToastStore(state => state.showToast);
+
+  const requireEditor = (next: Exclude<Tool, null>) => {
+    if (!getActiveMathEditor()) {
+      showToast('先点一下数学输入框，再选择输入方式');
+      return;
+    }
+    setTool(next);
+  };
+
+  const insertFormula = (latex: string) => {
+    const editor = getActiveMathEditor();
+    if (!editor) {
+      showToast('没有找到正在编辑的数学输入框');
+      return;
+    }
+    editor.insert(latex, 'after');
+    showToast('公式已插入，可继续修改');
+  };
+
+  const focusKeyboard = () => {
+    const editor = getActiveMathEditor();
+    if (!editor) {
+      showToast('先点一下数学输入框，或直接使用键盘输入');
+      return;
+    }
+    editor.focus();
+  };
+
+  return (
+    <>
+      <div className={'input-tools ' + (compact ? 'input-tools--compact ' : '') + className} role="toolbar" aria-label="数学输入方式">
+        <button type="button" className="input-tool" onClick={focusKeyboard} title="聚焦数学输入框" aria-label="键盘输入">
+          <Keyboard size={16} /><span className="input-tool__label">键盘</span>
+        </button>
+        <button type="button" className="input-tool" onClick={() => requireEditor('handwriting')} title="手写公式（本地模型）" aria-label="手写输入">
+          <PenLine size={16} /><span className="input-tool__label">手写</span>
+        </button>
+        <button type="button" className="input-tool" onClick={() => requireEditor('scan')} title="拍照或选择图片识别公式（本地模型）" aria-label="扫描输入">
+          <ScanLine size={16} /><span className="input-tool__label">扫描</span>
+        </button>
+        <button type="button" className="input-tool" onClick={() => requireEditor('voice')} title="语音说公式（本地 Whisper）" aria-label="语音输入">
+          <Mic size={16} /><span className="input-tool__label">语音</span>
+        </button>
+        <button type="button" className="input-tool" onClick={() => requireEditor('latex')} title="粘贴 LaTeX 或 Markdown 公式" aria-label="粘贴 LaTeX">
+          <ClipboardPaste size={16} /><span className="input-tool__label">LaTeX</span>
+        </button>
+      </div>
+      {tool === 'voice' && <VoicePanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+      {tool === 'handwriting' && <HandwritingPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+      {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+      {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+    </>
+  );
+}

@@ -1,0 +1,376 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { openDB } from 'idb';
+import type { AngleMode, HistoryEntry, MathSuccess } from '../math/types';
+
+export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
+export type ThemeSetting = 'system' | 'light' | 'dark';
+export type CopyFormat = 'plain' | 'latex' | 'markdown-inline' | 'markdown-block';
+export type MarkdownDelimiter = 'dollar' | 'paren';
+
+export interface Settings {
+  theme: ThemeSetting;
+  angleMode: AngleMode;
+  digits: number;
+  defaultCopyFormat: CopyFormat;
+  markdownDelimiter: MarkdownDelimiter;
+  haptics: boolean;
+  solverComplex: boolean;
+}
+
+export interface GraphExpression {
+  id: string;
+  latex: string;
+  color: string;
+  visible: boolean;
+}
+
+export interface GraphViewport {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+export interface Stroke {
+  points: Array<{ x: number; y: number; pressure?: number }>;
+}
+
+export interface InkData {
+  width: number;
+  height: number;
+  strokes: Stroke[];
+}
+
+export interface NoteBlock {
+  id: string;
+  type: 'text' | 'math' | 'graph' | 'ink';
+  text?: string;
+  latex?: string;
+  result?: MathSuccess | null;
+  computeError?: string | null;
+  /** LaTeX expressions plotted by a graph block. */
+  graphExpressions?: string[];
+  ink?: InkData;
+}
+
+export interface NotePage {
+  id: string;
+  title: string;
+  blocks: NoteBlock[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ShareCardData {
+  expressionLatex: string;
+  resultLatex: string;
+  label: '=' | '≈';
+  source: string;
+  expressionPlain?: string;
+  resultPlain?: string;
+  hasResult?: boolean;
+}
+
+export interface SharePayload {
+  title: string;
+  plain: string;
+  markdown: string;
+  latex?: string;
+  card?: ShareCardData;
+}
+
+export interface SolveState {
+  latex: string;
+  result: MathSuccess | null;
+  complex: boolean;
+  variable: string;
+}
+
+export interface PersistedState {
+  settings: Settings;
+  calcLatex: string;
+  calcMode: 'basic' | 'scientific';
+  calcSecond: boolean;
+  memoryLatex: string | null;
+  memoryPlain: string | null;
+  solve: SolveState;
+  graphExpressions: GraphExpression[];
+  graphViewport: GraphViewport;
+  traceX: number | null;
+  notePages: NotePage[];
+  activePageId: string;
+  history: HistoryEntry[];
+}
+
+export interface AppState extends PersistedState {
+  hydrated: boolean;
+  shareRequest: SharePayload | null;
+  setHydrated: (value: boolean) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+  setCalcLatex: (value: string) => void;
+  setCalcMode: (mode: 'basic' | 'scientific') => void;
+  setCalcSecond: (value: boolean) => void;
+  setMemory: (plain: string, latex: string) => void;
+  clearMemory: () => void;
+  addHistory: (entry: Omit<HistoryEntry, 'id' | 'createdAt'>) => void;
+  removeHistory: (id: string) => void;
+  clearHistory: () => void;
+  setSolveLatex: (latex: string) => void;
+  setSolveResult: (result: MathSuccess | null) => void;
+  setSolveComplex: (value: boolean) => void;
+  setSolveVariable: (value: string) => void;
+  addGraphExpression: (latex: string) => string;
+  updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
+  removeGraphExpression: (id: string) => void;
+  setGraphViewport: (patch: Partial<GraphViewport>) => void;
+  setTraceX: (value: number | null) => void;
+  createNotePage: (title?: string) => string;
+  deleteNotePage: (id: string) => void;
+  renameNotePage: (id: string, title: string) => void;
+  setActivePage: (id: string) => void;
+  addNoteBlock: (pageId: string, type: NoteBlock['type'], afterBlockId?: string) => string;
+  updateNoteBlock: (pageId: string, blockId: string, patch: Partial<NoteBlock>) => void;
+  removeNoteBlock: (pageId: string, blockId: string) => void;
+  moveNoteBlock: (pageId: string, blockId: string, direction: -1 | 1) => void;
+  replaceNotePage: (page: NotePage) => void;
+  openShare: (payload: SharePayload) => void;
+  closeShare: () => void;
+}
+
+export const GRAPH_COLORS = ['#d9541f', '#0e766e', '#6658c7', '#b7791f', '#b4436c', '#3f6ea5'];
+
+export function newId(prefix = 'id'): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return prefix + '-' + crypto.randomUUID();
+  return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+}
+
+function makePage(title = '未命名笔记'): NotePage {
+  const now = Date.now();
+  return { id: newId('page'), title, blocks: [], createdAt: now, updatedAt: now };
+}
+
+function initialPage(): NotePage {
+  const now = Date.now();
+  const page: NotePage = {
+    id: newId('page'),
+    title: '第一页笔记',
+    blocks: [
+      { id: newId('block'), type: 'text', text: '在这里记录推导。数学块会自动计算，图形块和墨迹块可以随时插入。' },
+      { id: newId('block'), type: 'math', latex: 'x^2-5x+6=0', result: null }
+    ],
+    createdAt: now,
+    updatedAt: now
+  };
+  return page;
+}
+
+const initialNotePage = initialPage();
+const initialSettings: Settings = {
+  theme: 'system',
+  angleMode: 'DEG',
+  digits: 12,
+  defaultCopyFormat: 'markdown-block',
+  markdownDelimiter: 'dollar',
+  haptics: true,
+  solverComplex: false
+};
+
+export const DEMO_GRAPH: GraphExpression[] = [
+  { id: 'demo-parabola', latex: 'y=x^2', color: GRAPH_COLORS[0], visible: true },
+  { id: 'demo-sine', latex: 'y=\\sin(2x)', color: GRAPH_COLORS[1], visible: true }
+];
+
+let dbPromise: Promise<import('idb').IDBPDatabase<unknown>> | null = null;
+function getDb() {
+  if (!dbPromise) {
+    dbPromise = openDB('lecal-storage', 1, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      }
+    });
+  }
+  return dbPromise;
+}
+
+const indexedStorage: StateStorage = {
+  async getItem(name) {
+    const db = await getDb();
+    return (await db.get('kv', name)) as string | null;
+  },
+  async setItem(name, value) {
+    const db = await getDb();
+    await db.put('kv', value, name);
+  },
+  async removeItem(name) {
+    const db = await getDb();
+    await db.delete('kv', name);
+  }
+};
+
+const fallbackStorage: StateStorage = {
+  getItem(name) {
+    try { return localStorage.getItem(name); } catch { return null; }
+  },
+  setItem(name, value) {
+    try { localStorage.setItem(name, value); } catch { /* storage unavailable */ }
+  },
+  removeItem(name) {
+    try { localStorage.removeItem(name); } catch { /* storage unavailable */ }
+  }
+};
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
+      hydrated: false,
+      shareRequest: null,
+      settings: initialSettings,
+      calcLatex: '',
+      calcMode: 'scientific',
+      calcSecond: false,
+      memoryLatex: null,
+      memoryPlain: null,
+      solve: { latex: '', result: null, complex: false, variable: '' },
+      graphExpressions: DEMO_GRAPH,
+      graphViewport: { xMin: -10, xMax: 10, yMin: -6.2, yMax: 6.2 },
+      traceX: null,
+      notePages: [initialNotePage],
+      activePageId: initialNotePage.id,
+      history: [],
+      setHydrated: (value) => set({ hydrated: value }),
+      updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
+      setCalcLatex: (value) => set({ calcLatex: value }),
+      setCalcMode: (mode) => set({ calcMode: mode }),
+      setCalcSecond: (value) => set({ calcSecond: value }),
+      setMemory: (plain, latex) => set({ memoryPlain: plain, memoryLatex: latex }),
+      clearMemory: () => set({ memoryLatex: null, memoryPlain: null }),
+      addHistory: (entry) => set(state => ({
+        history: [
+          { ...entry, id: newId('history'), createdAt: Date.now() },
+          ...state.history
+        ].slice(0, 1000)
+      })),
+      removeHistory: (id) => set(state => ({ history: state.history.filter(e => e.id !== id) })),
+      clearHistory: () => set({ history: [] }),
+      setSolveLatex: (latex) => set(state => ({ solve: { ...state.solve, latex, result: null } })),
+      setSolveResult: (result) => set(state => ({ solve: { ...state.solve, result } })),
+      setSolveComplex: (complex) => set(state => ({ solve: { ...state.solve, complex }, settings: { ...state.settings, solverComplex: complex } })),
+      setSolveVariable: (variable) => set(state => ({ solve: { ...state.solve, variable } })),
+      addGraphExpression: (latex) => {
+        const state = get();
+        const id = newId('graph');
+        const color = GRAPH_COLORS[state.graphExpressions.length % GRAPH_COLORS.length];
+        set({ graphExpressions: [...state.graphExpressions, { id, latex, color, visible: true }] });
+        return id;
+      },
+      updateGraphExpression: (id, patch) => set(state => ({
+        graphExpressions: state.graphExpressions.map(expr => expr.id === id ? { ...expr, ...patch } : expr)
+      })),
+      removeGraphExpression: (id) => set(state => ({ graphExpressions: state.graphExpressions.filter(expr => expr.id !== id) })),
+      setGraphViewport: (patch) => set(state => ({ graphViewport: { ...state.graphViewport, ...patch } })),
+      setTraceX: (value) => set({ traceX: value }),
+      createNotePage: (title) => {
+        const page = makePage(title || '未命名笔记');
+        set(state => ({ notePages: [...state.notePages, page], activePageId: page.id }));
+        return page.id;
+      },
+      deleteNotePage: (id) => set(state => {
+        const remaining = state.notePages.filter(p => p.id !== id);
+        if (remaining.length === 0) {
+          const fresh = makePage('新笔记');
+          return { notePages: [fresh], activePageId: fresh.id };
+        }
+        return {
+          notePages: remaining,
+          activePageId: state.activePageId === id ? remaining[remaining.length - 1].id : state.activePageId
+        };
+      }),
+      renameNotePage: (id, title) => set(state => ({
+        notePages: state.notePages.map(p => p.id === id ? { ...p, title, updatedAt: Date.now() } : p)
+      })),
+      setActivePage: (id) => set({ activePageId: id }),
+      addNoteBlock: (pageId, type, afterBlockId) => {
+        const block: NoteBlock = type === 'math'
+          ? { id: newId('block'), type, latex: '', result: null }
+          : type === 'graph' ? { id: newId('block'), type, graphExpressions: [] }
+          : type === 'ink' ? { id: newId('block'), type, ink: { width: 640, height: 180, strokes: [] } }
+          : { id: newId('block'), type, text: '' };
+        set(state => ({
+          notePages: state.notePages.map(page => {
+            if (page.id !== pageId) return page;
+            const blocks = [...page.blocks];
+            const index = afterBlockId ? blocks.findIndex(b => b.id === afterBlockId) : -1;
+            if (index >= 0) blocks.splice(index + 1, 0, block);
+            else blocks.push(block);
+            return { ...page, blocks, updatedAt: Date.now() };
+          })
+        }));
+        return block.id;
+      },
+      updateNoteBlock: (pageId, blockId, patch) => set(state => ({
+        notePages: state.notePages.map(page => page.id !== pageId ? page : {
+          ...page,
+          blocks: page.blocks.map(block => block.id === blockId ? { ...block, ...patch } : block),
+          updatedAt: Date.now()
+        })
+      })),
+      removeNoteBlock: (pageId, blockId) => set(state => ({
+        notePages: state.notePages.map(page => page.id !== pageId ? page : {
+          ...page, blocks: page.blocks.filter(block => block.id !== blockId), updatedAt: Date.now()
+        })
+      })),
+      moveNoteBlock: (pageId, blockId, direction) => set(state => ({
+        notePages: state.notePages.map(page => {
+          if (page.id !== pageId) return page;
+          const index = page.blocks.findIndex(b => b.id === blockId);
+          const target = index + direction;
+          if (index < 0 || target < 0 || target >= page.blocks.length) return page;
+          const blocks = [...page.blocks];
+          const [item] = blocks.splice(index, 1);
+          blocks.splice(target, 0, item);
+          return { ...page, blocks, updatedAt: Date.now() };
+        })
+      })),
+      replaceNotePage: (page) => set(state => ({ notePages: state.notePages.map(p => p.id === page.id ? page : p) })),
+      openShare: (payload) => set({ shareRequest: payload }),
+      closeShare: () => set({ shareRequest: null })
+    }),
+    {
+      name: 'lecal-state-v1',
+      version: 1,
+      storage: createJSONStorage(() => (typeof indexedDB !== 'undefined' ? indexedStorage : fallbackStorage)),
+      partialize: (state) => ({
+        settings: state.settings,
+        calcLatex: state.calcLatex,
+        calcMode: state.calcMode,
+        calcSecond: state.calcSecond,
+        memoryLatex: state.memoryLatex,
+        memoryPlain: state.memoryPlain,
+        solve: state.solve,
+        graphExpressions: state.graphExpressions,
+        graphViewport: state.graphViewport,
+        traceX: state.traceX,
+        notePages: state.notePages,
+        activePageId: state.activePageId,
+        history: state.history
+      }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<PersistedState>;
+        const pages = Array.isArray(p.notePages) && p.notePages.length > 0 ? p.notePages : current.notePages;
+        return {
+          ...current,
+          ...p,
+          settings: { ...current.settings, ...(p.settings ?? {}) },
+          solve: { ...current.solve, ...(p.solve ?? {}) },
+          notePages: pages,
+          activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
+        };
+      },
+      onRehydrateStorage: () => (state, error) => {
+        if (!error) state?.setHydrated(true);
+        else state?.setHydrated(true);
+      }
+    }
+  )
+);

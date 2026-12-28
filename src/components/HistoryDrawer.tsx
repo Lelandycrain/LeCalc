@@ -1,0 +1,135 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
+import { Modal } from './Modal';
+import { MathFormula } from './MathFormula';
+import { ResultDisplay } from './ResultDisplay';
+import { useAppStore } from '../store/appStore';
+import type { HistoryEntry } from '../math/types';
+import { historyEntryToResult, formatTimestamp } from '../lib/formats';
+import { useToastStore } from '../store/toastStore';
+
+interface HistoryDrawerProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+const SOURCE_LABEL: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图' };
+
+export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
+  const history = useAppStore(state => state.history);
+  const removeHistory = useAppStore(state => state.removeHistory);
+  const clearHistory = useAppStore(state => state.clearHistory);
+  const setCalcLatex = useAppStore(state => state.setCalcLatex);
+  const setSolveLatex = useAppStore(state => state.setSolveLatex);
+  const setSolveResult = useAppStore(state => state.setSolveResult);
+  const addGraphExpression = useAppStore(state => state.addGraphExpression);
+  const showToast = useToastStore(state => state.showToast);
+  const navigate = useNavigate();
+  const [filter, setFilter] = useState<'all' | 'calc' | 'solve' | 'graph'>('all');
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const entries = useMemo(() => history.filter(entry => filter === 'all' || entry.workspace === filter), [history, filter]);
+
+  const loadEntry = (entry: HistoryEntry) => {
+    if (entry.workspace === 'solve') {
+      setSolveLatex(entry.inputLatex);
+      setSolveResult(historyEntryToResult(entry));
+      navigate('/solve');
+      showToast('已回填到求解');
+    } else if (entry.workspace === 'graph') {
+      addGraphExpression(entry.inputLatex);
+      navigate('/graph');
+      showToast('已重新加入绘图');
+    } else {
+      setCalcLatex(entry.inputLatex);
+      navigate('/calc');
+      showToast('已回填到计算');
+    }
+    onClose();
+  };
+
+  const plotEntry = (entry: HistoryEntry) => {
+    addGraphExpression(entry.inputLatex);
+    navigate('/graph');
+    onClose();
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="历史记录" variant="drawer" size="md" bodyClassName="history-drawer__body" headerExtra={<span className="modal-count">{entries.length} 条</span>}>
+      <div className="history-toolbar">
+        <div className="chip-row" role="tablist" aria-label="按来源筛选">
+          {([
+            ['all', '全部'],
+            ['calc', '计算'],
+            ['solve', '求解'],
+            ['graph', '绘图']
+          ] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={filter === id} className={'chip ' + (filter === id ? 'chip--active' : '')} onClick={() => setFilter(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {history.length > 0 && (
+          confirmingClear ? (
+            <div className="history-confirm">
+              <span>确定清空？</span>
+              <button type="button" className="text-button text-button--danger" onClick={() => { clearHistory(); setConfirmingClear(false); showToast('历史记录已清空'); }}>清空</button>
+              <button type="button" className="text-button" onClick={() => setConfirmingClear(false)}>取消</button>
+            </div>
+          ) : (
+            <button type="button" className="text-button text-button--danger" onClick={() => setConfirmingClear(true)}>
+              <Trash2 size={14} /> 清空
+            </button>
+          )
+        )}
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="empty-state empty-state--history">
+          <svg viewBox="0 0 220 140" className="empty-illustration" aria-hidden="true">
+            <path d="M22 116 C56 110 78 88 94 62 C110 36 130 28 156 42 C176 53 188 76 196 116" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M22 116 H196" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
+            <path d="M56 116 V24" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
+            <circle cx="132" cy="50" r="4" fill="currentColor" />
+            <path d="M132 50 L160 27" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" opacity="0.7" />
+          </svg>
+          <p className="empty-state__title">{history.length === 0 ? '第一道算式还没开始' : '这个分类里还没有记录'}</p>
+          <p className="empty-state__hint">按等号或求解后，结果会自动留在这里，可回填、复制和分享。</p>
+        </div>
+      ) : (
+        <div className="history-list">
+          {entries.map(entry => {
+            const result = historyEntryToResult(entry);
+            return (
+              <article className="history-item" key={entry.id}>
+                <header className="history-item__header">
+                  <div className="history-item__meta">
+                    <span className={'badge badge--' + entry.workspace}>{SOURCE_LABEL[entry.workspace] ?? '计算'}</span>
+                    <time dateTime={new Date(entry.createdAt).toISOString()}>{formatTimestamp(entry.createdAt)}</time>
+                    <span className="badge badge--quiet">{entry.angleMode}</span>
+                  </div>
+                  <button type="button" className="icon-button icon-button--small icon-button--danger" aria-label="删除这条历史" onClick={() => { removeHistory(entry.id); showToast('已删除这条历史'); }}>
+                    <Trash2 size={15} />
+                  </button>
+                </header>
+                <div className="history-item__input">
+                  <MathFormula latex={entry.inputLatex} ariaLabel={entry.inputPlain} />
+                </div>
+                <ResultDisplay
+                  result={result}
+                  inputLatex={entry.inputLatex}
+                  inputPlain={entry.inputPlain}
+                  source={'LeCal ' + (SOURCE_LABEL[entry.workspace] ?? '计算')}
+                  useLabel={entry.workspace === 'graph' ? '载入绘图' : '回填'}
+                  onUse={() => loadEntry(entry)}
+                  onGraph={entry.workspace !== 'graph' ? () => plotEntry(entry) : undefined}
+                  className="history-item__result"
+                />
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </Modal>
+  );
+}

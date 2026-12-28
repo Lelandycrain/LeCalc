@@ -1,0 +1,144 @@
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions } from './types';
+import type { MathWorkerRequest, MathWorkerResponse } from './math.worker';
+
+interface Pending {
+  resolve: (value: any) => void;
+  reject: (reason: Error) => void;
+  timer: ReturnType<typeof setTimeout> | null;
+  operationTimeoutMs: number;
+}
+
+interface GraphViewportPayload {
+  xMin: number;
+  xMax: number;
+  yMin: number;
+  yMax: number;
+}
+
+const BOOT_TIMEOUT_MS = 30000;
+
+let worker: Worker | null = null;
+let workerReady = false;
+let bootTimer: ReturnType<typeof setTimeout> | null = null;
+let nextId = 1;
+const pending = new Map<number, Pending>();
+const outbox: MathWorkerRequest[] = [];
+
+function clearBootTimer() {
+  if (bootTimer) {
+    clearTimeout(bootTimer);
+    bootTimer = null;
+  }
+}
+
+function rejectAll(error: Error) {
+  clearBootTimer();
+  for (const entry of pending.values()) {
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.reject(error);
+  }
+  pending.clear();
+  outbox.length = 0;
+  workerReady = false;
+}
+
+function postNow(instance: Worker, message: MathWorkerRequest) {
+  const entry = pending.get(message.id);
+  if (!entry) return;
+  if (entry.timer) clearTimeout(entry.timer);
+  instance.postMessage(message);
+  entry.timer = setTimeout(() => {
+    pending.delete(message.id);
+    entry.reject(new Error('timeout: 计算时间过长'));
+  }, entry.operationTimeoutMs);
+}
+
+function flushOutbox() {
+  if (!workerReady || !worker) return;
+  const instance = worker;
+  while (outbox.length > 0) {
+    const message = outbox.shift();
+    if (message) postNow(instance, message);
+  }
+}
+
+function ensureWorker(): Worker {
+  if (worker) return worker;
+  workerReady = false;
+  const instance = new Worker(new URL('./math.worker.ts', import.meta.url), { type: 'module' });
+  worker = instance;
+  clearBootTimer();
+  bootTimer = setTimeout(() => {
+    if (worker === instance && !workerReady) {
+      rejectAll(new Error('timeout: 数学引擎启动时间过长'));
+      instance.terminate();
+      worker = null;
+    }
+  }, BOOT_TIMEOUT_MS);
+  instance.addEventListener('message', (event: MessageEvent<MathWorkerResponse>) => {
+    const response = event.data;
+    if ('ready' in response) {
+      if (worker === instance) {
+        workerReady = true;
+        clearBootTimer();
+        flushOutbox();
+      }
+      return;
+    }
+    const entry = pending.get(response.id);
+    if (!entry) return;
+    pending.delete(response.id);
+    if (entry.timer) clearTimeout(entry.timer);
+    if (response.ok) entry.resolve(response.value);
+    else entry.reject(new Error(response.error));
+  });
+  instance.addEventListener('error', (event) => {
+    rejectAll(new Error(event.message || '数学 Worker 启动失败'));
+    instance.terminate();
+    if (worker === instance) worker = null;
+  });
+  return instance;
+}
+
+type WorkerMessage = MathWorkerRequest extends infer T ? T extends MathWorkerRequest ? Omit<T, 'id'> : never : never;
+
+function request(message: WorkerMessage, timeoutMs: number): Promise<any> {
+  return new Promise((resolve, reject) => {
+    let w: Worker;
+    try {
+      w = ensureWorker();
+    } catch (error) {
+      reject(error instanceof Error ? error : new Error(String(error)));
+      return;
+    }
+    const id = nextId++;
+    const fullMessage = { ...message, id } as MathWorkerRequest;
+    // While the 8 MB math engine is loading, the request waits without a
+    // computation timeout. The actual timeout starts once it is posted.
+    pending.set(id, { resolve, reject, timer: null, operationTimeoutMs: timeoutMs });
+    if (workerReady) postNow(w, fullMessage);
+    else outbox.push(fullMessage);
+  });
+}
+
+export function warmupMathWorker() {
+  try { ensureWorker(); } catch { /* a later request will surface the error */ }
+}
+
+export function calculate(latex: string, angleMode: AngleMode, digits = 12): Promise<MathOutcome> {
+  return request({ action: 'calculate', latex, angleMode, digits }, 2200);
+}
+
+export function solve(latex: string, angleMode: AngleMode, options: SolveOptions = {}, digits = 12): Promise<MathOutcome> {
+  return request({ action: 'solve', latex, angleMode, options, digits }, 20000);
+}
+
+export function sampleGraph(expressions: Array<{ id: string; latex: string }>, viewport: GraphViewportPayload, angleMode: AngleMode, samples = 480): Promise<SampledCurve[]> {
+  return request({ action: 'sample', expressions, viewport, angleMode, samples }, 9000);
+}
+
+export function restartMathWorker() {
+  worker?.terminate();
+  worker = null;
+  rejectAll(new Error('数学 Worker 已重启'));
+}
