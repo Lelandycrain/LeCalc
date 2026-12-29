@@ -166,8 +166,9 @@ APK 按 versionName 命名：普通用户下载的签名发布包位于 `android
 - PWA 离线：预缓存 194 项（约 145 MB，应用壳+数学引擎+ONNX Runtime，不含语音/扫描/手写权重）；从“设置 → 离线模型”下载三包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
 - 本地模型：Chrome 中分别验证过 Whisper、Pix2Text 与 CoMER 推理。用 Windows SAPI 合成语音（“2的6次方”“x的平方减5x加6等于0”“3分之1加0.25”）在 Chrome 假麦克风中测试：静音检测与音量归一化已加入；“2的6次方”与分式可直接解析，二次式在合成语音下仍会漏字，需要人工校正或换用更大模型。静音检测与远端模型下载尚未在真实手机上验证；真实麦克风语音的 Web 分段识别还需要在目标设备上做人工听写验收。
 - 安卓模拟器（MI 9 / Android 9 / 系统 WebView Chrome 104）：安装最终调试 APK 后通过 WebView 调试协议验证了计算 2+3×4=14、定义 `f(x)=x^2` 后 `f(3)=9`、`log_b` 键与 `log_2(8)=3`、求解页返回计算页的返回键；Pix2Text 从测试图识别出 `x + 1 = 2`（首次约 39 秒，含加载模型）；Whisper 单次识别可完成（模拟器静音环境下约 79 秒，得到“啊”等占位转写，非真实语音准确率）。**该旧 WebView（Chrome 104 / 模拟器）的渲染进程在反复/重负载 WASM 推理时出现 native crash（SIGTRAP）；因此 Android 端语音采用单次整段识别，但扫描/语音后长时间重负载的稳定性仍需在真实设备或更新 WebView 上复测。** 实体设备、相机权限弹窗，以及手写的 WebView 实测尚未完成。
-- 安卓发布包：v1.1 最新本地构建的 release APK 约 57 MB、AAB 约 58 MB，模型条目只剩 `comer`（`NOTICE.md` + 3 个文件）；签名校验在 1.0 构建上通过，1.1 需在 CI 或本地复核。
-- 自动发版：`.github/workflows/android-release.yml` 已写好，签名密钥已存入仓库 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`），但尚未在 GitHub Actions 上实际运行过；Gradle 镜像、Android SDK 37 及签名写入步骤需要在首次手动触发后确认。
+- 安卓发布包：v1.1 本地 release APK 约 57.2 MB（`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 2 / versionName 1.1）、AAB 约 57.7 MB，模型条目只剩 `comer`（`NOTICE.md` + 3 个文件）；debug APK 约 69.8 MB。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
+- 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建，推送 `v1.1` 标签自动发布 Release）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
+- 最新发布：[v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1) 附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`，由 CI 用 GitHub Secrets 中的密钥签名构建）；[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 保留旧包。
 - 干净克隆复现（较早的提交 0d199dd）：`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm exec cap sync android` 与 Gradle `assembleDebug` 曾全部成功；该提交的树哈希为 `fe18edd7ef30f7261cd9afa539e68b5db8775c9c`。
 
 ## 尚未覆盖 / 后续
@@ -176,7 +177,7 @@ APK 按 versionName 命名：普通用户下载的签名发布包位于 `android
 
 - 云端 AI 的真实厂商联调（当前只验证了协议格式、确认流程与模拟接口；需要用户提供 API Key 后实测，并确认各厂商 CORS 与图片模型）；
 - 安卓实体设备/新版本 WebView 的完整回归（触控、相机与麦克风权限弹窗、语音/扫描/手写在 WebView 中的性能与内存稳定性）；
-- 正式发布签名密钥已在 GitHub Secrets 中配置，但 AAB 上传、Google Play / 小米等应用商店上架材料与隐私政策联系方式仍未完成；
+- 正式发布签名密钥已在 GitHub Secrets 中配置，v1.1 已自动构建发布；但 AAB 上传、Google Play / 小米等应用商店上架材料与隐私政策联系方式仍未完成（小米应用商店目前不接受个人开发者账号，需要企业主体）；
 - CoMER 权重的公开再分发许可（见 NOTICE，CoMER 是发布阻塞项；Pix2Text 为 MIT，Whisper 权重为 Apache-2.0）；
 - 真正模型级的流式语音（当前 Web 为分段准实时）、扫描透视校正与并排多列自动拆分。
 
