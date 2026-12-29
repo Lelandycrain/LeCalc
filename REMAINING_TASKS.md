@@ -1,16 +1,24 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-29（第二轮：v1.1）。
+更新时间：2026-12-29（第三轮：v1.2）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-29）
 
+### v1.2 第三轮（个人自用）
+
+- **程序员计算器**：新增 `/programmer` 页面与侧栏/顶栏“程序员”导航。支持 HEX / DEC / OCT / BIN 同步显示与切换输入进制、QWORD / DWORD / WORD / BYTE（64/32/16/8 位）字长、补码负数显示、按位与/或/异或/取反、左移/算术右移、+ − × ÷ MOD、括号与 C 风格优先级、有符号除法/取模、可点击位视图、四种进制复制、键盘输入（0–9、A–F、运算符、括号、< >、Enter、Backspace、Esc）。纯逻辑在 `src/lib/programmer.ts`，含 6 项单元测试；UI 在 `src/pages/ProgrammerPage.tsx`，样式在 `src/styles/programmer.css`。
+- **Android 模型重新内置（撤回 v1.1 的按需下载）**：按用户决定（GitHub 下载不稳定，个人自用不介意包大）恢复 `pnpm cap:sync` 为原始 `cap sync android`，删除 `scripts/strip-android-models.mjs`；`src/lib/platform.ts`、`modelPacks.ts`、`VoicePanel`、`ScanPanel`、`HandwritingPanel`、`ModelPacksSection`、`SettingsModal` 均恢复使用本机 assets 模型与“Android 版已内置全部模型”的提示。APK/AAB 回到约 223 MB。
+- **不上架小米应用商店**：按用户决定仅个人自用，继续通过 GitHub Release 分发签名 APK；不再准备商店上架材料。
+- **README 图文同步**：功能表新增“程序员”、形态/快速开始/离线与模型/安卓构建/验证状态全部更新；`scripts/capture-screenshots.mjs` 新增程序员页截图并重拍全部截图（导航新增“程序员”），README 截图表格加入 `docs/screenshots/programmer.png`。
+- **版本**：`versionCode 3`、`versionName 1.2`、`package.json` 1.2.0；侧栏/设置显示 `LeCal v1.2`。
+
 ### v1.1 第二轮
 
 - **语音精度**：新增音频预处理 `src/input/speechAudio.ts`（去除首尾静音、峰值归一化、静音/过短片段拒识并提示“没有检测到清晰的语音”）；转写文本新增繁简转换与数学同音字纠正（“指方/纸方/此方 → 次方”“等率/等与 → 等于”“份之 → 分之”等）；`getUserMedia` 关闭回声消除/降噪、启用自动增益。`beam search` 试过会降低二次式识别，已回退。
-- **模型按需下载（Android）**：APK 只内置手写 CoMER（约 7.2 MB），语音 Whisper 与扫描 Pix2Text 改为首次使用时从 GitHub Pages 下载并缓存到 `lecal-models-v1`；新增 `scripts/strip-android-models.mjs` 并接到 `pnpm cap:sync`，`src/lib/platform.ts` 新增 `modelAssetUrl()`。重新构建 release APK 约 57 MB、AAB 约 58 MB（此前 222.6/223.1 MB），模型条目只剩 `comer`。
+- **模型按需下载（Android，v1.2 已按用户要求撤回）**：APK 只内置手写 CoMER（约 7.2 MB），语音 Whisper 与扫描 Pix2Text 改为首次使用时从 GitHub Pages 下载并缓存到 `lecal-models-v1`；新增 `scripts/strip-android-models.mjs` 并接到 `pnpm cap:sync`，`src/lib/platform.ts` 新增 `modelAssetUrl()`。重新构建 release APK 约 57 MB、AAB 约 58 MB（此前 222.6/223.1 MB），模型条目只剩 `comer`。
 - **云端 AI（BYOK）**：新增 `/ai/cloud` 页面与 `src/lib/aiSolver.ts`，支持 OpenAI 兼容、Anthropic、Gemini 三种协议与 DeepSeek/OpenAI/通义千问/Kimi/智谱预置；支持图片（压缩到 1600px 内）与文字输入；先思路后作答的结构化渲染；**每次发送前必须确认**，注明目标地址与内容；API Key 只存本机状态，换服务商会清空 key；设置页可配置。
 - **自动安卓发版**：新增 `.github/workflows/android-release.yml`（push `v*` 标签或手动触发；类型检查、单测、Web 构建、`pnpm cap:sync`、签名 APK/AAB、校验签名、上传 artifact、标签构建自动发布 GitHub Release）。签名密钥已配置为仓库 Actions Secrets，未写入仓库。
 - **版本**：`versionCode 2`、`versionName 1.1`、`package.json` 1.1.0；侧栏/设置显示 `LeCal v1.1`。
@@ -35,13 +43,21 @@
 | --- | --- | --- |
 | P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
-| P1 | 正式签名与上架 | 上传密钥在仓库外并已备份，GitHub Actions Secrets 已配置；`android-release.yml` 已验证通过，`v1.1` 标签自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)（`LeCal-1.1.apk`，59,930,270 字节，CI 签名）；release APK 约 57 MB，已低于 200 MB 限制。剩余：准备商店资料并上传；CoMER 许可未解决前不要公开发布；小米应用商店目前不接受个人开发者账号，需要企业主体（营业执照 + 企业实名认证）。 |
-| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证：greedy 转写经同音字纠正后“2的6次方”“x的平方减5x加6等于0”与分式均可解析；beam search 引入新错字（“减五”→“簡物”）已回退。静音检测、音量归一化与 Android 远端模型下载未在真机验证；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.2 起模型全部内置，APK/AAB 约 223 MB。 |
+| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证：greedy 转写经同音字纠正后“2的6次方”“x的平方减5x加6等于0”与分式均可解析；beam search 引入新错字（“减五”→“簡物”）已回退。静音检测、音量归一化与 Android WebView 内的模型加载未在真机验证（v1.2 已把模型重新内置，不再有远端模型下载）；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证：`workflow_dispatch`（run 52474620987）成功只构建；`v1.1` 标签（run 52475269633）成功自动发布。GitHub Release `v1.1` 已上线。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2）。v1.2 沿用同一工作流：`pnpm cap:sync` 不再剥离模型，CI 会把三套模型全部打进 APK/AAB。 |
 | P1 | 云端 AI 真实验证 | 已实现 BYOK（OpenAI 兼容 / Anthropic / Gemini）、图片与文字输入、发送前逐次确认；只用本地模拟接口验证了请求格式与确认流程，未用真实厂商 Key 联调。需确认各厂商浏览器 CORS、图片模型与计费；若 CORS 受限需提供兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.2 第三轮
+
+- `pnpm typecheck`、`pnpm test`：64 项全部通过（12 个测试文件）；新增 `src/lib/programmer.test.ts` 6 项，覆盖 8/64 位掩码与补码、四种进制解析/格式化、位运算与算术右移、有符号除法/取模、表达式优先级与错误提示。
+- Playwright：11 项全部通过；新增“程序员计算器进制切换、8 位补码、位翻转、按位与与键盘输入”用例。
+- 截图：`scripts/capture-screenshots.mjs` 重拍全部 README 截图（导航含“程序员”，页脚 `LeCal v1.2`），新增 `docs/screenshots/programmer.png`（WORD 16 位、`F0A5 XOR 3FF = F35A`、DEC -3238、OCT 171532、BIN 1111 0011 0101 1010）。
+- Android 本地构建：`pnpm cap:sync` 后 assets 含 `comer`（7.6 MB）、`pix2text-mfr-1.5`（119.7 MB）、`whisper-base`（81.3 MB）；`assembleRelease`/`bundleRelease` 成功。`LeCal-1.2.apk` 222,649,781 字节（约 212.3 MiB），`app-release.aab` 223,174,885 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 验证 CN=LeCal，`aapt2` 确认包名 `app.lecal.calculator`、versionCode 3 / versionName 1.2。
+- 云端 AI / 语音 / 手写真机行为未在本轮重新验证（与 v1.1 相同）。
 
 ### v1.1 第二轮
 
@@ -70,6 +86,6 @@
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm cap:sync`（会移除语音/扫描模型）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.1-debug.apk`）。自动发版：推送 `v1.1` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
+- 安卓：`pnpm build` → `pnpm cap:sync`（包含全部离线模型，约 223 MB）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.2-debug.apk`）。自动发版：推送 `v1.2` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
 - 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

@@ -1,4 +1,4 @@
-import { modelAssetUrl } from './platform';
+import { assetUrl } from './platform';
 
 export const MODEL_CACHE_NAME = 'lecal-models-v1';
 
@@ -69,7 +69,7 @@ export async function getPackStatus(pack: ModelPack): Promise<ModelPackStatus> {
   let cachedFiles = 0;
   let cachedBytes = 0;
   for (const file of pack.files) {
-    const hit = await cache.match(modelAssetUrl(file.path));
+  const hit = await cache.match(assetUrl(file.path));
     if (hit) {
       cachedFiles++;
       cachedBytes += file.bytes;
@@ -90,7 +90,7 @@ export async function downloadPack(pack: ModelPack, onProgress?: (progress: Mode
   let completedBytes = 0;
   onProgress?.({ doneFiles, totalFiles: pack.files.length, bytes: completedBytes, totalBytes: pack.bytes });
   for (const file of pack.files) {
-    const url = modelAssetUrl(file.path);
+  const url = assetUrl(file.path);
     const existing = await cache.match(url);
     if (!existing) {
       const response = await fetch(url, { cache: 'no-store' });
@@ -130,7 +130,7 @@ export async function downloadPack(pack: ModelPack, onProgress?: (progress: Mode
 export async function clearPack(pack: ModelPack): Promise<void> {
   if (!cacheAvailable()) return;
   const cache = await caches.open(MODEL_CACHE_NAME);
-  for (const file of pack.files) await cache.delete(modelAssetUrl(file.path));
+  for (const file of pack.files) await cache.delete(assetUrl(file.path));
 }
 
 export function formatModelSize(bytes: number): string {

@@ -284,4 +284,44 @@ test.describe('LeCal core workspaces', () => {
     expect(capturedHeaders.authorization).toBe('Bearer test-key');
     expect(JSON.stringify(capturedBody)).not.toContain('test-key');
   });
+
+  test('programmer calculator converts bases, masks word size and evaluates bitwise ops', async ({ page }) => {
+    await page.goto('/#/programmer');
+    await expect(page.getByRole('heading', { name: '程序员' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /程序员/ }).first()).toBeVisible();
+
+    await page.getByRole('button', { name: /以 HEX 为输入进制/ }).click();
+    await page.getByRole('button', { name: '十六进制数字 F', exact: true }).click();
+    await page.getByRole('button', { name: '0', exact: true }).click();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 240' })).toBeVisible();
+
+    await page.getByRole('button', { name: /以 DEC 为输入进制/ }).click();
+    await page.getByRole('button', { name: '字长 BYTE（8 位）', exact: true }).click();
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    for (const key of ['2', '5', '5']) await page.getByRole('button', { name: key, exact: true }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 FF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 BIN 为输入进制，当前值 11111111' })).toBeVisible();
+
+    await page.getByRole('button', { name: '翻转第 0 位', exact: true }).click();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -2' })).toBeVisible();
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    for (const key of ['1', '2']) await page.getByRole('button', { name: key, exact: true }).click();
+    await page.getByRole('button', { name: '按位与', exact: true }).click();
+    for (const key of ['1', '0']) await page.getByRole('button', { name: key, exact: true }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 8' })).toBeVisible();
+    await expect(page.locator('.prog-expression')).toContainText('12 AND 10 =');
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await page.getByRole('button', { name: /以 HEX 为输入进制/ }).click();
+    await page.keyboard.type('FF');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 OCT 为输入进制，当前值 377' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 0' })).toBeVisible();
+  });
 });

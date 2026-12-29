@@ -2,22 +2,24 @@
 
 最后更新：2026-12-29。本文件是工程操作手册，不替代法律或应用商店合规意见。
 
+**当前策略（v1.2）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
+
 ## 当前版本信息
 
 - 应用名：LeCal / LeCal · 数学工作台
 - Android applicationId：`app.lecal.calculator`
-- versionCode：2，versionName：1.1（见 `android/app/build.gradle`；`package.json` 为 1.1.0）
+- versionCode：3，versionName：1.2（见 `android/app/build.gradle`；`package.json` 为 1.2.0）
 - minSdk 26（Android 8.0），compileSdk / targetSdk 37
 - Web：Vite + PWA；Android：Capacitor 9 WebView 外壳 + 内置 Web 资源与识别模型
 
 ## 发布前阻塞项
 
-1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.1 的 Android 包仍内置 CoMER，Web 端也可按需下载。详见 `public/models/NOTICE.md`。
-2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功。
+1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.2 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。详见 `public/models/NOTICE.md`。
+2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功，v1.2 也通过同一流程发布。
 3. **真机验收**：模拟器/真机上的触控、返回键、权限弹窗、识别模型性能和内存占用需要逐项验收（目前只有调试 APK 与本机模拟器测试记录，见 README）。
-4. **商店账号与资料**：Google Play / 小米应用商店开发者账号、应用分类、内容分级、数据安全表、隐私政策链接、截图/宣传图等；中国大陆商店还需评估软著、APP 备案等要求（以商店最新规则为准）。
-5. **应用商店政策**：离线数学模型仍需确认是否需要在数据安全表中说明下载来源、权限用途与第三方许可；上架前请复核 Google Play 政策。
-6. **包体积**：v1.1 已将语音与扫描模型改为按需下载（首次使用时从 GitHub Pages 获取并缓存），只内置约 7.2 MB 的手写模型。release APK 约 57 MB、AAB 约 58 MB，已低于常见的 200 MB 限制。真机上的首次下载与缓存行为仍需验证。
+4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
+5. **应用商店政策（当前不适用）**：若未来上架，需复核第三方模型许可、权限用途与数据安全表。
+6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 已按用户要求把语音、扫描、手写模型全部重新内置。release APK / AAB 约 223 MB（个人自用，可接受）。
 
 ## 生成上传密钥（只需一次）
 
@@ -39,7 +41,7 @@
     pnpm install --frozen-lockfile
     pnpm test
     pnpm build
-    pnpm cap:sync          # cap sync + 移除语音/扫描模型，只保留手写模型
+    pnpm cap:sync          # 同步 Web 构建到 Android assets（包含全部离线模型，约 223 MB）
     cd android
     .\gradlew.bat clean :app:bundleRelease
     # 可选：同时生成 APK
@@ -47,8 +49,8 @@
 
 有 `keystore.properties` 时 Gradle 会自动签名；没有时 release 构建不会带上发布签名，产物不能上传 Play Console。
 
-- 不要直接用 `pnpm exec cap sync android`：它会把 `dist` 中约 190 MB 的语音/扫描模型重新复制进 APK；`pnpm cap:sync` 会调用 `scripts/strip-android-models.mjs` 删除 `whisper-base` 与 `pix2text-mfr-1.5`，仅保留 `comer`。
-- 模型下载地址在 `src/lib/appRelease.ts` 的 `ANDROID_SITE_URL`（当前为 <https://lelandycrain.github.io/LeCal/>），若 Pages 域名变化需同步修改。
+- v1.2 起 `pnpm cap:sync` 会把 `dist` 中的全部离线模型复制进 Android assets（APK 约 223 MB），这是有意保留的离线方案；v1.1 的按需下载、`scripts/strip-android-models.mjs` 与 `ANDROID_SITE_URL` 均已撤回/删除。
+- 各模型位于 `android/app/src/main/assets/public/models/{whisper-base,pix2text-mfr-1.5,comer}`，Android 运行时会从本机 assets 读取，不再依赖网络下载模型。
 
 ## 自动构建与发布（GitHub Actions）
 
@@ -58,7 +60,7 @@
 - 流程：`pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm cap:sync` → 安装 JDK 21 与 Android SDK 37 / Build-Tools 37.0.0 → 写入签名密钥 → `./gradlew :app:assembleRelease :app:bundleRelease` → `apksigner verify` + `sha256sum` → 上传 `LeCal-Android` artifact。
 - 只有标签构建会创建/更新 GitHub Release 并上传 release APK（`softprops/action-gh-release@v2`）；手动触发只产出 Actions artifact。
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.1 && git push origin v1.1` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
+- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.2 && git push origin v1.2` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
 - 已知 CI 坑：`android-actions/setup-android@v3` 默认安装的 `tools` 包已被 sdkmanager 移除，须设 `with: packages: ''`；仓库里的 `gradlew` 在 Linux 上无可执行位，构建前须 `chmod +x gradlew`；API 37 的 SDK 包名是 `platforms;android-37.0`（不是 `platforms;android-37`）。
 
@@ -67,15 +69,15 @@
 网页端的“下载 Android 版”指向 GitHub Releases 的最新发布，因此发布 Android 版时至少要把签名的 release APK 作为 Release 附件上传（不要上传 `-debug` 包）；AAB 只用于应用商店上传。
 
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
-- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.1，即 `LeCal-1.1.apk`；这是给用户下载的安装包）
+- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.2，即 `LeCal-1.2.apk`；这是自用下载的安装包）
 - APK（调试）：`android/app/build/outputs/apk/debug/LeCal-<versionName>-debug.apk`（自动加 `-debug` 后缀，仅供开发/测试，不用于发布）
-- 上传前验证：`apksigner verify --verbose LeCal-1.1.apk`、`aapt2 dump badging LeCal-1.1.apk`
+- 上传前验证：`apksigner verify --verbose LeCal-1.2.apk`、`aapt2 dump badging LeCal-1.2.apk`
 
 ## 版本号与更新
 
 每次发布前同时更新：
 
-- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.1 → `LeCal-1.1.apk`；调试包为 `LeCal-1.1-debug.apk`）
+- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.2 → `LeCal-1.2.apk`；调试包为 `LeCal-1.2-debug.apk`）
 - `package.json` 的 `version`
 - README 的版本说明与验证状态
 - 如模型/资源有变，确认 `public/models/NOTICE.md` 与 `scripts/check-offline.mjs` 仍然准确
@@ -93,7 +95,7 @@
 >
 > 计算支持自然书写、数值与复数、精确/近似切换、历史与内存；求解支持方程、不等式、方程组和微积分；绘图支持显式函数与隐式关系；笔记页内变量赋值会按顺序代入后面的数学块与图形。语音、印刷公式和手写识别由本机模型完成，结果先进入可编辑预览。
 >
-> 应用使用暖纸色与午夜墨蓝两套主题，界面文字与数学字体随应用打包。核心计算与记录不依赖云端；Android 版内置手写识别模型，语音与公式扫描模型在首次使用时按需下载，下载后可离线使用；Web 版同样可在设置中管理离线模型包。
+> 应用使用暖纸色与午夜墨蓝两套主题，界面文字与数学字体随应用打包。核心计算与记录不依赖云端；Android 版内置语音、公式扫描、手写识别全部离线模型，不需要额外下载；Web 版可在设置中管理离线模型包。另有程序员计算器：HEX/DEC/OCT/BIN 四种进制、8–64 位字长、位运算与可点击位视图。
 >
 > 另有可选的“云端 AI 讲题”：需要你自行填写 API Key，只有在你逐次确认后才会把题目发送给你选择的服务商；默认不联网、不上传。
 >
@@ -101,7 +103,7 @@
 
 **分类建议：** 教育 / 效率工具。**语言：** 简体中文。
 
-**截图素材：** `docs/screenshots/` 中的计算、求解、绘图、笔记、换算、语音与分享界面。上架商店前需要按商店尺寸重新导出（通常手机 1080×1920、平板/桌面临时另备）。
+**截图素材：** `docs/screenshots/` 中的计算、程序员、求解、绘图、笔记、换算、语音与分享界面。上架商店前需要按商店尺寸重新导出（通常手机 1080×1920、平板/桌面临时另备）；README 中的程序员页截图由 `scripts/capture-screenshots.mjs` 生成。
 
 ## 数据安全与隐私材料
 
@@ -112,7 +114,7 @@
 
 ## Android 权限说明
 
-- `INTERNET`：首次加载/按需下载语音与扫描模型、在线更新货币参考汇率、可选的云端 AI；核心计算可离线。
+- `INTERNET`：Web 版首次加载/按需下载离线模型、在线更新货币参考汇率、可选的云端 AI；Android 核心计算与识别可离线。
 - `RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`：本地语音输入。
 - `CAMERA`：扫描输入时从 WebView 唤起拍照。
 - `VIBRATE`：按键触觉反馈。
@@ -122,11 +124,12 @@
 
 - [ ] CoMER 许可已解决并更新 NOTICE，或已替换模型
 - [x] 生成并备份上传密钥，已配置本地签名与 GitHub Actions Secrets；CI 构建与 v1.1 自动发布已验证；上架 Play 时启用 Play App Signing
-- [x] AAB 体积已降至约 58 MB（模型按需下载）；真机首次下载行为待验证
+- [x] v1.2 按用户决定撤回 Android 模型按需下载，恢复内置全部模型，并为程序员计算器与 README 截图更新
+- [ ] AAB 体积：v1.2 约 223 MB（模型全部内置）；不再追求商店体积，自用即可
 - [ ] 在至少一台实体设备或目标模拟器上完成触控、返回键、权限、识别性能测试
 - [ ] 更新 versionCode / versionName 并通过 `pnpm test`、`pnpm test:e2e`、`pnpm build`
 - [ ] 构建 AAB，使用 `apksigner verify` / `aapt2` 检查包名、版本和签名
 - [ ] 准备隐私政策 URL、数据安全表、截图与商店文案
-- [x] 在 GitHub Actions 上验证 APK/AAB 签名构建与标签自动发布（v1.1）
+- [x] 在 GitHub Actions 上验证 APK/AAB 签名构建与标签自动发布（v1.1 已验证，v1.2 沿用同一流程）
 - [ ] 上传内部测试轨道并完成一次从 Play 安装的冒烟测试
-- [ ] 若上架小米应用商店：按小米开放平台要求提交 APK（或 AAB 支持的格式）、应用信息、软著/备案材料与隐私政策，并按其审核规则测试
+- [ ] 若将来上架小米应用商店（当前不计划，且个人开发者暂不可申请）：按小米开放平台要求提交 APK、应用信息、软著/备案材料与隐私政策，并按其审核规则测试

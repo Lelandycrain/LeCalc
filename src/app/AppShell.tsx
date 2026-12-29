@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
-import { ArrowLeftRight, BrainCircuit, Calculator, Download, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
+import { ArrowLeftRight, Binary, BrainCircuit, Calculator, Download, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
@@ -16,6 +16,7 @@ import { ANDROID_RELEASES_URL } from '../lib/appRelease';
 
 const NAV_ITEMS = [
   { to: '/calc', label: '计算', icon: Calculator, hint: '自然书写与科学计算' },
+  { to: '/programmer', label: '程序员', icon: Binary, hint: '进制、位宽与位运算' },
   { to: '/solve', label: '求解', icon: Sigma, hint: '方程、微积分与不等式' },
   { to: '/ai', label: '智解', icon: BrainCircuit, hint: '先给思路，再作答' },
   { to: '/graph', label: '绘图', icon: LineChart, hint: '函数与隐式关系' },
@@ -90,7 +91,7 @@ export function AppShell() {
           <button type="button" className="rail-action" onClick={() => setSettingsOpen(true)}>
             <Settings size={18} /><span>设置</span>
           </button>
-          <p className="rail-note">本机计算 · 自动保存<br />LeCal v1.1</p>
+          <p className="rail-note">本机计算 · 自动保存<br />LeCal v1.2</p>
         </div>
       </aside>
 

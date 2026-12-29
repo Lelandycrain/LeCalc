@@ -66,6 +66,16 @@ async function pressCalc(page) {
   await page.goto('http://127.0.0.1:4173/#/convert', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/convert.png', fullPage: true });
+
+  await page.goto('http://127.0.0.1:4173/#/programmer', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '字长 WORD（16 位）', exact: true }).click();
+  await page.getByRole('button', { name: /以 HEX 为输入进制/ }).click();
+  for (const name of ['十六进制数字 F', '0', '十六进制数字 A', '5', '按位异或', '3', '十六进制数字 F', '十六进制数字 F', '等于']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.waitForTimeout(60);
+  }
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/screenshots/programmer.png', fullPage: true });
   await context.close();
 }
 {

@@ -5,7 +5,7 @@ import { MathFormula } from '../components/MathFormula';
 import { parseSpokenMath, SPEECH_EXAMPLES } from './speechParser';
 import { blobToMono16k, terminateSpeechWorker, transcribeLocal } from './speech';
 import { prepareSpeechAudio } from './speechAudio';
-import { isNative, modelAssetUrl } from '../lib/platform';
+import { isNative, assetUrl } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 
 interface VoicePanelProps {
@@ -120,7 +120,7 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
         if (!prepared.hasSpeech) {
           throw new Error('没有检测到清晰的语音。请靠近麦克风，确认已允许使用麦克风，并稍慢、稍长地说一次。');
         }
-        const text = await transcribeLocal(prepared.audio, modelAssetUrl('models/'), 180000);
+      const text = await transcribeLocal(prepared.audio, assetUrl('models/'), 180000);
         if (token !== tokenRef.current) return;
         const piece = text.trim();
         if (piece) {
@@ -135,7 +135,7 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
           const message = err instanceof Error ? err.message.slice(0, 160) : '未知原因';
           setError(message.startsWith('没有检测到清晰的语音')
             ? message
-            : '本机语音识别没有完成：' + message + '。如尚未下载语音离线包，请联网后到“设置 → 离线模型”下载；下载后可断网使用。也可以手动编辑转写。');
+        : '本机语音识别没有完成：' + message + '。模型文件位于 models/whisper-base；Web 版未下载离线语音包时，请先到“设置 → 离线模型”下载。也可以手动编辑转写。');
         }
       } finally {
         pendingRef.current = Math.max(0, pendingRef.current - 1);

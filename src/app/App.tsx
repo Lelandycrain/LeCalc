@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './AppShell';
 import { CalculatePage } from '../pages/CalculatePage';
+import { ProgrammerPage } from '../pages/ProgrammerPage';
 import { SolverPage } from '../pages/SolverPage';
 import { SmartSolvePage } from '../pages/SmartSolvePage';
 import { CloudAiPage } from '../pages/CloudAiPage';
@@ -14,6 +15,7 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route path="calc" element={<CalculatePage />} />
+          <Route path="programmer" element={<ProgrammerPage />} />
           <Route path="solve" element={<SolverPage />} />
           <Route path="ai" element={<SmartSolvePage />} />
           <Route path="ai/cloud" element={<CloudAiPage />} />
