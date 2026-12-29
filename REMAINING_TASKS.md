@@ -1,11 +1,19 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-29。
+更新时间：2026-12-29（第二轮：v1.1）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-29）
+
+### v1.1 第二轮
+
+- **语音精度**：新增音频预处理 `src/input/speechAudio.ts`（去除首尾静音、峰值归一化、静音/过短片段拒识并提示“没有检测到清晰的语音”）；转写文本新增繁简转换与数学同音字纠正（“指方/纸方/此方 → 次方”“等率/等与 → 等于”“份之 → 分之”等）；`getUserMedia` 关闭回声消除/降噪、启用自动增益。`beam search` 试过会降低二次式识别，已回退。
+- **模型按需下载（Android）**：APK 只内置手写 CoMER（约 7.2 MB），语音 Whisper 与扫描 Pix2Text 改为首次使用时从 GitHub Pages 下载并缓存到 `lecal-models-v1`；新增 `scripts/strip-android-models.mjs` 并接到 `pnpm cap:sync`，`src/lib/platform.ts` 新增 `modelAssetUrl()`。重新构建 release APK 约 57 MB、AAB 约 58 MB（此前 222.6/223.1 MB），模型条目只剩 `comer`。
+- **云端 AI（BYOK）**：新增 `/ai/cloud` 页面与 `src/lib/aiSolver.ts`，支持 OpenAI 兼容、Anthropic、Gemini 三种协议与 DeepSeek/OpenAI/通义千问/Kimi/智谱预置；支持图片（压缩到 1600px 内）与文字输入；先思路后作答的结构化渲染；**每次发送前必须确认**，注明目标地址与内容；API Key 只存本机状态，换服务商会清空 key；设置页可配置。
+- **自动安卓发版**：新增 `.github/workflows/android-release.yml`（push `v*` 标签或手动触发；类型检查、单测、Web 构建、`pnpm cap:sync`、签名 APK/AAB、校验签名、上传 artifact、标签构建自动发布 GitHub Release）。签名密钥已配置为仓库 Actions Secrets，未写入仓库。
+- **版本**：`versionCode 2`、`versionName 1.1`、`package.json` 1.1.0；侧栏/设置显示 `LeCal v1.1`。
 
 - **用户自定义函数**：`f(x)=…`（含多参数、互相调用）可在计算页按等号保存，也可在“函数”面板管理；对计算、求解、绘图、笔记与内嵌图形生效；有参数个数、重复参数、循环定义错误提示；已补测试与 UI 验证。
 - **任意底数对数**：新增 `log_b` 键（第一层与 2nd 都有），可输入 `\log_2(8)=3`；已补单元与 UI 测试。
@@ -27,15 +35,27 @@
 | --- | --- | --- |
 | P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
-| P1 | 正式签名与上架 | 本机已生成独立上传密钥（在仓库外，请立即备份，丢失后无法为同包名应用发版），`android/keystore.properties` 已配置且被 Git 忽略；已成功构建并校验签名的 release AAB/APK（约 223 MB/222.6 MB）。剩余：评估 AAB 是否超过 Play 200 MB 压缩下载限制（可能需要 Play Asset Delivery 或模型按需下载）、准备商店资料并上传；CoMER 许可未解决前不要公开发布。 |
-| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
+| P1 | 正式签名与上架 | 上传密钥在仓库外并已备份，GitHub Actions Secrets 已配置；v1.1 打包后 release APK 约 57 MB、AAB 约 58 MB，已低于 200 MB 限制（按需模型方案生效）。剩余：在 GitHub Actions 上实测 `android-release.yml`、推送 `v1.1` 标签发布、准备商店资料并上传；CoMER 许可未解决前不要公开发布。 |
+| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证“2的6次方”和分式，二次式仍会漏字；静音检测、音量归一化与 Android 远端模型下载未在真机验证；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | Web 的类型检查/测试/构建与 GitHub Pages 部署已由 `.github/workflows/deploy-pages.yml` 自动完成；GitHub Release `v1.0` 已上传签名 APK 供网页端下载；APK 自动构建与自动发版尚未做。 |
-| P2 | 云端 AI 解题（可选，需确认） | 当前“智解”只覆盖本地可解析的公式题，生成的是按题型规则组织的方法提纲；要识别中文题干/整道应用题的图片并生成更自由的思路，需要接入支持图像/文本的 LLM。需由用户选择服务商、提供 API Key，并明确同意将题目上传第三方；尚未实现。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；新增 `.github/workflows/android-release.yml` 做 APK/AAB 自动构建与标签发版，**尚未实际运行验证**；现有公开 Release 仍是 `v1.0`，v1.1 待发布。 |
+| P1 | 云端 AI 真实验证 | 已实现 BYOK（OpenAI 兼容 / Anthropic / Gemini）、图片与文字输入、发送前逐次确认；只用本地模拟接口验证了请求格式与确认流程，未用真实厂商 Key 联调。需确认各厂商浏览器 CORS、图片模型与计费；若 CORS 受限需提供兼容中转地址。 |
 
 ## 本轮验证结果
 
-- `pnpm test`：50 项全部通过（9 个测试文件）；新增默认设置迁移、实数根规范化、键盘模板完整性测试。
+### v1.1 第二轮
+
+- `pnpm test`：58 项全部通过（11 个测试文件）；新增 `speechAudio.test.ts`（2 项）、`aiSolver.test.ts`（6 项）、语音同音字与幂次解析用例。
+- Playwright：10 项通过，新增“云端 AI 确认前不发送、确认后请求头与结构化结果渲染”用例。
+- Android 清理重建：`pnpm cap:sync` 后模型只剩 `comer`（`NOTICE.md` + 3 文件）；release APK 约 57.1 MB、AAB 约 57.6 MB、debug APK 约 69.8 MB。Gradle 旧中间目录曾报 AccessDenied，`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建成功。
+- 语音合成测试：Windows SAPI 生成的三段语音经 Chrome 假麦克风 → Whisper 识别；“2的6次方”直接解析为 `2^{6}`，分式解析为 `\frac{1}{3}+0.25`，二次式合成音仍漏字（“x 的平方簡物x 加6等於0”）。未在真机验证。
+- 云端 AI：只用本地 mock 接口验证；未用真实 API Key。
+- 自动发版：工作流与 Secrets 已就位，待 GitHub Actions 实跑。
+
+### v1.0 及之前
+
+
+- `pnpm test`：50 项全部通过（9 个测试文件，v1.0 时）；新增默认设置迁移、实数根规范化、键盘模板完整性测试。
 - Playwright：9 项通过，均在最终 Web 构建上运行；包括“智解”、RAD/14/复数默认值、Android 下载链接、分式键、min、2nd 第二层、自定义求导变量与求和 5050 的回归检查。
 - GitHub Release：[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 已上传签名 `LeCal-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`），与本地构建一致；网页端下载入口指向 `releases/latest`。
 - PWA 离线（最终构建复测）：预缓存 194 项、约 145 MB（不含模型权重）；Service Worker 在数学引擎就绪后注册成功；在设置中下载三套离线模型后，断网重载计算 `2+3×4=14` 通过；断网扫描识别 `fixtures/scan-xplus1.png` 得到 `x + 1 = 2`（约 14 秒，含模型加载）。旧的离线脚本 `scripts/check-offline.mjs` 已更新为按需下载模型并做断网扫描。
@@ -49,6 +69,6 @@
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm exec cap sync android` → 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.0-debug.apk`）。
+- 安卓：`pnpm build` → `pnpm cap:sync`（会移除语音/扫描模型）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.1-debug.apk`）。自动发版：推送 `v1.1` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
 - 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

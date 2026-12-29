@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, LoaderCircle, ScanLine, SplitSquareHorizontal, Trash2, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
-import { assetUrl } from '../lib/platform';
+import { modelAssetUrl } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 import { newId } from '../store/appStore';
 import { normalizeRecognizedLatex } from './latexText';
@@ -16,7 +16,7 @@ async function getOcrRecognizer(): Promise<any> {
   if (!recognizerPromise) {
     recognizerPromise = (async () => {
       const mod = await import('pix2text-mfr-web');
-      const loaded = await mod.MfrRecognizer.load({ modelBaseUrl: assetUrl('models/pix2text-mfr-1.5'), cacheName: MODEL_CACHE_NAME, executionProviders: ['wasm'] });
+      const loaded = await mod.MfrRecognizer.load({ modelBaseUrl: modelAssetUrl('models/pix2text-mfr-1.5'), cacheName: MODEL_CACHE_NAME, executionProviders: ['wasm'] });
       recognizerInstance = loaded;
       return loaded;
     })().catch(error => {
@@ -224,7 +224,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       }
     } catch (err) {
       const message = err instanceof Error ? err.message.slice(0, 140) : '未知原因';
-      setError('扫描识别引擎没有完成：' + message + '。请确认 models/pix2text-mfr-1.5 文件完整；Web 版可在“设置 → 离线模型”下载公式扫描离线包。');
+      setError('扫描识别引擎没有完成：' + message + '。请确认已联网，或到“设置 → 离线模型”下载/补齐公式扫描离线包；下载后可断网使用。');
       setRegions(prev => prev.map(region => ids.has(region.id) && region.status === 'recognizing' ? { ...region, status: 'error', error: '识别模型没有加载成功。' } : region));
     } finally {
       setPhase('idle');

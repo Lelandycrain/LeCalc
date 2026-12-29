@@ -3,6 +3,7 @@ import { createJSONStorage, persist, type StateStorage } from 'zustand/middlewar
 import { openDB } from 'idb';
 import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math/types';
 import { migratePersistedState, PERSIST_VERSION } from './migrateState';
+import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -109,6 +110,7 @@ export interface PersistedState {
   activePageId: string;
   history: HistoryEntry[];
   functions: StoredUserFunction[];
+  ai: AiSettings;
 }
 
 export interface AppState extends PersistedState {
@@ -128,6 +130,7 @@ export interface AppState extends PersistedState {
   setSolveResult: (result: MathSuccess | null) => void;
   setSolveComplex: (value: boolean) => void;
   setSolveVariable: (value: string) => void;
+  updateAi: (patch: Partial<AiSettings>) => void;
   addGraphExpression: (latex: string) => string;
   updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
   removeGraphExpression: (id: string) => void;
@@ -250,6 +253,7 @@ export const useAppStore = create<AppState>()(
       activePageId: initialNotePage.id,
       history: [],
       functions: [],
+      ai: DEFAULT_AI_SETTINGS,
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -269,6 +273,7 @@ export const useAppStore = create<AppState>()(
       setSolveResult: (result) => set(state => ({ solve: { ...state.solve, result } })),
       setSolveComplex: (complex) => set(state => ({ solve: { ...state.solve, complex }, settings: { ...state.settings, solverComplex: complex } })),
       setSolveVariable: (variable) => set(state => ({ solve: { ...state.solve, variable } })),
+      updateAi: (patch) => set(state => ({ ai: { ...state.ai, ...patch } })),
       addGraphExpression: (latex) => {
         const state = get();
         const id = newId('graph');
@@ -389,7 +394,8 @@ export const useAppStore = create<AppState>()(
         notePages: state.notePages,
         activePageId: state.activePageId,
         history: state.history,
-        functions: state.functions
+        functions: state.functions,
+        ai: state.ai
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
@@ -403,6 +409,7 @@ export const useAppStore = create<AppState>()(
           functions,
           settings: { ...current.settings, ...(p.settings ?? {}) },
           solve: { ...current.solve, ...(p.solve ?? {}) },
+          ai: { ...current.ai, ...(p.ai ?? {}) },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

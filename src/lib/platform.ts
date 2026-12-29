@@ -3,12 +3,23 @@ import { Clipboard } from '@capacitor/clipboard';
 import { Share } from '@capacitor/share';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Filesystem, Directory } from '@capacitor/filesystem';
+import { ANDROID_SITE_URL } from './appRelease';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
-/** Resolve a bundled asset (models, fonts) against the app's base URL. */
+/** Resolve a bundled asset (runtime wasm, icons, fonts) against the app's base URL. */
 export function assetUrl(path: string): string {
   return new URL(path.replace(/^\/+/, ''), document.baseURI).href;
+}
+
+/**
+ * Resolve an on-demand model file. The web PWA serves files from its own
+ * origin; the Android app keeps the APK small and downloads them once from
+ * the public PWA origin, caching them in the shared model cache.
+ */
+export function modelAssetUrl(path: string): string {
+  const clean = path.replace(/^\/+/, '');
+  return isNative() ? new URL(clean, ANDROID_SITE_URL).href : assetUrl(clean);
 }
 
 export async function copyText(text: string): Promise<boolean> {

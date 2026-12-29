@@ -4,18 +4,20 @@ import { MathFormula } from './MathFormula';
 
 interface SolutionThinkingProps {
   guide: SolutionGuide;
+  eyebrow?: string;
+  badge?: string;
 }
 
 /** Shows the method outline before the solver's final answer. */
-export function SolutionThinking({ guide }: SolutionThinkingProps) {
+export function SolutionThinking({ guide, eyebrow = 'SOLUTION PLAN', badge = '本地分步' }: SolutionThinkingProps) {
   return (
     <section className="guide-card" aria-labelledby="solution-guide-title">
       <header className="guide-card__head">
         <div>
-          <p className="eyebrow">SOLUTION PLAN</p>
+          <p className="eyebrow">{eyebrow}</p>
           <h2 id="solution-guide-title">解题思路 · {guide.label}</h2>
         </div>
-        <span className="local-badge"><span className="status-pill__dot" /> 本地分步</span>
+        <span className="local-badge"><span className="status-pill__dot" /> {badge}</span>
       </header>
       <p className="guide-card__approach">{guide.approach}</p>
       <ol className="guide-steps">

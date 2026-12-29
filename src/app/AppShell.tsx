@@ -90,7 +90,7 @@ export function AppShell() {
           <button type="button" className="rail-action" onClick={() => setSettingsOpen(true)}>
             <Settings size={18} /><span>设置</span>
           </button>
-          <p className="rail-note">本机计算 · 自动保存<br />LeCal v0.1</p>
+          <p className="rail-note">本机计算 · 自动保存<br />LeCal v1.1</p>
         </div>
       </aside>
 

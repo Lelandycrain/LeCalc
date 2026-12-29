@@ -25,17 +25,19 @@ const PACK_ICONS: Record<string, typeof Mic> = { speech: Mic, scan: ScanLine, ha
 export function ModelPacksSection() {
   const native = isNative();
   const [rows, setRows] = useState<PackRow[]>([]);
-  const [loading, setLoading] = useState(!native);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyPack, setBusyPack] = useState<string | null>(null);
 
   useEffect(() => {
-    if (native) { setLoading(false); return; }
     let cancelled = false;
     (async () => {
       try {
         const manifest = await loadModelManifest();
-        const initial = await Promise.all(manifest.packs.map(async pack => ({
+        // The small handwriting model stays bundled in the Android APK for reliable
+        // offline handwriting; the large speech and scan packs are downloaded on demand.
+        const packs = manifest.packs.filter(pack => !native || pack.id !== 'handwriting');
+        const initial = await Promise.all(packs.map(async pack => ({
           pack,
           status: await getPackStatus(pack),
           downloading: false
@@ -91,25 +93,13 @@ export function ModelPacksSection() {
     }
   };
 
-  if (native) {
-    return (
-      <section className="settings-section">
-        <h3><HardDriveDownload size={17} /> 离线模型</h3>
-        <div className="info-tile">
-          <Mic size={18} />
-          <div>
-            <strong>Android 版已内置全部模型</strong>
-            <p>语音（Whisper）、公式扫描（Pix2Text）和手写（CoMER）模型都随 APK 打包，不需要联网下载或额外设置。</p>
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section className="settings-section">
       <h3><HardDriveDownload size={17} /> 离线模型</h3>
-      <p className="settings-section__hint">Web 版默认只预缓存应用壳与数学引擎。语音、扫描和手写模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。</p>
+      <p className="settings-section__hint">{native
+        ? 'Android 版的语音和扫描模型不随 APK 内置：在这里提前下载，或首次使用时联网下载，下载后可断网使用。7.2 MB 的手写模型已随 APK 内置，保证手写可用。'
+        : 'Web 版默认只预缓存应用壳与数学引擎。语音、扫描和手写模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。'}</p>
       {error && <div className="voice-error" role="alert">{error}</div>}
       {loading ? (
         <p className="settings-section__hint"><LoaderCircle size={14} className="is-spinning" /> 正在读取本地离线模型状态…</p>

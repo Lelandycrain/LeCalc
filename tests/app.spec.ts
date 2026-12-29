@@ -226,4 +226,62 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.result-panel__value')).toContainText('5050', { timeout: 8000 });
     await expect(page.locator('.error-banner')).toHaveCount(0);
   });
+
+  test('cloud AI only sends after explicit confirmation and renders the structured reply', async ({ page }) => {
+    let capturedBody: any = null;
+    let capturedHeaders: Record<string, string> = {};
+    await page.route('**/mock-ai/chat/completions', async route => {
+      const request = route.request();
+      capturedBody = request.postDataJSON();
+      capturedHeaders = request.headers();
+      const content = JSON.stringify({
+        title: '一元二次方程',
+        approach: '先因式分解，再求根。',
+        steps: [
+          { title: '因式分解', detail: '把左边分解为两个一次因式。', latex: 'x^{2}-5x+6=(x-2)(x-3)' },
+          { title: '求根', detail: '令每个因式等于 0。' }
+        ],
+        answer: 'x₁=2，x₂=3',
+        answerLatex: 'x_{1}=2,\\; x_{2}=3',
+        caveats: ['代回原方程检验。']
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ choices: [{ message: { content } }] })
+      });
+    });
+
+    await page.goto('/#/ai');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: /云端 AI 讲题/ }).click();
+    await expect(page).toHaveURL(/#\/ai\/cloud$/);
+    await expect(page.getByRole('heading', { name: '云端 AI 讲题' })).toBeVisible();
+
+    await page.getByLabel('服务商预设').selectOption('custom');
+    await page.getByLabel('接口协议').selectOption('openai');
+    await page.getByLabel('接口地址').fill('http://127.0.0.1:4173/mock-ai');
+    await page.getByLabel('模型 ID').fill('mock-vision');
+    await page.getByLabel('API Key').fill('test-key');
+    await page.getByLabel('题目文字').fill('x²-5x+6=0');
+
+    await page.getByRole('button', { name: '让 AI 讲这道题', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('发送到第三方 AI');
+    await expect(page.getByRole('dialog')).toContainText('mock-vision');
+    expect(capturedBody).toBeNull();
+
+    await page.getByRole('button', { name: '确认发送', exact: true }).click();
+    await expect(page.locator('.guide-card')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.guide-card')).toContainText('一元二次方程');
+    await expect(page.locator('.guide-card')).toContainText('因式分解');
+    await expect(page.locator('.guide-card')).toContainText('代回原方程检验');
+    await expect(page.locator('.ai-answer')).toContainText('2');
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+
+    expect(capturedBody.model).toBe('mock-vision');
+    expect(capturedBody.messages[0].role).toBe('system');
+    expect(capturedBody.messages[1].content).toContain('x²-5x+6=0');
+    expect(capturedHeaders.authorization).toBe('Bearer test-key');
+    expect(JSON.stringify(capturedBody)).not.toContain('test-key');
+  });
 });

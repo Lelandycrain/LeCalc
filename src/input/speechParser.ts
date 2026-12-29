@@ -3,6 +3,30 @@ const CN_DIGITS: Record<string, number> = {
 };
 const CN_UNITS: Record<string, number> = { 十: 10, 百: 100, 千: 1000, 万: 10000, 亿: 100000000 };
 
+/**
+ * Correct common Mandarin ASR confusions in a math-dictation context and map
+ * a few traditional characters to simplified ones. This runs before the
+ * number/operator conversion so model-level 次方/等于 mistakes remain usable.
+ */
+const TRADITIONAL_MATH_CHARS: Record<string, string> = {
+  減: '减', 於: '于', 點: '点', 開: '开', 積: '积', 從: '从', 時: '时', 連: '连',
+  個: '个', 號: '号', 對: '对', 邊: '边', 圓: '圆', 週: '周', 長: '长', 與: '与',
+  語: '语', 紙: '纸', 擴: '扩', 階: '阶', 餘: '余', 為: '为', 負: '负', 數: '数'
+};
+
+export function normalizeSpokenMathText(transcript: string): string {
+  const simplified = transcript.replace(/[減於點開積從時連個號對邊圓週長與語紙擴階餘為負數]/g, ch => TRADITIONAL_MATH_CHARS[ch] ?? ch);
+  return simplified
+    .replace(/指方|纸方|此方|次放|刺方|次房/g, '次方')
+    .replace(/平房|平芳|平放|平纺/g, '平方')
+    .replace(/立房|立芳|立放/g, '立方')
+    .replace(/等率|等与|等余|等语|等予/g, '等于')
+    .replace(/跟号|根豪/g, '根号')
+    .replace(/份之/g, '分之')
+    .replace(/括好|扩号/g, '括号')
+    .replace(/接乘|阶成/g, '阶乘');
+}
+
 function chineseIntToNumber(token: string): number {
   let total = 0;
   let section = 0;
@@ -107,7 +131,7 @@ function convertOperatorsAndFunctions(text: string): string {
  */
 export function parseSpokenMath(transcript: string): string | null {
   if (!transcript || !transcript.trim()) return null;
-  let text = transcript.trim().replace(/[“”]/g, '').replace(/\s+/g, ' ');
+  let text = normalizeSpokenMathText(transcript).trim().replace(/[“”]/g, '').replace(/\s+/g, ' ');
   text = text.replace(/负/g, '-');
   text = convertChineseNumbers(text);
   text = convertOperatorsAndFunctions(text);

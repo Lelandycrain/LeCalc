@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Check, Lightbulb, LoaderCircle, ScanLine, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Cloud, Lightbulb, LoaderCircle, ScanLine, Sparkles } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
@@ -162,6 +162,7 @@ export function SmartSolvePage() {
           <p className="page-subtitle">扫描或输入一道数学题，先梳理题型、方法和检验步骤，再由求解器给出精确答案。</p>
         </div>
         <div className="page-header__status">
+          <button type="button" className="status-chip" onClick={() => navigate('/ai/cloud')} title="使用自己的 API Key 上传题目给云端 AI"><Cloud size={13} /> 云端 AI 讲题</button>
           <span className="status-pill"><span className="status-pill__dot" /> {settings.angleMode}</span>
           <span className="status-pill">本地分步思路</span>
           <span className="status-pill">不调用云端模型</span>

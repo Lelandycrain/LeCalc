@@ -135,7 +135,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
       if (!normalized) setError('没识别出公式。请把字符写大、写清楚一些后重试。');
     } catch (err) {
       setPhase('idle');
-      setError('手写识别没有完成：' + (err instanceof Error ? err.message.slice(0, 160) : '未知原因') + '。本地模型位于 models/comer；Web 版若尚未下载离线模型，请到“设置 → 离线模型”下载手写识别离线包。');
+      setError('手写识别没有完成：' + (err instanceof Error ? err.message.slice(0, 160) : '未知原因') + '。Android 版的手写模型已内置；Web 版若尚未下载手写识别离线包，请到“设置 → 离线模型”下载。');
     }
   };
 

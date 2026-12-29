@@ -8,12 +8,15 @@ describe('spoken math parser', () => {
     expect(parseSpokenMath('五的阶乘加根号九')).toBe('5!+\\sqrt{9}');
     expect(parseSpokenMath('x大于等于负二')).toBe('x>=-2');
     expect(parseSpokenMath('百分之五十')).toBe('50\\%');
+    expect(parseSpokenMath('3分之1加0.25')).toContain('\\frac{1}{3}+0.25');
+    expect(parseSpokenMath('x的平方減5x加6等率0')).toBe('x^{2}-5x+6=0');
   });
   it('parses powers, roots and equations', () => {
     expect(parseSpokenMath('x的平方减五x加六等于零')).toBe('x^{2}-5x+6=0');
     expect(parseSpokenMath('根号下九')).toBe('\\sqrt{9}');
     expect(parseSpokenMath('二开平方')).toBe('\\sqrt{2}');
     expect(parseSpokenMath('x的三次方')).toBe('x^{3}');
+    expect(parseSpokenMath('2的6指方')).toBe('2^{6}');
   });
   it('parses calculus phrases', () => {
     expect(parseSpokenMath('sin x从零到派的定积分')).toBe('\\int_{0}^{\\pi}\\left(\\sin x\\right)\\,dx');

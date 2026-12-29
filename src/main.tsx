@@ -8,6 +8,7 @@ import 'mathlive';
 import 'katex/dist/katex.min.css';
 import './styles/global.css';
 import './styles/smart.css';
+import './styles/cloud-ai.css';
 import App from './app/App';
 
 createRoot(document.getElementById('root')!).render(

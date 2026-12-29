@@ -25,4 +25,5 @@ android/gradle-build.log
 !.env.example
 *.keystore
 *.jks
+*.p12
 keystore.properties
