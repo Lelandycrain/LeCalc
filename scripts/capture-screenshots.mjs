@@ -74,6 +74,8 @@ async function pressCalc(page) {
     await page.getByRole('button', { name, exact: true }).click();
     await page.waitForTimeout(60);
   }
+  await page.getByLabel('移位模式').selectOption('rotateCarry');
+  await page.getByRole('button', { name: '存入记忆', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/programmer.png', fullPage: true });
   await context.close();

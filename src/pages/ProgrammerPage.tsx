@@ -5,6 +5,7 @@ import {
   BIT_WIDTHS,
   NUM_BASES,
   OP_LABELS,
+  SHIFT_MODES,
   digitValue,
   evaluateTokens,
   expressionDisplay,
@@ -15,7 +16,8 @@ import {
   type BinaryOp,
   type BitWidth,
   type NumBase,
-  type ProgrammerToken as Token
+  type ProgrammerToken as Token,
+  type ShiftMode
 } from '../lib/programmer';
 import { useToastStore } from '../store/toastStore';
 
@@ -38,6 +40,9 @@ export function ProgrammerPage() {
   const [result, setResult] = useState<bigint | null>(null);
   const [lastTokens, setLastTokens] = useState<Token[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shiftMode, setShiftMode] = useState<ShiftMode>('arithmetic');
+  const [carry, setCarry] = useState(0n);
+  const [memory, setMemory] = useState<bigint | null>(null);
 
   const widthLabel = BIT_WIDTHS.find(item => item.value === width)?.label ?? '';
 
@@ -48,7 +53,7 @@ export function ProgrammerPage() {
     if (tokens.length > 0) {
       const last = tokens[tokens.length - 1];
       if (last.type === 'rparen') {
-        const evaluated = evaluateTokens(tokens, width);
+        const evaluated = evaluateTokens(tokens, width, shiftMode, carry);
         if (evaluated.ok) return evaluated.value;
       }
       for (let index = tokens.length - 1; index >= 0; index -= 1) {
@@ -57,7 +62,7 @@ export function ProgrammerPage() {
       }
     }
     return 0n;
-  }, [entry, inputBase, result, tokens, width]);
+  }, [carry, entry, inputBase, result, shiftMode, tokens, width]);
 
   const expressionText = useMemo(() => {
     if (!entry && tokens.length === 0 && result !== null && lastTokens) {
@@ -93,8 +98,9 @@ export function ProgrammerPage() {
       return;
     }
     if (last.type === 'rparen') {
-      const evaluated = evaluateTokens(tokens, width);
+      const evaluated = evaluateTokens(tokens, width, shiftMode, carry);
       if (evaluated.ok) {
+        setCarry(evaluated.carry ?? 0n);
         setLastTokens(tokens);
         setResult(next);
         setTokens([]);
@@ -184,7 +190,7 @@ export function ProgrammerPage() {
       setError('请输入表达式');
       return;
     }
-    const outcome = evaluateTokens(list, width);
+    const outcome = evaluateTokens(list, width, shiftMode, carry);
     if (!outcome.ok) {
       setError(outcome.message);
       setResult(null);
@@ -195,6 +201,7 @@ export function ProgrammerPage() {
     setTokens([]);
     setEntry('');
     setResult(outcome.value);
+    setCarry(outcome.carry ?? 0n);
   };
 
   const clearAll = () => {
@@ -203,6 +210,7 @@ export function ProgrammerPage() {
     setResult(null);
     setLastTokens(null);
     setError(null);
+    setCarry(0n);
   };
 
   const pressBackspace = () => {
@@ -256,12 +264,33 @@ export function ProgrammerPage() {
     setResult(current => current === null ? null : maskToWidth(current, nextWidth));
     if (entry) setEntry(formatBase(parseBaseDigits(entry, inputBase) ?? 0n, inputBase, nextWidth, false));
     setError(null);
+    setCarry(0n);
   };
 
   const copyValue = async (item: (typeof NUM_BASES)[number]) => {
     const raw = formatBase(currentValue, item.value, width);
     const copied = await copyText(raw);
     showToast(copied ? '已复制 ' + item.label + ' 值' : '复制失败，请手动选择复制');
+  };
+
+  const memoryStore = () => {
+    setMemory(maskToWidth(currentValue, width));
+  };
+
+  const memoryAdd = (sign: 1 | -1) => {
+    const value = maskToWidth(currentValue, width);
+    setMemory(existing => {
+      const base = existing === null ? 0n : maskToWidth(existing, width);
+      return maskToWidth(sign === 1 ? base + value : base - value, width);
+    });
+  };
+
+  const memoryClear = () => setMemory(null);
+
+  const memoryRecall = () => {
+    if (memory === null) return;
+    setError(null);
+    applyCurrent(memory);
   };
 
   useEffect(() => {
@@ -281,14 +310,24 @@ export function ProgrammerPage() {
       return false;
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      const target = event.target as HTMLElement | null;
-      if (target) {
-        const tag = target.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'MATH-FIELD' || target.isContentEditable) return;
-        if ((tag === 'BUTTON' || tag === 'A') && (event.key === 'Enter' || event.key === ' ')) return;
-      }
+      if (event.defaultPrevented || event.altKey) return;
       if (document.querySelector('.modal-layer')) return;
+      const target = event.target as HTMLElement | null;
+      let tag = '';
+      if (target) {
+        tag = target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'MATH-FIELD' || target.isContentEditable) return;
+      }
+      if (event.ctrlKey || event.metaKey) {
+        const shortcut = event.key.toLowerCase();
+        if (shortcut === 'm') { memoryStore(); event.preventDefault(); return; }
+        if (shortcut === 'p') { memoryAdd(1); event.preventDefault(); return; }
+        if (shortcut === 'q') { memoryAdd(-1); event.preventDefault(); return; }
+        if (shortcut === 'r') { memoryRecall(); event.preventDefault(); return; }
+        if (shortcut === 'l') { memoryClear(); event.preventDefault(); return; }
+        return;
+      }
+      if ((tag === 'BUTTON' || tag === 'A') && (event.key === 'Enter' || event.key === ' ')) return;
       if (handleShortcut(event.key)) event.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -296,6 +335,8 @@ export function ProgrammerPage() {
   });
 
   const bitIndices = useMemo(() => Array.from({ length: width }, (_, index) => width - 1 - index), [width]);
+  const memoryText = memory === null ? '空' : groupDigits(formatBase(memory, inputBase, width), inputBase);
+  const shiftModeLabel = SHIFT_MODES.find(mode => mode.value === shiftMode)?.label ?? '';
 
   return (
     <div
@@ -310,7 +351,7 @@ export function ProgrammerPage() {
         <div>
           <p className="eyebrow">PROGRAMMER · 进制与位运算</p>
           <h1>程序员</h1>
-          <p className="page-subtitle">HEX、DEC、OCT、BIN 同步显示；切换字长，点按位视图，先把数看清楚再算。</p>
+          <p className="page-subtitle">HEX、DEC、OCT、BIN 同步显示；切换字长与移位模式，NAND/NOR 和记忆功能都放在手边。</p>
         </div>
         <div className="page-header__status">
           <span className="status-chip"><span className="status-chip__dot" /> {widthLabel} · {width} 位</span>
@@ -380,11 +421,49 @@ export function ProgrammerPage() {
             </div>
           )}
 
-          <div className="prog-ops-strip" role="group" aria-label="位运算与移位">
+          <div className="prog-memory-row" role="group" aria-label="记忆">
+            <span className="prog-ops-label">记忆</span>
+            <button type="button" className="prog-tool" aria-label="清除记忆" title="清除记忆 (Ctrl+L)" disabled={memory === null} onClick={memoryClear}>MC</button>
+            <button type="button" className="prog-tool" aria-label="读取记忆" title="读取记忆 (Ctrl+R)" disabled={memory === null} onClick={memoryRecall}>MR</button>
+            <button type="button" className="prog-tool" aria-label="加到记忆" title="加到记忆 (Ctrl+P)" onClick={() => memoryAdd(1)}>M+</button>
+            <button type="button" className="prog-tool" aria-label="从记忆减去" title="从记忆减去 (Ctrl+Q)" onClick={() => memoryAdd(-1)}>M−</button>
+            <button type="button" className="prog-tool" aria-label="存入记忆" title="存入记忆 (Ctrl+M)" onClick={memoryStore}>MS</button>
+            <span className="prog-memory__value" aria-live="polite" title="当前记忆值">{memoryText}</span>
+          </div>
+
+          <div className="prog-bitops-strip" role="group" aria-label="位运算">
             <span className="prog-ops-label">位运算</span>
+            <button type="button" className="prog-op-key" aria-label="按位与" title="按位与 (AND)" onClick={() => pressOperator('&')}>AND</button>
+            <button type="button" className="prog-op-key" aria-label="按位或" title="按位或 (OR)" onClick={() => pressOperator('|')}>OR</button>
+            <button type="button" className="prog-op-key" aria-label="按位异或" title="按位异或 (XOR)" onClick={() => pressOperator('^')}>XOR</button>
             <button type="button" className="prog-op-key" aria-label="按位取反" title="按位取反 (NOT)" onClick={pressNot}>NOT</button>
-            <button type="button" className="prog-op-key" aria-label="左移" title="左移 (<<)" onClick={() => pressOperator('<<')}>{'<<'}</button>
-            <button type="button" className="prog-op-key" aria-label="右移" title="算术右移 (>>)" onClick={() => pressOperator('>>')}>{'>>'}</button>
+            <button type="button" className="prog-op-key" aria-label="按位与非" title="按位与非 (NAND)" onClick={() => pressOperator('nand')}>NAND</button>
+            <button type="button" className="prog-op-key" aria-label="按位或非" title="按位或非 (NOR)" onClick={() => pressOperator('nor')}>NOR</button>
+          </div>
+
+          <div className="prog-shift-row" role="group" aria-label="移位">
+            <span className="prog-ops-label">移位</span>
+            <select
+              className="select prog-select"
+              aria-label="移位模式"
+              value={shiftMode}
+              onChange={event => { setShiftMode(event.target.value as ShiftMode); event.currentTarget.blur(); }}
+              title="选择算术、逻辑、旋转或带进位旋转"
+            >
+              {SHIFT_MODES.map(mode => <option key={mode.value} value={mode.value}>{mode.label}</option>)}
+            </select>
+            <button type="button" className="prog-op-key" aria-label="左移" title={'左移 (<<) · ' + shiftModeLabel} onClick={() => pressOperator('<<')}>{'<<'}</button>
+            <button type="button" className="prog-op-key" aria-label="右移" title={'右移 (>>) · ' + shiftModeLabel} onClick={() => pressOperator('>>')}>{'>>'}</button>
+            {shiftMode === 'rotateCarry' && (
+              <button
+                type="button"
+                className={'prog-carry-chip' + (carry === 1n ? ' is-on' : '')}
+                aria-label={'进位位，当前 ' + Number(carry) + '，点击切换'}
+                aria-pressed={carry === 1n}
+                title="带进位旋转的进位位；点击切换"
+                onClick={() => setCarry(carry ? 0n : 1n)}
+              >进位 {Number(carry)}</button>
+            )}
           </div>
 
           <div className="prog-keypad-wrap">
@@ -423,14 +502,11 @@ export function ProgrammerPage() {
               <button type="button" className="key prog-key" disabled={!isValidDigit(inputBase, '0')} onClick={() => appendDigit('0')}>0</button>
               <button type="button" className="key key--operator prog-key" aria-label="取模" title="取模 (MOD)" onClick={() => pressOperator('%')}>MOD</button>
               <button type="button" className="key key--operator prog-key" aria-label="加" onClick={() => pressOperator('+')}>+</button>
-              <button type="button" className="key key--action prog-key" aria-label="按位与" title="按位与 (AND)" onClick={() => pressOperator('&')}>AND</button>
-              <button type="button" className="key key--action prog-key" aria-label="按位或" title="按位或 (OR)" onClick={() => pressOperator('|')}>OR</button>
-              <button type="button" className="key key--action prog-key" aria-label="按位异或" title="按位异或 (XOR)" onClick={() => pressOperator('^')}>XOR</button>
-              <button type="button" className="key key--equals prog-key" aria-label="等于" onClick={evaluate}>=</button>
+              <button type="button" className="key key--equals prog-key prog-key--equals-wide" aria-label="等于" onClick={evaluate}>=</button>
             </div>
           </div>
 
-          <p className="programmer-footnote">键盘同样可用：0–9、A–F、+ − * / % &amp; | ^ ~、括号、<code>&lt; &gt;</code>（左/右移）、Enter、Backspace、Esc。</p>
+          <p className="programmer-footnote">键盘：0–9、A–F、+ − * / % &amp; | ^ ~、括号、<code>&lt; &gt;</code>（左/右移）、Enter、Backspace、Esc；记忆：Ctrl+M / P / Q / R / L。</p>
         </section>
 
         <aside className="programmer-side">
@@ -468,11 +544,12 @@ export function ProgrammerPage() {
           <section className="card programmer-help-card" aria-label="运算约定">
             <h2>运算约定</h2>
             <ul>
-              <li>算术与位运算按当前字长取模；DEC 用补码显示负数，HEX / OCT / BIN 显示位模式。</li>
-              <li>NOT、± 与位视图翻转作用于当前显示值；点击进制行切换输入进制，数值保持不变。</li>
-              <li>除法与取模按有符号整数向零截断，其余运算符按无符号位模式计算。</li>
-              <li>左移丢弃溢出的高位；右移为算术右移，保留符号位。</li>
-              <li>运算符优先级：NOT（立即）→ × ÷ MOD → + − → &lt;&lt; &gt;&gt; → AND → XOR → OR，可用括号改变顺序。</li>
+              <li>算术与位运算按当前字长取模；DEC 用补码显示负数，HEX / OCT / BIN 显示位模式；除法与取模按有符号整数向零截断，其余按无符号位模式计算。</li>
+              <li>AND / OR / XOR / NOT / NAND / NOR 全部可用；NAND 与 AND 同优先级，NOR 与 OR 同优先级。</li>
+              <li>移位模式：算术（左补 0、右保符号位）、逻辑（两侧补 0）、旋转（移出的位回绕）、带进位旋转（进位位参与循环）。旋转次数按字长取模，带进位旋转按字长 + 1 取模；左移丢弃溢出的高位。</li>
+              <li>带进位旋转的进位位显示在移位行，可点击切换；清除或切换字长会归零。NOT、± 与位视图翻转作用于当前显示值。</li>
+              <li>优先级：NOT（立即）→ × ÷ MOD → + − → &lt;&lt; &gt;&gt; → AND / NAND → XOR → OR / NOR；可用括号改变顺序。</li>
+              <li>记忆：MS 存入当前值，M+ / M− 累加或累减，MR 读回，MC 清空；快捷键 Ctrl+M / Ctrl+P / Ctrl+Q / Ctrl+R / Ctrl+L。</li>
             </ul>
             <p className="programmer-help-card__note">64 位整数使用 BigInt 精确计算，不经过 JavaScript Number 的 53 位精度。</p>
           </section>

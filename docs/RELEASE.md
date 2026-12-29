@@ -2,19 +2,19 @@
 
 最后更新：2026-12-29。本文件是工程操作手册，不替代法律或应用商店合规意见。
 
-**当前策略（v1.2）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
+**当前策略（v1.3）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
 
 ## 当前版本信息
 
 - 应用名：LeCal / LeCal · 数学工作台
 - Android applicationId：`app.lecal.calculator`
-- versionCode：3，versionName：1.2（见 `android/app/build.gradle`；`package.json` 为 1.2.0）
+- versionCode：4，versionName：1.3（见 `android/app/build.gradle`；`package.json` 为 1.3.0）
 - minSdk 26（Android 8.0），compileSdk / targetSdk 37
 - Web：Vite + PWA；Android：Capacitor 9 WebView 外壳 + 内置 Web 资源与识别模型
 
 ## 发布前阻塞项
 
-1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.2 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。详见 `public/models/NOTICE.md`。
+1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.3 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。详见 `public/models/NOTICE.md`。
 2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功；v1.2 标签 run 52486961927 通过同一流程发布 [Release v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)（`LeCal-1.2.apk` 222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`）。
 3. **真机验收**：模拟器/真机上的触控、返回键、权限弹窗、识别模型性能和内存占用需要逐项验收（目前只有调试 APK 与本机模拟器测试记录，见 README）。
 4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
@@ -60,7 +60,7 @@
 - 流程：`pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm cap:sync` → 安装 JDK 21 与 Android SDK 37 / Build-Tools 37.0.0 → 写入签名密钥 → `./gradlew :app:assembleRelease :app:bundleRelease` → `apksigner verify` + `sha256sum` → 上传 `LeCal-Android` artifact。
 - 只有标签构建会创建/更新 GitHub Release 并上传 release APK（`softprops/action-gh-release@v2`）；手动触发只产出 Actions artifact。
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.2 && git push origin v1.2` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
+- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.3 && git push origin v1.3` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
 - v1.2 验证：`v1.2` 标签 run 52486961927 全步骤成功；CI 重建的 APK 为 222,649,769 字节，与本地 222,649,781 字节略有差异（构建环境差异），以 Release 附件和其 SHA-256 为准。
 - 已知 CI 坑：`android-actions/setup-android@v3` 默认安装的 `tools` 包已被 sdkmanager 移除，须设 `with: packages: ''`；仓库里的 `gradlew` 在 Linux 上无可执行位，构建前须 `chmod +x gradlew`；API 37 的 SDK 包名是 `platforms;android-37.0`（不是 `platforms;android-37`）。
@@ -70,15 +70,15 @@
 网页端的“下载 Android 版”指向 GitHub Releases 的最新发布，因此发布 Android 版时至少要把签名的 release APK 作为 Release 附件上传（不要上传 `-debug` 包）；AAB 只用于应用商店上传。
 
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
-- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.2，即 `LeCal-1.2.apk`；这是自用下载的安装包）
+- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.3，即 `LeCal-1.3.apk`；这是自用下载的安装包）
 - APK（调试）：`android/app/build/outputs/apk/debug/LeCal-<versionName>-debug.apk`（自动加 `-debug` 后缀，仅供开发/测试，不用于发布）
-- 上传前验证：`apksigner verify --verbose LeCal-1.2.apk`、`aapt2 dump badging LeCal-1.2.apk`
+- 上传前验证：`apksigner verify --verbose LeCal-1.3.apk`、`aapt2 dump badging LeCal-1.3.apk`
 
 ## 版本号与更新
 
 每次发布前同时更新：
 
-- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.2 → `LeCal-1.2.apk`；调试包为 `LeCal-1.2-debug.apk`）
+- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.3 → `LeCal-1.3.apk`；调试包为 `LeCal-1.3-debug.apk`）
 - `package.json` 的 `version`
 - README 的版本说明与验证状态
 - 如模型/资源有变，确认 `public/models/NOTICE.md` 与 `scripts/check-offline.mjs` 仍然准确
@@ -96,7 +96,7 @@
 >
 > 计算支持自然书写、数值与复数、精确/近似切换、历史与内存；求解支持方程、不等式、方程组和微积分；绘图支持显式函数与隐式关系；笔记页内变量赋值会按顺序代入后面的数学块与图形。语音、印刷公式和手写识别由本机模型完成，结果先进入可编辑预览。
 >
-> 应用使用暖纸色与午夜墨蓝两套主题，界面文字与数学字体随应用打包。核心计算与记录不依赖云端；Android 版内置语音、公式扫描、手写识别全部离线模型，不需要额外下载；Web 版可在设置中管理离线模型包。另有程序员计算器：HEX/DEC/OCT/BIN 四种进制、8–64 位字长、位运算与可点击位视图。
+> 应用使用暖纸色与午夜墨蓝两套主题，界面文字与数学字体随应用打包。核心计算与记录不依赖云端；Android 版内置语音、公式扫描、手写识别全部离线模型，不需要额外下载；Web 版可在设置中管理离线模型包。另有程序员计算器：HEX/DEC/OCT/BIN 四种进制、8–64 位字长、六种位运算（AND/OR/XOR/NOT/NAND/NOR）、四种移位模式（算术/逻辑/旋转/带进位旋转）、记忆与可点击位视图。
 >
 > 另有可选的“云端 AI 讲题”：需要你自行填写 API Key，只有在你逐次确认后才会把题目发送给你选择的服务商；默认不联网、不上传。
 >
@@ -126,7 +126,8 @@
 - [ ] CoMER 许可已解决并更新 NOTICE，或已替换模型
 - [x] 生成并备份上传密钥，已配置本地签名与 GitHub Actions Secrets；CI 构建与 v1.1 自动发布已验证；上架 Play 时启用 Play App Signing
 - [x] v1.2 按用户决定撤回 Android 模型按需下载，恢复内置全部模型，并为程序员计算器与 README 截图更新
-- [ ] AAB 体积：v1.2 约 223 MB（模型全部内置）；不再追求商店体积，自用即可
+- [x] v1.3 对齐 Windows 程序员计算器：NAND/NOR、四种移位模式、进位位、记忆 MS/M+/M−/MR/MC 与快捷键，README 截图再次重拍
+- [ ] AAB 体积：v1.3 约 223 MB（模型全部内置）；不再追求商店体积，自用即可
 - [ ] 在至少一台实体设备或目标模拟器上完成触控、返回键、权限、识别性能测试
 - [ ] 更新 versionCode / versionName 并通过 `pnpm test`、`pnpm test:e2e`、`pnpm build`
 - [ ] 构建 AAB，使用 `apksigner verify` / `aapt2` 检查包名、版本和签名

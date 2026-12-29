@@ -324,4 +324,82 @@ test.describe('LeCal core workspaces', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 0' })).toBeVisible();
   });
+
+  test('programmer calculator adds NAND/NOR, shift modes, carry bit and memory', async ({ page }) => {
+    await page.goto('/#/programmer');
+    await page.getByRole('button', { name: '字长 BYTE（8 位）', exact: true }).click();
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+    const typeDigits = async (digits: string) => { for (const digit of digits) await press(digit); };
+    const clear = async () => press('全部清除');
+
+    await typeDigits('12');
+    await press('按位与非');
+    await typeDigits('10');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 F7' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -9' })).toBeVisible();
+
+    await clear();
+    await typeDigits('12');
+    await press('按位或非');
+    await typeDigits('10');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 F1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -15' })).toBeVisible();
+
+    await clear();
+    await page.getByLabel('移位模式').selectOption('logical');
+    await typeDigits('128');
+    await press('右移');
+    await typeDigits('7');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 1' })).toBeVisible();
+
+    await clear();
+    await page.getByLabel('移位模式').selectOption('arithmetic');
+    await typeDigits('128');
+    await press('右移');
+    await typeDigits('7');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 FF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 -1' })).toBeVisible();
+
+    await clear();
+    await page.getByLabel('移位模式').selectOption('rotate');
+    await typeDigits('129');
+    await press('左移');
+    await typeDigits('1');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 3' })).toBeVisible();
+
+    await clear();
+    await page.getByLabel('移位模式').selectOption('rotateCarry');
+    await typeDigits('128');
+    await press('左移');
+    await typeDigits('1');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 0' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '进位位，当前 1，点击切换', exact: true })).toBeVisible();
+    await press('左移');
+    await typeDigits('1');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '进位位，当前 0，点击切换', exact: true })).toBeVisible();
+
+    await clear();
+    await typeDigits('42');
+    await press('存入记忆');
+    await expect(page.locator('.prog-memory__value')).toHaveText('42');
+    await clear();
+    await typeDigits('8');
+    await press('加到记忆');
+    await expect(page.locator('.prog-memory__value')).toHaveText('50');
+    await clear();
+    await press('读取记忆');
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 50' })).toBeVisible();
+    await press('从记忆减去');
+    await expect(page.locator('.prog-memory__value')).toHaveText('0');
+    await press('清除记忆');
+    await expect(page.locator('.prog-memory__value')).toHaveText('空');
+  });
 });

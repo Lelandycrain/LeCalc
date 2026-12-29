@@ -1,11 +1,20 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-29（第三轮：v1.2）。
+更新时间：2026-12-29（第四轮：v1.3）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-29）
+
+### v1.3 第四轮（对齐 Windows 程序员计算器）
+
+- **补齐位运算**：新增 NAND（与非）、NOR（或非），连同原有 AND、OR、XOR、NOT；NAND 与 AND 同优先级，NOR 与 OR 同优先级。
+- **四种移位模式**：算术移位、逻辑移位、旋转循环、带进位旋转；页面上的“移位”下拉框切换。旋转按字长取模，带进位旋转按字长 + 1 取模（与 CPU 的 RCL/RCR 一样把进位位当作额外一位）。
+- **进位位可见**：带进位旋转时在移位行显示“进位 0/1”按钮，可点击切换；清除或切换字长会把进位归零（Windows 隐藏该位，LeCal 显示出来便于复现）。
+- **记忆功能**：MS 存入当前值、M+ / M− 累加或累减、MR 读回、MC 清空，记忆栏显示当前值并随输入进制/字长更新；Ctrl+M / Ctrl+P / Ctrl+Q / Ctrl+R / Ctrl+L 快捷键（对应 Windows 计算器的记忆快捷键）。
+- **界面调整**：位运算六个按钮独立成行；键位底行改为整行宽“=”；帮助卡补充位运算、移位模式、优先级与记忆说明；截图脚本改为展示 `F0A5 XOR 3FF = F35A`（WORD 16 位、带进位旋转模式、记忆 F35A）。
+- **版本**：`versionCode 4`、`versionName 1.3`、`package.json` 1.3.0；侧栏/设置显示 `LeCal v1.3`。
 
 ### v1.2 第三轮（个人自用）
 
@@ -51,6 +60,12 @@
 
 ## 本轮验证结果
 
+### v1.3 第四轮
+
+- `pnpm typecheck`、`pnpm test`：66 项全部通过（12 个测试文件）；`programmer.test.ts` 8 项，新增 NAND/NOR、四种移位模式、进位旋转、进位参与表达式与错误提示的覆盖。
+- Playwright：12 项全部通过；新增“NAND/NOR、算术/逻辑/旋转/带进位旋转、进位位与 MS/M+/M−/MR/MC”用例。
+- README/截图：全部截图按 v1.3 重拍，程序员页截图展示六种位运算、记忆、带进位旋转与进位位。
+
 ### v1.2 第三轮
 
 - `pnpm typecheck`、`pnpm test`：64 项全部通过（12 个测试文件）；新增 `src/lib/programmer.test.ts` 6 项，覆盖 8/64 位掩码与补码、四种进制解析/格式化、位运算与算术右移、有符号除法/取模、表达式优先级与错误提示。
@@ -87,6 +102,6 @@
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm cap:sync`（包含全部离线模型，约 223 MB）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.2-debug.apk`）。自动发版：推送 `v1.2` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
+- 安卓：`pnpm build` → `pnpm cap:sync`（包含全部离线模型，约 223 MB）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.3-debug.apk`）。自动发版：推送 `v1.3` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
 - 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

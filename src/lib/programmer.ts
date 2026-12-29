@@ -1,6 +1,7 @@
 export type BitWidth = 8 | 16 | 32 | 64;
 export type NumBase = 2 | 8 | 10 | 16;
-export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | '<<' | '>>';
+export type ShiftMode = 'arithmetic' | 'logical' | 'rotate' | 'rotateCarry';
+export type BinaryOp = '+' | '-' | '*' | '/' | '%' | '&' | '|' | '^' | '<<' | '>>' | 'nand' | 'nor';
 
 export type ProgrammerToken =
   | { type: 'num'; value: bigint }
@@ -9,7 +10,7 @@ export type ProgrammerToken =
   | { type: 'rparen' };
 
 export type ProgrammerOutcome =
-  | { ok: true; value: bigint }
+  | { ok: true; value: bigint; carry?: bigint }
   | { ok: false; message: string };
 
 export const BIT_WIDTHS: Array<{ value: BitWidth; label: string }> = [
@@ -26,6 +27,13 @@ export const NUM_BASES: Array<{ value: NumBase; label: string }> = [
   { value: 2, label: 'BIN' }
 ];
 
+export const SHIFT_MODES: Array<{ value: ShiftMode; label: string }> = [
+  { value: 'arithmetic', label: '算术移位' },
+  { value: 'logical', label: '逻辑移位' },
+  { value: 'rotate', label: '旋转循环' },
+  { value: 'rotateCarry', label: '带进位旋转' }
+];
+
 export const OP_LABELS: Record<BinaryOp, string> = {
   '+': '+',
   '-': '−',
@@ -35,6 +43,8 @@ export const OP_LABELS: Record<BinaryOp, string> = {
   '&': 'AND',
   '|': 'OR',
   '^': 'XOR',
+  'nand': 'NAND',
+  'nor': 'NOR',
   '<<': '<<',
   '>>': '>>'
 };
@@ -90,17 +100,93 @@ export function binaryPrecedence(op: BinaryOp): number {
   if (op === '*' || op === '/' || op === '%') return 7;
   if (op === '+' || op === '-') return 6;
   if (op === '<<' || op === '>>') return 5;
-  if (op === '&') return 4;
+  if (op === '&' || op === 'nand') return 4;
   if (op === '^') return 3;
-  return 2; // |
+  return 2; // | and nor
+}
+
+function rotateLeft(value: bigint, width: number, count: bigint): bigint {
+  const x = maskToWidth(value, width);
+  const w = BigInt(width);
+  const steps = count % w;
+  if (steps === 0n) return x;
+  return maskToWidth((x << steps) | (x >> (w - steps)), width);
+}
+
+function rotateRight(value: bigint, width: number, count: bigint): bigint {
+  const x = maskToWidth(value, width);
+  const w = BigInt(width);
+  const steps = count % w;
+  if (steps === 0n) return x;
+  return maskToWidth((x >> steps) | (x << (w - steps)), width);
+}
+
+/**
+ * Apply << or >> under one of the four shift modes.
+ * - arithmetic: left fills 0, right preserves the sign bit;
+ * - logical: both directions fill 0;
+ * - rotate: bits wrap around inside the word, no carry;
+ * - rotateCarry: the extra carry bit joins the rotation (RCL / RCR),
+ *   and every step updates it.
+ */
+export function applyShift(
+  value: bigint,
+  count: bigint,
+  direction: 'left' | 'right',
+  width: number,
+  mode: ShiftMode = 'arithmetic',
+  carryIn = 0n
+): { value: bigint; carry: bigint } {
+  const x = maskToWidth(value, width);
+  const w = BigInt(width);
+  const n = count < 0n ? 0n : count;
+  let carry = carryIn & 1n;
+
+  if (direction === 'left') {
+    if (mode === 'rotate') return { value: rotateLeft(x, width, n), carry };
+    if (mode === 'rotateCarry') {
+      let next = x;
+      const steps = n % (w + 1n);
+      for (let index = 0n; index < steps; index += 1n) {
+        const outgoing = (next >> (w - 1n)) & 1n;
+        next = maskToWidth((next << 1n) | carry, width);
+        carry = outgoing;
+      }
+      return { value: next, carry };
+    }
+    return { value: n >= w ? 0n : maskToWidth(x << n, width), carry };
+  }
+
+  if (mode === 'rotate') return { value: rotateRight(x, width, n), carry };
+  if (mode === 'rotateCarry') {
+    let next = x;
+    const steps = n % (w + 1n);
+    for (let index = 0n; index < steps; index += 1n) {
+      const outgoing = next & 1n;
+      next = (next >> 1n) | (carry << (w - 1n));
+      carry = outgoing;
+    }
+    return { value: maskToWidth(next, width), carry };
+  }
+  if (mode === 'logical') {
+    return { value: n >= w ? 0n : x >> n, carry };
+  }
+  return { value: maskToWidth(toSigned(x, width) >> (n >= w ? w : n), width), carry };
 }
 
 /**
  * Bitwise and shift operators work on unsigned patterns. Division and modulo
  * interpret both operands as signed two's-complement integers and truncate
- * toward zero. Right shifts are arithmetic (sign preserving).
+ * toward zero. Right shifts depend on the chosen shift mode.
  */
-export function applyBinary(op: BinaryOp, left: bigint, right: bigint, width: number): ProgrammerOutcome {
+export function applyBinary(
+  op: BinaryOp,
+  left: bigint,
+  right: bigint,
+  width: number,
+  shiftMode: ShiftMode = 'arithmetic',
+  carry = 0n
+): ProgrammerOutcome {
   const widthBig = BigInt(width);
   const leftU = maskToWidth(left, width);
   const rightU = maskToWidth(right, width);
@@ -117,13 +203,14 @@ export function applyBinary(op: BinaryOp, left: bigint, right: bigint, width: nu
       return { ok: true, value: maskToWidth(leftU | rightU, width) };
     case '^':
       return { ok: true, value: maskToWidth(leftU ^ rightU, width) };
-    case '<<': {
-      const shift = rightU >= widthBig ? widthBig : rightU;
-      return { ok: true, value: shift === widthBig ? 0n : maskToWidth(leftU << shift, width) };
-    }
+    case 'nand':
+      return { ok: true, value: maskToWidth(~(leftU & rightU), width) };
+    case 'nor':
+      return { ok: true, value: maskToWidth(~(leftU | rightU), width) };
+    case '<<':
     case '>>': {
-      const shift = rightU >= widthBig ? widthBig : rightU;
-      return { ok: true, value: maskToWidth(toSigned(leftU, width) >> shift, width) };
+      const shifted = applyShift(leftU, rightU, op === '<<' ? 'left' : 'right', width, shiftMode, carry);
+      return { ok: true, value: shifted.value, carry: shifted.carry };
     }
     case '/':
       if (rightU === 0n) return { ok: false, message: '除数不能为 0' };
@@ -150,8 +237,13 @@ function validateSequence(tokens: ProgrammerToken[]): string | null {
   return expectOperand ? '表达式不完整' : null;
 }
 
-/** Evaluate a tokenized expression with C-like operator precedence using BigInt. */
-export function evaluateTokens(tokens: ProgrammerToken[], width: number): ProgrammerOutcome {
+/** Evaluate a tokenized expression with C-like precedence using BigInt. */
+export function evaluateTokens(
+  tokens: ProgrammerToken[],
+  width: number,
+  shiftMode: ShiftMode = 'arithmetic',
+  carryIn = 0n
+): ProgrammerOutcome {
   if (tokens.length === 0) return { ok: false, message: '请输入表达式' };
   const sequenceError = validateSequence(tokens);
   if (sequenceError) return { ok: false, message: sequenceError };
@@ -192,6 +284,7 @@ export function evaluateTokens(tokens: ProgrammerToken[], width: number): Progra
     output.push(top);
   }
 
+  let carry = carryIn & 1n;
   const stack: bigint[] = [];
   for (const token of output) {
     if (token.type === 'num') {
@@ -200,13 +293,14 @@ export function evaluateTokens(tokens: ProgrammerToken[], width: number): Progra
       if (stack.length < 2) return { ok: false, message: '表达式不完整' };
       const right = stack.pop()!;
       const left = stack.pop()!;
-      const outcome = applyBinary(token.op, left, right, width);
+      const outcome = applyBinary(token.op, left, right, width, shiftMode, carry);
       if (!outcome.ok) return outcome;
+      if (outcome.carry !== undefined) carry = outcome.carry;
       stack.push(outcome.value);
     }
   }
   if (stack.length !== 1) return { ok: false, message: '表达式不完整' };
-  return { ok: true, value: stack[0] };
+  return { ok: true, value: stack[0], carry };
 }
 
 export function tokenDisplay(token: ProgrammerToken, base: NumBase, width: number): string {

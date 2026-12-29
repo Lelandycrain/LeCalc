@@ -21,7 +21,7 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
 | 模块 | 已实现 |
 | --- | --- |
 | 计算 | MathLive 自然书写；基础/科学键盘；三角、双曲、常用与任意底数 `log_b` 对数、幂根、阶乘、π/e/i、EE、Rand、内存、角度、括号与百分号；用户自定义函数 `f(x)=…`（单/多参数、可互相调用、跨计算/求解/绘图/笔记，会提示参数个数与循环错误）；数值/复数/自由变量；实时结果、精确/近似切换、历史与回填 |
-| 程序员 | HEX / DEC / OCT / BIN 四种进制同步显示与输入切换；QWORD / DWORD / WORD / BYTE（64 / 32 / 16 / 8 位）字长；补码负数显示；按位与/或/异或/取反、左移与算术右移；+ − × ÷ MOD、括号与运算优先级；有符号除法/取模向零截断；可点击位视图；四种进制一键复制；完整键盘输入。64 位整数用 BigInt 精确计算 |
+| 程序员 | HEX / DEC / OCT / BIN 四种进制同步显示与输入切换；QWORD / DWORD / WORD / BYTE（64 / 32 / 16 / 8 位）字长；补码负数显示；AND / OR / XOR / NOT / NAND / NOR 全部位运算；四种移位模式（算术、逻辑、旋转循环、带进位旋转，进位位可见且可手动切换）；+ − × ÷ MOD、括号与运算优先级；有符号除法/取模向零截断；可点击位视图；四种进制一键复制；记忆 MS / M+ / M− / MR / MC（含 Ctrl+M/P/Q/R/L 快捷键）；完整键盘输入。64 位整数用 BigInt 精确计算 |
 | 求解 | 方程、不等式、不等式组、方程组、求导、不定/定积分、极限、求和/连乘、含参表达式；精确形式 + 可选复数解（默认开启）；实数根会化简、去重并按大小排序；示例与变量选择；已定义函数自动代入；结果送入绘图 |
 | 智解 | 扫描（印刷体公式）或输入题目；按题型在本机生成“解题思路”（方法、编号步骤、注意事项），再显示精确/近似作答；支持示例、按变量求解、历史、分享和送入绘图。**本地规则提纲，不调用云端大模型** |
 | 云端 AI（可选） | 自带 API Key，支持 DeepSeek、OpenAI、通义千问、Kimi、智谱、Gemini、Anthropic 预置和自定义 OpenAI 兼容服务；可发文字或图片，返回先思路后作答的结构化讲解。**默认不联网、不上传**；每次发送前弹出确认框，注明目标地址与内容，取消则什么都不发送；API Key 只存本机 |
@@ -42,7 +42,7 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
     cd LeCal
     pnpm install --frozen-lockfile
     pnpm typecheck
-    pnpm test           # 64 个单元测试
+    pnpm test           # 66 个单元测试
     pnpm build          # dist/ + PWA service worker + model-manifest.json
 
 本地开发与预览：
@@ -91,7 +91,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 - 识别在 WASM 上单线程运行，首次加载与推理耗时取决于设备；目标真机上的性能与稳定性仍需进一步验收（见验证状态）；
 - “智解”的思路是按题型规则生成的本地方法提纲，不是云端大模型；它不理解中文应用题的叙述，扫描也只识别印刷体公式，需要先把题意提炼成数学表达式；需要整题图片/文字理解时可选用“云端 AI”，但必须由用户自行配置 API Key，并逐次确认发送；
 - 云端 AI 尚未用真实厂商 API Key 做端到端验证（只用本地模拟接口覆盖了请求格式与确认流程）；部分厂商的浏览器端 CORS 策略、模型是否支持图片输入、不同地区网络可达性与计费以各服务商为准，可能需要填写兼容中转地址；
-- CoMER 权重再分发许可尚不明确，v1.2 仍内置了手写模型；公开发布前需替换或取得授权。
+- CoMER 权重再分发许可尚不明确，v1.3 仍内置了手写模型；公开发布前需替换或取得授权。
 
 ## 数学约定
 
@@ -147,7 +147,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.2.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCal-1.2-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.3.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCal-1.3-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 > 说明：v1.2 起 `pnpm cap:sync` 会把 `dist` 里的语音、扫描、手写模型全部复制进 Android assets，这是有意为之（个人自用，模型全部内置、离线可用），APK 约 223 MB。v1.1 尝试过的 Android 模型按需下载已撤回。
 
@@ -163,12 +163,12 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 
 ## 验证状态
 
-- 单元测试：`pnpm test`，64 项全部通过（数学核心、百分号/角度/复数/解方程/不等式、根的化简与排序、绘图采样、语音解析与同音字纠正、音频静音检测/归一化、格式导出、OCR 结果归一化、用户函数、扫描裁剪检测、智解思路生成、默认设置迁移、键盘模板检查、云端 AI 三种协议与 JSON 修复、程序员计算器的字长/补码/位运算/优先级）。
-- 端到端：Playwright 11 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX/语音面板插入；自定义函数与任意底数对数 UI；扫描手动框选与多公式控件；设置中的离线模型包下载；智解先思路后作答与扫描入口顺序；网页 Android 下载链接与 RAD/14/复数默认值；分式、min、2nd 第二层与求和 5050 输入；云端 AI 确认前不发送、确认后请求头与结构化结果渲染；程序员计算器的进制切换、补码、位翻转、按位与与键盘输入）。
+- 单元测试：`pnpm test`，66 项全部通过（数学核心、百分号/角度/复数/解方程/不等式、根的化简与排序、绘图采样、语音解析与同音字纠正、音频静音检测/归一化、格式导出、OCR 结果归一化、用户函数、扫描裁剪检测、智解思路生成、默认设置迁移、键盘模板检查、云端 AI 三种协议与 JSON 修复、程序员计算器的字长/补码/六种位运算/四种移位模式/进位/优先级）。
+- 端到端：Playwright 12 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX/语音面板插入；自定义函数与任意底数对数 UI；扫描手动框选与多公式控件；设置中的离线模型包下载；智解先思路后作答与扫描入口顺序；网页 Android 下载链接与 RAD/14/复数默认值；分式、min、2nd 第二层与求和 5050 输入；云端 AI 确认前不发送、确认后请求头与结构化结果渲染；程序员计算器的进制切换、补码、位翻转、按位与与键盘输入；NAND/NOR、四种移位模式、进位位与记忆按钮）。
 - PWA 离线：预缓存 194 项（约 145 MB，应用壳+数学引擎+ONNX Runtime，不含语音/扫描/手写权重）；从“设置 → 离线模型”下载三包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
 - 本地模型：Chrome 中分别验证过 Whisper、Pix2Text 与 CoMER 推理。用 Windows SAPI 合成语音在 Chrome 假麦克风中测试：最终采用 greedy 解码并加入同音字纠正后，模型输出的“2的6指方”“x的平方減5x加6等率0”分别解析为 `2^{6}`、`x^{2}-5x+6=0`，“3分之1加0.25”解析为分式；更大的 beam search 反而把“减五”识别成“簡物”，已回退。静音检测、音量归一化与 Android WebView 中的模型加载尚未在真实手机上验证；真实麦克风语音的 Web 分段识别还需要在目标设备上做人工听写验收。
 - 安卓模拟器（MI 9 / Android 9 / 系统 WebView Chrome 104）：安装最终调试 APK 后通过 WebView 调试协议验证了计算 2+3×4=14、定义 `f(x)=x^2` 后 `f(3)=9`、`log_b` 键与 `log_2(8)=3`、求解页返回计算页的返回键；Pix2Text 从测试图识别出 `x + 1 = 2`（首次约 39 秒，含加载模型）；Whisper 单次识别可完成（模拟器静音环境下约 79 秒，得到“啊”等占位转写，非真实语音准确率）。**该旧 WebView（Chrome 104 / 模拟器）的渲染进程在反复/重负载 WASM 推理时出现 native crash（SIGTRAP）；因此 Android 端语音采用单次整段识别，但扫描/语音后长时间重负载的稳定性仍需在真实设备或更新 WebView 上复测。** 实体设备、相机权限弹窗，以及手写的 WebView 实测尚未完成。
-- 安卓发布包：v1.2 本地 release APK 222,649,781 字节（约 212.3 MiB；`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 3 / versionName 1.2）、AAB 223,174,885 字节（约 212.8 MiB），模型条目 24 个，覆盖 `comer`、`pix2text-mfr-1.5`、`whisper-base` 全部三类模型（v1.1 曾缩小到只剩 `comer`，v1.2 已撤回）。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
+- 安卓发布包：v1.3 本地 release APK 222,651,361 字节（约 212.3 MiB；`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 4 / versionName 1.3）、AAB 223,176,472 字节（约 212.8 MiB），模型条目 24 个，覆盖 `comer`、`pix2text-mfr-1.5`、`whisper-base` 全部三类模型（v1.1 曾缩小到只剩 `comer`，v1.2 已撤回）。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
 - 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建；`v1.1`、`v1.2` 标签自动发布 Release，v1.2 标签 run 52486961927 全步骤成功）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
 - 最新发布：[v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2) 附件 `LeCal-1.2.apk`（222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`，由 CI 用 GitHub Secrets 中的密钥签名构建，全部模型内置）；[v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 保留旧包。
 - 线上站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.2 构建（主 JS 含 `LeCal v1.2` 与 `/programmer` 路由）。
