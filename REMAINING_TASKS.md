@@ -30,13 +30,14 @@
 | P1 | 正式签名与上架 | 本机已生成独立上传密钥（在仓库外，请立即备份，丢失后无法为同包名应用发版），`android/keystore.properties` 已配置且被 Git 忽略；已成功构建并校验签名的 release AAB/APK（约 223 MB/222.6 MB）。剩余：评估 AAB 是否超过 Play 200 MB 压缩下载限制（可能需要 Play Asset Delivery 或模型按需下载）、准备商店资料并上传；CoMER 许可未解决前不要公开发布。 |
 | P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | Web 的类型检查/测试/构建与 GitHub Pages 部署已由 `.github/workflows/deploy-pages.yml` 完成；尚未做 APK 自动构建与 GitHub Release 附件上传。 |
+| P2 | CI 与 Release | Web 的类型检查/测试/构建与 GitHub Pages 部署已由 `.github/workflows/deploy-pages.yml` 自动完成；GitHub Release `v1.0` 已上传签名 APK 供网页端下载；APK 自动构建与自动发版尚未做。 |
 | P2 | 云端 AI 解题（可选，需确认） | 当前“智解”只覆盖本地可解析的公式题，生成的是按题型规则组织的方法提纲；要识别中文题干/整道应用题的图片并生成更自由的思路，需要接入支持图像/文本的 LLM。需由用户选择服务商、提供 API Key，并明确同意将题目上传第三方；尚未实现。 |
 
 ## 本轮验证结果
 
 - `pnpm test`：50 项全部通过（9 个测试文件）；新增默认设置迁移、实数根规范化、键盘模板完整性测试。
 - Playwright：9 项通过，均在最终 Web 构建上运行；包括“智解”、RAD/14/复数默认值、Android 下载链接、分式键、min、2nd 第二层、自定义求导变量与求和 5050 的回归检查。
+- GitHub Release：[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 已上传签名 `LeCal-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`），与本地构建一致；网页端下载入口指向 `releases/latest`。
 - PWA 离线（最终构建复测）：预缓存 194 项、约 145 MB（不含模型权重）；Service Worker 在数学引擎就绪后注册成功；在设置中下载三套离线模型后，断网重载计算 `2+3×4=14` 通过；断网扫描识别 `fixtures/scan-xplus1.png` 得到 `x + 1 = 2`（约 14 秒，含模型加载）。旧的离线脚本 `scripts/check-offline.mjs` 已更新为按需下载模型并做断网扫描。
 - 安卓模拟器（MI 9 / Android 9 / WebView Chrome 104）：功能 smoke 通过（计算 14、`f(3)=9`、`log_2(8)=3`、求解→返回计算）；OCR 识别出 `x + 1 = 2`；Whisper 单次识别完成（模拟器静音，约 79 秒）；重负载 WASM 推理崩溃问题见上。
 - 最终 APK：调试包 `android/app/build/outputs/apk/debug/LeCal-1.0-debug.apk`（241,063,456 字节）；签名发布包 `android/app/build/outputs/apk/release/LeCal-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`）；签名 AAB `android/app/build/outputs/bundle/release/app-release.aab`（223,160,402 字节）。release APK 通过 apksigner v2 校验，AAB 已通过签名/证书检查（CN=LeCal）。
