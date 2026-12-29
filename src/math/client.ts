@@ -15,7 +15,9 @@ interface GraphViewportPayload {
   yMax: number;
 }
 
-const BOOT_TIMEOUT_MS = 30000;
+// The worker bundle is about 8 MB. Public static hosting can be slow on first
+// visit, so do not reject a still-downloading engine after only 30 seconds.
+const BOOT_TIMEOUT_MS = 120000;
 
 let worker: Worker | null = null;
 let workerReady = false;
@@ -77,7 +79,7 @@ function ensureWorker(): Worker {
   clearBootTimer();
   bootTimer = setTimeout(() => {
     if (worker === instance && !workerReady) {
-      rejectAll(new Error('timeout: 数学引擎启动时间过长'));
+      rejectAll(new Error('timeout: 数学引擎启动时间过长，请检查网络后重试'));
       instance.terminate();
       worker = null;
     }

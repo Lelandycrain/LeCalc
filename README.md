@@ -56,7 +56,7 @@ Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可
 
 - 推送到 `main` 后，[GitHub Actions](.github/workflows/deploy-pages.yml) 自动执行冻结安装、类型检查、单元测试、Web 构建并部署到 GitHub Pages；不需要保持本机在线。
 - 站点使用 hash 路由（`#/calc`、`#/ai` 等），部署在仓库子路径 `/LeCal/` 下。工作区数据保存在访问者浏览器的本机存储中，不上传。
-- Web 首次打开时先加载数学引擎，就绪后才注册 Service Worker 并在后台预缓存应用壳，避免公网首次计算被约 145 MB 的预缓存下载拖慢。首次访问的离线资源下载量较大，请留意访问速度与 GitHub Pages 流量。
+- Web 首次打开时先加载数学引擎，就绪后才注册 Service Worker 并在后台预缓存应用壳，避免公网首次计算被约 145 MB 的预缓存下载拖慢。数学引擎约 8 MB，网络较慢时首次计算可能需要等待数十秒（启动上限 120 秒）；首次访问的离线资源下载量较大，请留意访问速度与 GitHub Pages 流量。
 - 构建与部署记录见仓库的 Actions 页面。
 
 ## 仓库内容与复现

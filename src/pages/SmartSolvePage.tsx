@@ -220,7 +220,7 @@ export function SmartSolvePage() {
           {busy && (
             <div className="smart-thinking" aria-live="polite">
               <LoaderCircle size={19} className="is-spinning" />
-              <div><strong>正在分析题目并整理思路…</strong><small>本机求解器正在计算，请稍候。</small></div>
+              <div><strong>正在分析题目并整理思路…</strong><small>本机求解器正在计算；首次打开需加载约 8 MB 数学引擎，网络较慢时可能需要几十秒。</small></div>
             </div>
           )}
 
