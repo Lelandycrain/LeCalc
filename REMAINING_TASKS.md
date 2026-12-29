@@ -52,10 +52,10 @@
 | --- | --- | --- |
 | P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
-| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.2 已发布：[Release v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2) 附件 `LeCal-1.2.apk`（222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`）；模型全部内置，APK/AAB 约 223 MB。 |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.3 已发布：[Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3) 附件 `LeCal-1.3.apk`（222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`）；模型全部内置，APK/AAB 约 223 MB。 |
 | P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证：greedy 转写经同音字纠正后“2的6次方”“x的平方减5x加6等于0”与分式均可解析；beam search 引入新错字（“减五”→“簡物”）已回退。静音检测、音量归一化与 Android WebView 内的模型加载未在真机验证（v1.2 已把模型重新内置，不再有远端模型下载）；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2）。v1.2 标签 run 52486961927 全步骤成功并发布 [Release v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)（`LeCal-1.2.apk` 222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`）。`pnpm cap:sync` 不再剥离模型，CI 会把三套模型全部打进 APK/AAB。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.3 标签 run 52494643252 全步骤成功并发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)（`LeCal-1.3.apk` 222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`）。`pnpm cap:sync` 不再剥离模型，CI 会把三套模型全部打进 APK/AAB。 |
 | P1 | 云端 AI 真实验证 | 已实现 BYOK（OpenAI 兼容 / Anthropic / Gemini）、图片与文字输入、发送前逐次确认；只用本地模拟接口验证了请求格式与确认流程，未用真实厂商 Key 联调。需确认各厂商浏览器 CORS、图片模型与计费；若 CORS 受限需提供兼容中转地址。 |
 
 ## 本轮验证结果
@@ -65,6 +65,8 @@
 - `pnpm typecheck`、`pnpm test`：66 项全部通过（12 个测试文件）；`programmer.test.ts` 8 项，新增 NAND/NOR、四种移位模式、进位旋转、进位参与表达式与错误提示的覆盖。
 - Playwright：12 项全部通过；新增“NAND/NOR、算术/逻辑/旋转/带进位旋转、进位位与 MS/M+/M−/MR/MC”用例。
 - README/截图：全部截图按 v1.3 重拍，程序员页截图展示六种位运算、记忆、带进位旋转与进位位。
+- Android 本地构建：`pnpm cap:sync` 后含三套模型；`assembleRelease`/`bundleRelease` 成功。`LeCal-1.3.apk` 222,651,361 字节（约 212.3 MiB），`app-release.aab` 223,176,472 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 CN=LeCal，`aapt2` 确认包名 `app.lecal.calculator`、versionCode 4 / versionName 1.3。
+- CI 与发布：`v1.3` 标签 run 52494643252 全步骤成功并发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)；附件 `LeCal-1.3.apk` 222,651,349 字节，GitHub 报告 SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`。Pages 部署成功，线上主 JS 含 `LeCal v1.3`、`/programmer` 与 NAND。
 
 ### v1.2 第三轮
 

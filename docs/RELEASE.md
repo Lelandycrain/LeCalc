@@ -62,6 +62,7 @@
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 - 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.3 && git push origin v1.3` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
+- v1.3 验证：`v1.3` 标签 run 52494643252 全步骤成功，发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)；附件 `LeCal-1.3.apk` 222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`。本地 APK 222,651,361 字节，与 CI 略有差异（构建环境差异），以 Release 附件及其 SHA-256 为准。
 - v1.2 验证：`v1.2` 标签 run 52486961927 全步骤成功；CI 重建的 APK 为 222,649,769 字节，与本地 222,649,781 字节略有差异（构建环境差异），以 Release 附件和其 SHA-256 为准。
 - 已知 CI 坑：`android-actions/setup-android@v3` 默认安装的 `tools` 包已被 sdkmanager 移除，须设 `with: packages: ''`；仓库里的 `gradlew` 在 Linux 上无可执行位，构建前须 `chmod +x gradlew`；API 37 的 SDK 包名是 `platforms;android-37.0`（不是 `platforms;android-37`）。
 
