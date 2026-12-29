@@ -48,14 +48,14 @@
 有 `keystore.properties` 时 Gradle 会自动签名；没有时 release 构建不会带上发布签名，产物不能上传 Play Console。
 
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
-- APK：`android/app/build/outputs/apk/release/app-release.apk`
-- 上传前验证：`apksigner verify --verbose app-release.apk`、`aapt2 dump badging app-release.apk`
+- APK：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.0，即 `LeCal-1.0.apk`）
+- 上传前验证：`apksigner verify --verbose LeCal-1.0.apk`、`aapt2 dump badging LeCal-1.0.apk`
 
 ## 版本号与更新
 
 每次发布前同时更新：
 
-- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`
+- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（APK 文件名由 `versionName` 自动生成，例如 1.0 → `LeCal-1.0.apk`）
 - `package.json` 的 `version`
 - README 的版本说明与验证状态
 - 如模型/资源有变，确认 `public/models/NOTICE.md` 与 `scripts/check-offline.mjs` 仍然准确

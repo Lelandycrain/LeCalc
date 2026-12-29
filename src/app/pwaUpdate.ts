@@ -77,6 +77,8 @@ export function registerPwaServiceWorker(): void {
       // WebViews. The app continues to work online without the update banner.
     }
   };
-  if (document.readyState === 'complete') void register();
-  else window.addEventListener('load', () => void register(), { once: true });
+  // The caller defers registration until the math engine is ready. That can
+  // happen while the window's load event is being dispatched, where waiting
+  // for another load event would leave the app without a service worker.
+  void register();
 }

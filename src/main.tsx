@@ -7,12 +7,8 @@ import 'mathlive/static.css';
 import 'mathlive';
 import 'katex/dist/katex.min.css';
 import './styles/global.css';
+import './styles/smart.css';
 import App from './app/App';
-import { registerPwaServiceWorker } from './app/pwaUpdate';
-
-// Only the web PWA registers a service worker; the Android APK bundles its
-// assets and must not install a second large cache.
-registerPwaServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

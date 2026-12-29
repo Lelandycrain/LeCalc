@@ -127,4 +127,33 @@ test.describe('LeCal core workspaces', () => {
     await expect(handwriting).toContainText('已缓存，可离线使用');
     await expect(handwriting.getByRole('button', { name: /清除手写识别离线缓存/ })).toBeVisible();
   });
+
+  test('guided solve shows reasoning before the answer and offers direct scanning', async ({ page }) => {
+    await page.goto('/#/ai');
+    await page.waitForSelector('math-field');
+    await expect(page.getByRole('heading', { name: '智解', exact: true })).toBeVisible();
+
+    await page.getByRole('button', { name: /一元二次方程/ }).first().click();
+    await page.getByRole('button', { name: '开始解答', exact: true }).click();
+
+    await expect(page.locator('.guide-card')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.guide-card')).toContainText('解题思路');
+    await expect(page.locator('.guide-card')).toContainText('一元二次方程');
+    await expect(page.locator('.guide-card')).toContainText('代入求根公式');
+    await expect(page.locator('.smart-answer')).toBeVisible();
+    await expect(page.locator('.smart-answer .result-panel__value')).toContainText('2');
+    await expect(page.locator('.smart-answer .result-panel__value')).toContainText('3');
+
+    const guideComesFirst = await page.evaluate(() => {
+      const guide = document.querySelector('.guide-card');
+      const answer = document.querySelector('.smart-answer');
+      return !!guide && !!answer && (guide.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    });
+    expect(guideComesFirst).toBe(true);
+
+    await page.getByRole('button', { name: '扫描题目' }).click();
+    await expect(page.getByRole('dialog')).toContainText('扫描公式');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
 });

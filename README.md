@@ -1,6 +1,6 @@
 # LeCal · 全功能数学工作台
 
-代码仓库：<https://github.com/Lelandycrain/LeCal>（公开）。模型权重已包含在仓库中，克隆后无需再执行下载脚本。
+在线使用（GitHub Pages）：<https://lelandycrain.github.io/LeCal/>。代码仓库：<https://github.com/Lelandycrain/LeCal>（公开）。模型权重已包含在仓库中，克隆后无需再执行下载脚本。
 
 LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前端既作为可安装的 Web PWA 运行，也通过 Capacitor 打包为 Android 应用。它把自然书写计算、符号求解、二维绘图、数学笔记、单位换算、本地语音/扫描/手写输入，以及 Markdown/LaTeX 导出与分享整合在一起。
 
@@ -21,6 +21,7 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
 | --- | --- |
 | 计算 | MathLive 自然书写；基础/科学键盘；三角、双曲、常用与任意底数 `log_b` 对数、幂根、阶乘、π/e/i、EE、Rand、内存、角度、括号与百分号；用户自定义函数 `f(x)=…`（单/多参数、可互相调用、跨计算/求解/绘图/笔记，会提示参数个数与循环错误）；数值/复数/自由变量；实时结果、精确/近似切换、历史与回填 |
 | 求解 | 方程、不等式、不等式组、方程组、求导、不定/定积分、极限、求和/连乘、含参表达式；精确形式 + 可选复数解；示例与变量选择；已定义函数自动代入；结果送入绘图 |
+| 智解 | 扫描（印刷体公式）或输入题目；按题型在本机生成“解题思路”（方法、编号步骤、注意事项），再显示精确/近似作答；支持示例、按变量求解、历史、分享和送入绘图。**本地规则提纲，不调用云端大模型** |
 | 绘图 | 显式 y=f(x) 与隐式 F(x,y)=0；Canvas 渲染；拖拽平移、滚轮/双指缩放、追踪、重置、PNG 导出；自定义函数可用；笔记内嵌小图共用采样引擎 |
 | 笔记 | 文字、数学、图形、墨迹四类块；页内变量赋值按顺序代入后续公式与图形；自定义函数可用；自动重算；页面管理；撤销/重做；Markdown/LaTeX 导出 ZIP（含图像资源）；墨迹识别为新数学块并保留原笔迹 |
 | 换算 | 长度、质量、温度、面积、体积、时间、速度、角度、数据量、压强、能量、功率；货币基准/缓存/手动汇率与联网更新；复制与分享 |
@@ -38,7 +39,7 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
     cd LeCal
     pnpm install --frozen-lockfile
     pnpm typecheck
-    pnpm test           # 40 个单元测试
+    pnpm test           # 45 个单元测试
     pnpm build          # dist/ + PWA service worker + model-manifest.json
 
 本地开发与预览：
@@ -48,6 +49,15 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
     pnpm preview        # http://127.0.0.1:4173
 
 Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可运行 “pnpm exec playwright install chromium” 并把环境变量 PW_CHANNEL 设为已安装的浏览器通道。
+
+## 在线使用（GitHub Pages）
+
+在线地址：<https://lelandycrain.github.io/LeCal/>
+
+- 推送到 `main` 后，[GitHub Actions](.github/workflows/deploy-pages.yml) 自动执行冻结安装、类型检查、单元测试、Web 构建并部署到 GitHub Pages；不需要保持本机在线。
+- 站点使用 hash 路由（`#/calc`、`#/ai` 等），部署在仓库子路径 `/LeCal/` 下。工作区数据保存在访问者浏览器的本机存储中，不上传。
+- Web 首次打开时先加载数学引擎，就绪后才注册 Service Worker 并在后台预缓存应用壳，避免公网首次计算被约 145 MB 的预缓存下载拖慢。首次访问的离线资源下载量较大，请留意访问速度与 GitHub Pages 流量。
+- 构建与部署记录见仓库的 Actions 页面。
 
 ## 仓库内容与复现
 
@@ -61,6 +71,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 
 - 模型包保存在 `lecal-models-v1` Cache Storage 中，首次使用对应输入工具时会自动联网读取并缓存；也可以在“设置 → 离线模型”中提前下载或清除，分别约 77.5 MB / 114 MB / 7.2 MB。
 - 下载后可断网使用全部计算与识别功能；语音 Worker 与 Pix2Text 使用同一个缓存名与同一份模型清单。
+- 为避免公网首次计算超时，Web 会等数学引擎启动完成后再注册 Service Worker；预缓存随后在后台进行，完成后仍可离线使用。
 - 发现新的 Service Worker 时，页面底部会出现“LeCal 有新版本可用”提示；点“立即更新”后刷新，本机数据不受影响。
 - Android APK 内置全部模型，不依赖 Web Service Worker（原生端不注册 SW，避免重复缓存）。
 - 关闭语音、扫描或手写面板时会释放对应模型内存，避免多个大模型同时常驻 Android WebView。
@@ -72,6 +83,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 - Web 端语音约 5 秒一段“边说边识别（分段）”，不是模型级流式；Android 端使用录音后整段识别（旧 WebView 中反复分段推理会使渲染进程崩溃），首次推理可能需要数十秒；
 - 扫描的自动拆分只依据横向墨迹投影，适合多行题式；并排公式、拍歪、复杂背景需要手动框选，手写照片请用“手写”输入；
 - 识别在 WASM 上单线程运行，首次加载与推理耗时取决于设备；目标真机上的性能与稳定性仍需进一步验收（见验证状态）；
+- “智解”的思路是按题型规则生成的本地方法提纲，不是云端大模型；它不理解中文应用题的叙述，扫描也只识别印刷体公式，需要先把题意提炼成数学表达式；
 - CoMER 权重再分发许可尚不明确，公开发布前需替换或取得授权。
 
 ## 数学约定
@@ -99,11 +111,11 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 
     src/
       app/         路由、壳层、主题、设置/历史/分享入口、PWA 更新检测
-      components/  结果面板、复制菜单、分享、模态框、离线模型管理、更新横幅
+      components/  结果面板、复制菜单、分享、模态框、离线模型管理、更新横幅、分步思路卡片
       input/       MathField、MathKeypad、函数面板与语音/扫描/手写面板、裁剪检测
-      math/        API 契约、百分比重写、用户函数、Nerdamer 适配、数学 Worker、绘图采样与测试
+      math/        API 契约、百分比重写、用户函数、Nerdamer 适配、数学 Worker、绘图采样、分步思路生成（solutionGuide）与测试
       notes/       变量代入、内嵌图形、墨迹画布
-      pages/       计算、求解、绘图、笔记、换算
+      pages/       计算、求解、智解、绘图、笔记、换算
       lib/         格式导出、平台适配、模型包下载与缓存
       store/       Zustand 持久状态、提示
     public/
@@ -125,7 +137,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
     cd android
     .\gradlew.bat :app:assembleDebug
 
-生成的调试 APK 位于 android/app/build/outputs/apk/debug/app-debug.apk。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名为 `LeCal-<版本号>.apk`：调试包位于 `android/app/build/outputs/apk/debug/LeCal-1.0.apk`，签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.0.apk`。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 权限：INTERNET（最初加载/在线汇率/Web 模型包，核心与 Android 模型离线）、RECORD_AUDIO + MODIFY_AUDIO_SETTINGS（本地录音）、CAMERA（WebView 媒体请求与扫描入口）、VIBRATE（触觉反馈）；不申请存储、通讯录或位置权限。
 
@@ -133,8 +145,8 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 
 ## 验证状态
 
-- 单元测试：`pnpm test`，40 项全部通过（数学核心、百分号/角度/复数/解方程/不等式、绘图采样、语音解析、格式导出、OCR 结果归一化、用户函数、扫描裁剪检测）。
-- 端到端：Playwright 6 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX/语音面板插入；自定义函数与任意底数对数 UI；扫描手动框选与多公式控件；设置中的离线模型包下载）。
+- 单元测试：`pnpm test`，45 项全部通过（数学核心、百分号/角度/复数/解方程/不等式、绘图采样、语音解析、格式导出、OCR 结果归一化、用户函数、扫描裁剪检测、智解思路生成）。
+- 端到端：Playwright 7 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX/语音面板插入；自定义函数与任意底数对数 UI；扫描手动框选与多公式控件；设置中的离线模型包下载；智解先思路后作答与扫描入口顺序）。
 - PWA 离线：预缓存 194 项（约 145 MB，应用壳+数学引擎+ONNX Runtime，不含语音/扫描/手写权重）；从“设置 → 离线模型”下载三包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
 - 本地模型：Chrome 中分别验证过 Whisper、Pix2Text 与 CoMER 推理。Web 端语音分段与模型缓存的新逻辑有 Playwright 面板/缓存覆盖；真实麦克风语音的 Web 分段识别还需要在目标设备上做人工听写验收。
 - 安卓模拟器（MI 9 / Android 9 / 系统 WebView Chrome 104）：安装最终调试 APK 后通过 WebView 调试协议验证了计算 2+3×4=14、定义 `f(x)=x^2` 后 `f(3)=9`、`log_b` 键与 `log_2(8)=3`、求解页返回计算页的返回键；Pix2Text 从测试图识别出 `x + 1 = 2`（首次约 39 秒，含加载模型）；Whisper 单次识别可完成（模拟器静音环境下约 79 秒，得到“啊”等占位转写，非真实语音准确率）。**该旧 WebView（Chrome 104 / 模拟器）的渲染进程在反复/重负载 WASM 推理时出现 native crash（SIGTRAP）；因此 Android 端语音采用单次整段识别，但扫描/语音后长时间重负载的稳定性仍需在真实设备或更新 WebView 上复测。** 实体设备、相机权限弹窗，以及手写的 WebView 实测尚未完成。
@@ -145,9 +157,10 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 
 以下不在当前验证范围内，发布前应继续处理：
 
+- 真正的云端视觉/大模型解题（当前“智解”是本地规则方法提纲，不理解中文题干；如需开放题型与整题图片理解，需要接入 LLM 并配置密钥、明确同意上传）；
 - 安卓实体设备/新版本 WebView 的完整回归（触控、相机与麦克风权限弹窗、语音/扫描/手写在 WebView 中的性能与内存稳定性）；
 - 正式发布签名密钥、AAB 上传、Google Play 上架材料与隐私政策联系方式；
-- CoMER 权重和 Pix2Text 模型权重的公开再分发许可核对（见 NOTICE，CoMER 是发布阻塞项）；
+- CoMER 权重的公开再分发许可（见 NOTICE，CoMER 是发布阻塞项；Pix2Text 为 MIT，Whisper 权重为 Apache-2.0）；
 - 真正模型级的流式语音（当前 Web 为分段准实时）、扫描透视校正与并排多列自动拆分。
 
 完整的待办与发布前清单见 [REMAINING_TASKS.md](REMAINING_TASKS.md)。

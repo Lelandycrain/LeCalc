@@ -50,6 +50,16 @@ android {
     }
 }
 
+// Keep one predictable artifact name per version, e.g. LeCal-1.0.apk.
+// Both debug and release builds live in their own output directories.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.forEach { output ->
+            output.outputFileName.set("LeCal-${output.versionName.get()}.apk")
+        }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

@@ -1,6 +1,6 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-29 上午。
+更新时间：2026-12-29。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
@@ -17,24 +17,28 @@
 - **安卓**：新增可选的正式签名配置（`android/keystore.properties`，已被忽略），新增 [docs/RELEASE.md](docs/RELEASE.md)、[docs/PRIVACY.md](docs/PRIVACY.md) 和 `android/keystore.properties.example`；重新构建调试 APK。
 - **模型许可**：更新 [public/models/NOTICE.md](public/models/NOTICE.md)：Whisper 权重为 Apache-2.0（OpenAI 代码库 MIT），Pix2Text 模型为 MIT，CoMER 权重仍不明确（ink-on 仓库 Apache-2.0 但没有公开确认权重许可）；列出 SHA-256 与证据链接。
 
+- **GitHub Pages 公网发布**：启用 GitHub Pages（workflow 构建），新增 `.github/workflows/deploy-pages.yml`；推送到 `main` 后自动类型检查、测试、构建并部署到 <https://lelandycrain.github.io/LeCal/>。已修复公网首开时 Service Worker 预缓存与数学引擎争带宽的问题（等引擎就绪后再注册 SW）。APK 输出名改为 `LeCal-<versionName>.apk`（当前 `LeCal-1.0.apk`）。
+- **“智解”模块**：新增 `/ai` 页面与导航入口。支持扫描印刷体公式或输入题目；按题型在本机生成“解题思路”（方法、编号步骤、注意事项），再显示精确/近似答案；支持示例、按变量求解、历史、分享与送入绘图。当前为本地规则提纲 + 本机求解器，**不调用云端大模型**。
+
 ## 现在仍未完成 / 需要继续处理
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
 | P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
-| P0 | CoMER 权重再分发许可 | 仍无明确答复；公开发布前取得书面许可或替换为许可明确的模型。Pix2Text/Whisper 保留许可与版权文本。 |
+| P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
 | P1 | 正式签名与上架 | 本机已生成独立上传密钥（在仓库外，请立即备份，丢失后无法为同包名应用发版），`android/keystore.properties` 已配置且被 Git 忽略；已成功构建并校验签名的 release AAB/APK（约 223 MB/222.6 MB）。剩余：评估 AAB 是否超过 Play 200 MB 压缩下载限制（可能需要 Play Asset Delivery 或模型按需下载）、准备商店资料并上传；CoMER 许可未解决前不要公开发布。 |
 | P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | 可选：增加 GitHub Actions、把 APK 上传 GitHub Release；尚未做。 |
+| P2 | CI 与 Release | Web 的类型检查/测试/构建与 GitHub Pages 部署已由 `.github/workflows/deploy-pages.yml` 完成；尚未做 APK 自动构建与 GitHub Release 附件上传。 |
+| P2 | 云端 AI 解题（可选，需确认） | 当前“智解”只覆盖本地可解析的公式题，生成的是按题型规则组织的方法提纲；要识别中文题干/整道应用题的图片并生成更自由的思路，需要接入支持图像/文本的 LLM。需由用户选择服务商、提供 API Key，并明确同意将题目上传第三方；尚未实现。 |
 
 ## 本轮验证结果
 
-- `pnpm test`：40 项全部通过（6 个测试文件）。
-- Playwright：6 项通过，均在最终 Web 构建上运行。
-- PWA 离线：预缓存 194 项、约 145 MB（不含模型权重）；在设置中下载三套离线模型后，断网重载计算 `2+3×4=14` 通过；断网扫描识别 `fixtures/scan-xplus1.png` 得到 `x + 1 = 2`（约 14 秒，含模型加载）。旧的离线脚本 `scripts/check-offline.mjs` 已更新为按需下载模型并做断网扫描。
+- `pnpm test`：45 项全部通过（7 个测试文件）。
+- Playwright：7 项通过，均在最终 Web 构建上运行；其中新增“智解”先思路后作答、扫描入口与 DOM 顺序检查。
+- PWA 离线（最终构建复测）：预缓存 194 项、约 145 MB（不含模型权重）；Service Worker 在数学引擎就绪后注册成功；在设置中下载三套离线模型后，断网重载计算 `2+3×4=14` 通过；断网扫描识别 `fixtures/scan-xplus1.png` 得到 `x + 1 = 2`（约 14 秒，含模型加载）。旧的离线脚本 `scripts/check-offline.mjs` 已更新为按需下载模型并做断网扫描。
 - 安卓模拟器（MI 9 / Android 9 / WebView Chrome 104）：功能 smoke 通过（计算 14、`f(3)=9`、`log_2(8)=3`、求解→返回计算）；OCR 识别出 `x + 1 = 2`；Whisper 单次识别完成（模拟器静音，约 79 秒）；重负载 WASM 推理崩溃问题见上。
-- 最近一次调试 APK 位于 `android/app/build/outputs/apk/debug/app-debug.apk`（构建于 2026-12-29）。大小与签名信息以最终构建文件为准。
+- 最终 APK：调试包 `android/app/build/outputs/apk/debug/LeCal-1.0.apk`（238,920,796 字节）；签名发布包 `android/app/build/outputs/apk/release/LeCal-1.0.apk`（222,634,761 字节）；签名 AAB `android/app/build/outputs/bundle/release/app-release.aab`（223,159,869 字节）。release APK 通过 apksigner v2 校验，AAB 已通过签名/证书检查（CN=LeCal）。
 
 ## 继续开发命令
 

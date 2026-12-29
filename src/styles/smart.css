@@ -1,0 +1,45 @@
+/* ---------- guided solve (智解) ---------- */
+.smart-action-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px; margin-top: 13px; }
+.scan-cta { display: flex; flex: 1 1 250px; align-items: center; gap: 10px; min-height: 52px; padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line-soft)); border-radius: 17px; background: var(--surface); color: var(--ink); text-align: left; transition: border-color 0.16s, background 0.16s, transform 0.16s; }
+.scan-cta:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-soft)); background: var(--accent-soft); transform: translateY(-1px); }
+.scan-cta__icon { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-deep); }
+.scan-cta__text { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.scan-cta__text strong { font-size: 0.86rem; font-weight: 650; }
+.scan-cta__text small { color: var(--muted-2); font-size: 0.68rem; }
+.scan-cta > svg { flex: 0 0 auto; color: var(--muted-2); }
+.smart-solve-button { flex: 0 0 auto; justify-content: center; min-height: 52px; padding: 0 20px; border-radius: 17px; font-size: 0.88rem; }
+.smart-thinking { display: flex; align-items: flex-start; gap: 10px; margin-top: 13px; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-deep); }
+.smart-thinking > svg { flex: 0 0 auto; margin-top: 1px; }
+.smart-thinking strong { display: block; font-size: 0.84rem; font-weight: 650; }
+.smart-thinking small { display: block; margin-top: 2px; font-size: 0.72rem; opacity: 0.8; }
+.guide-card { position: relative; margin-top: 15px; padding: 18px 18px 16px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 22px; background: var(--surface-2); }
+.guide-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--accent), transparent 70%); }
+.guide-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.guide-card__head .eyebrow { margin-bottom: 3px; }
+.guide-card__head h2 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.02em; }
+.guide-card__approach { margin: 11px 0 13px; padding: 11px 12px; border-radius: 13px; background: var(--surface); color: var(--ink-2); font-size: 0.83rem; line-height: 1.72; }
+.guide-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.guide-step { display: flex; align-items: flex-start; gap: 10px; }
+.guide-step__index { display: grid; flex: 0 0 auto; place-items: center; width: 24px; height: 24px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-deep); font-size: 0.72rem; font-weight: 700; }
+.guide-step__body { min-width: 0; flex: 1; }
+.guide-step__body strong { display: block; color: var(--ink); font-size: 0.84rem; font-weight: 650; }
+.guide-step__body p { margin: 3px 0 0; color: var(--muted); font-size: 0.79rem; line-height: 1.72; }
+.guide-step__formula { max-width: 100%; margin-top: 7px; padding: 8px 11px; overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 11px; background: var(--surface); }
+.guide-card__caveats { display: flex; align-items: flex-start; gap: 8px; margin-top: 13px; padding: 10px 12px; border-radius: 13px; background: color-mix(in srgb, var(--accent-soft) 62%, var(--surface)); color: var(--muted); font-size: 0.75rem; line-height: 1.65; }
+.guide-card__caveats > svg { flex: 0 0 auto; margin-top: 1px; color: var(--accent-deep); }
+.guide-card__caveats strong { display: block; margin-bottom: 2px; color: var(--ink); font-size: 0.78rem; }
+.guide-card__caveats ul { margin: 0; padding-left: 17px; }
+.guide-card__caveats li + li { margin-top: 3px; }
+.smart-answer { margin-top: 16px; }
+.smart-answer__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.smart-answer__head .eyebrow { margin-bottom: 2px; }
+.smart-answer__head h2 { margin: 0; font-size: 1.1rem; font-weight: 650; letter-spacing: -0.02em; }
+.smart-answer .result-panel { margin-top: 10px; }
+.smart-notes li + li { margin-top: 7px; }
+.smart-notes b { color: var(--ink); font-weight: 600; }
+@media (max-width: 560px) {
+  .smart-action-row { flex-direction: column; }
+  .scan-cta { flex: 0 0 auto; width: 100%; }
+  .smart-solve-button { flex: 0 0 auto; width: 100%; }
+  .guide-card { padding: 16px 14px 14px; border-radius: 19px; }
+}

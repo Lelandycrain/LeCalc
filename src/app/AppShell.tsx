@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
-import { ArrowLeftRight, Calculator, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
+import { ArrowLeftRight, BrainCircuit, Calculator, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
@@ -9,12 +9,14 @@ import { ShareSheet } from '../components/ShareSheet';
 import { ToastHost } from '../components/ToastHost';
 import { PwaUpdateBanner } from '../components/PwaUpdateBanner';
 import { useResolvedTheme } from './theme';
-import { warmupMathWorker } from '../math/client';
+import { waitForMathWorkerReady, warmupMathWorker } from '../math/client';
 import { isNative } from '../lib/platform';
+import { registerPwaServiceWorker } from './pwaUpdate';
 
 const NAV_ITEMS = [
   { to: '/calc', label: '计算', icon: Calculator, hint: '自然书写与科学计算' },
   { to: '/solve', label: '求解', icon: Sigma, hint: '方程、微积分与不等式' },
+  { to: '/ai', label: '智解', icon: BrainCircuit, hint: '先给思路，再作答' },
   { to: '/graph', label: '绘图', icon: LineChart, hint: '函数与隐式关系' },
   { to: '/notes', label: '笔记', icon: NotebookPen, hint: '会计算的数学笔记' },
   { to: '/convert', label: '换算', icon: ArrowLeftRight, hint: '单位与货币' }
@@ -26,7 +28,14 @@ function navClass({ isActive }: { isActive: boolean }) {
 
 export function AppShell() {
   useResolvedTheme();
-  useEffect(() => { warmupMathWorker(); }, []);
+  useEffect(() => {
+    warmupMathWorker();
+    // A service worker precaches the whole shell. On the public site that
+    // download competes with the initial 8 MB math worker and used to make
+    // the first calculation time out. Register only after the engine is ready;
+    // the worker keeps running, so the app is still available offline later.
+    void waitForMathWorkerReady().then(registerPwaServiceWorker);
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);

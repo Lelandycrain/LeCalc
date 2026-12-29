@@ -23,6 +23,13 @@ let bootTimer: ReturnType<typeof setTimeout> | null = null;
 let nextId = 1;
 const pending = new Map<number, Pending>();
 const outbox: MathWorkerRequest[] = [];
+const readyWaiters = new Set<() => void>();
+
+function notifyReadyWaiters() {
+  const waiters = [...readyWaiters];
+  readyWaiters.clear();
+  for (const resolve of waiters) resolve();
+}
 
 function clearBootTimer() {
   if (bootTimer) {
@@ -82,6 +89,7 @@ function ensureWorker(): Worker {
         workerReady = true;
         clearBootTimer();
         flushOutbox();
+        notifyReadyWaiters();
       }
       return;
     }
@@ -123,6 +131,17 @@ function request(message: WorkerMessage, timeoutMs: number): Promise<any> {
 
 export function warmupMathWorker() {
   try { ensureWorker(); } catch { /* a later request will surface the error */ }
+}
+
+/**
+ * Resolves once the worker has imported the math engine and is ready for a
+ * first request. The web PWA waits for this before registering its service
+ * worker, so installing the 145 MB precache cannot starve the initial engine
+ * download on a public (non-localhost) connection.
+ */
+export function waitForMathWorkerReady(): Promise<void> {
+  if (workerReady) return Promise.resolve();
+  return new Promise<void>(resolve => { readyWaiters.add(resolve); });
 }
 
 export function calculate(latex: string, angleMode: AngleMode, digits = 12, functions: readonly UserFunction[] = []): Promise<MathOutcome> {
