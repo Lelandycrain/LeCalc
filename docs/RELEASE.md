@@ -13,7 +13,7 @@
 ## 发布前阻塞项
 
 1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.1 的 Android 包仍内置 CoMER，Web 端也可按需下载。详见 `public/models/NOTICE.md`。
-2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；仍须确认 CI 首次构建成功。
+2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功。
 3. **真机验收**：模拟器/真机上的触控、返回键、权限弹窗、识别模型性能和内存占用需要逐项验收（目前只有调试 APK 与本机模拟器测试记录，见 README）。
 4. **商店账号与资料**：Google Play / 小米应用商店开发者账号、应用分类、内容分级、数据安全表、隐私政策链接、截图/宣传图等；中国大陆商店还需评估软著、APP 备案等要求（以商店最新规则为准）。
 5. **应用商店政策**：离线数学模型仍需确认是否需要在数据安全表中说明下载来源、权限用途与第三方许可；上架前请复核 Google Play 政策。
@@ -59,6 +59,8 @@
 - 只有标签构建会创建/更新 GitHub Release 并上传 release APK（`softprops/action-gh-release@v2`）；手动触发只产出 Actions artifact。
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 - 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.1 && git push origin v1.1` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
+- 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
+- 已知 CI 坑：`android-actions/setup-android@v3` 默认安装的 `tools` 包已被 sdkmanager 移除，须设 `with: packages: ''`；仓库里的 `gradlew` 在 Linux 上无可执行位，构建前须 `chmod +x gradlew`；API 37 的 SDK 包名是 `platforms;android-37.0`（不是 `platforms;android-37`）。
 
 发布 APK 直接安装到手机；AAB 不能直接安装，需要上传到 Google Play（或商店工具）后由商店生成/分发可安装的 APK。debug APK 仅供开发测试，已自动带 `-debug` 后缀。
 
@@ -119,11 +121,12 @@
 ## 发布检查清单
 
 - [ ] CoMER 许可已解决并更新 NOTICE，或已替换模型
-- [x] 生成并备份上传密钥，已配置本地签名与 GitHub Actions Secrets（首次 CI 构建待验证）；上架 Play 时启用 Play App Signing
+- [x] 生成并备份上传密钥，已配置本地签名与 GitHub Actions Secrets；CI 构建与 v1.1 自动发布已验证；上架 Play 时启用 Play App Signing
 - [x] AAB 体积已降至约 58 MB（模型按需下载）；真机首次下载行为待验证
 - [ ] 在至少一台实体设备或目标模拟器上完成触控、返回键、权限、识别性能测试
 - [ ] 更新 versionCode / versionName 并通过 `pnpm test`、`pnpm test:e2e`、`pnpm build`
 - [ ] 构建 AAB，使用 `apksigner verify` / `aapt2` 检查包名、版本和签名
 - [ ] 准备隐私政策 URL、数据安全表、截图与商店文案
+- [x] 在 GitHub Actions 上验证 APK/AAB 签名构建与标签自动发布（v1.1）
 - [ ] 上传内部测试轨道并完成一次从 Play 安装的冒烟测试
 - [ ] 若上架小米应用商店：按小米开放平台要求提交 APK（或 AAB 支持的格式）、应用信息、软著/备案材料与隐私政策，并按其审核规则测试
