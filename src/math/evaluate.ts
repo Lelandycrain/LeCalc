@@ -270,19 +270,43 @@ function safeNerdamer(text: string): any {
   return nerdamer(text);
 }
 
-function entityToParts(entity: any): { parts: NumericParts | null; latex: string; plain: string } {
-  const latex = typeof entity.toTeX === 'function' ? entity.toTeX() : '';
-  const plain = typeof entity.text === 'function' ? entity.text() : String(entity);
-  if (!latex) return { parts: null, latex, plain };
+function canonicalExpression(entity: any): { parts: NumericParts | null; latex: string; plain: string } {
+  let simplified = entity;
+  try {
+    if (entity && typeof entity.simplify === 'function') simplified = entity.simplify();
+  } catch {
+    // Keep the raw Nerdamer expression when simplification is unavailable.
+  }
+  let latex = simplified && typeof simplified.toTeX === 'function' ? simplified.toTeX() : '';
+  let plain = simplified && typeof simplified.text === 'function' ? simplified.text() : String(simplified);
+  if (!latex) {
+    const rawLatex = entity && typeof entity.toTeX === 'function' ? entity.toTeX() : '';
+    const rawPlain = entity && typeof entity.text === 'function' ? entity.text() : String(entity);
+    return { parts: null, latex: rawLatex, plain: rawPlain };
+  }
   try {
     const expr = radEngine().parse(latex);
     if (!expr.isValid) return { parts: null, latex, plain };
     const evaluated = expr.evaluate();
     const parts = numericParts(evaluated);
+    // Real numeric roots are normalised for display: remove double negatives and
+    // combine fractions such as -(-sqrt(5)-1)/2 into (1+sqrt(5))/2. Complex roots
+    // keep their already-readable Nerdamer form (instead of CE's \imaginaryI).
+    if (parts && Number.isFinite(parts.re) && Number.isFinite(parts.im) && Math.abs(parts.im) <= 1e-9) {
+      const exactLatex = evaluated.toLatex();
+      if (exactLatex) {
+        latex = exactLatex;
+        plain = evaluated.toString();
+      }
+    }
     return { parts, latex, plain };
   } catch {
     return { parts: null, latex, plain };
   }
+}
+
+function entityToParts(entity: any): { parts: NumericParts | null; latex: string; plain: string } {
+  return canonicalExpression(entity);
 }
 
 function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits: number): MathOutcome {
@@ -503,12 +527,10 @@ function systemOutcome(solutions: any, variables: string[]): MathOutcome {
     if (entries.length === 0) continue;
     const order = new Map(variables.map((v, i) => [v, i]));
     entries.sort((a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99));
-    const lines = entries.map(([key, value]) => {
-      const latex = typeof value.toTeX === 'function' ? value.toTeX() : String(value);
-      return key + ' &= ' + latex;
-    });
+    const resolved = entries.map(([key, value]) => [key, canonicalExpression(value)] as [string, { parts: NumericParts | null; latex: string; plain: string }]);
+    const lines = resolved.map(([key, value]) => key + ' &= ' + value.latex);
     cases.push('\\begin{cases}\n' + lines.join(' \\\\ ') + '\n\\end{cases}');
-    plains.push(entries.map(([key, value]) => key + ' = ' + (typeof value.text === 'function' ? value.text() : String(value))).join(', '));
+    plains.push(resolved.map(([key, value]) => key + ' = ' + value.plain).join(', '));
   }
   if (cases.length === 0) return fail('no-solution');
   return {

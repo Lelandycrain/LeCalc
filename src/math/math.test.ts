@@ -114,4 +114,11 @@ describe('symbolic solving', () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.exactPlain).toContain('3');
   });
+  it('simplifies and orders real roots for written solutions', () => {
+    const r = ok(solveLatex('\\frac{1}{x}+\\frac{1}{x+1}=1', 'RAD', { complex: true }, 14), 'rational');
+    expect(r.exactLatex).toContain('\\frac{1-\\sqrt{5}}{2}');
+    expect(r.exactLatex).toContain('\\frac{1+\\sqrt{5}}{2}');
+    expect(r.exactLatex).not.toContain('\\frac{-\\sqrt{5}-1}');
+    expect(r.exactLatex.indexOf('1-\\sqrt{5}')).toBeLessThan(r.exactLatex.indexOf('1+\\sqrt{5}'));
+  });
 });

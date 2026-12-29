@@ -49,6 +49,8 @@
 
 发布 APK 直接安装到手机；AAB 不能直接安装，需要上传到 Google Play（或商店工具）后由商店生成/分发可安装的 APK。debug APK 仅供开发测试，已自动带 `-debug` 后缀。
 
+网页端的“下载 Android 版”指向 GitHub Releases 的最新发布，因此发布 Android 版时至少要把签名的 release APK 作为 Release 附件上传（不要上传 `-debug` 包）；AAB 只用于应用商店上传。
+
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
 - APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.0，即 `LeCal-1.0.apk`；这是给用户下载的安装包）
 - APK（调试）：`android/app/build/outputs/apk/debug/LeCal-<versionName>-debug.apk`（自动加 `-debug` 后缀，仅供开发/测试，不用于发布）

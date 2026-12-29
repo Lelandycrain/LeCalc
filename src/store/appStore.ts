@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { openDB } from 'idb';
 import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math/types';
+import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -178,12 +179,12 @@ function initialPage(): NotePage {
 const initialNotePage = initialPage();
 const initialSettings: Settings = {
   theme: 'system',
-  angleMode: 'DEG',
-  digits: 12,
+  angleMode: 'RAD',
+  digits: 14,
   defaultCopyFormat: 'markdown-block',
   markdownDelimiter: 'dollar',
   haptics: true,
-  solverComplex: false
+  solverComplex: true
 };
 
 export const DEMO_GRAPH: GraphExpression[] = [
@@ -241,7 +242,7 @@ export const useAppStore = create<AppState>()(
       calcSecond: false,
       memoryLatex: null,
       memoryPlain: null,
-      solve: { latex: '', result: null, complex: false, variable: '' },
+      solve: { latex: '', result: null, complex: true, variable: '' },
       graphExpressions: DEMO_GRAPH,
       graphViewport: { xMin: -10, xMax: 10, yMin: -6.2, yMax: 6.2 },
       traceX: null,
@@ -371,7 +372,8 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: 'lecal-state-v1',
-      version: 1,
+      version: PERSIST_VERSION,
+      migrate: (persisted) => migratePersistedState(persisted as Partial<PersistedState>) as PersistedState,
       storage: createJSONStorage(() => (typeof indexedDB !== 'undefined' ? indexedStorage : fallbackStorage)),
       partialize: (state) => ({
         settings: state.settings,

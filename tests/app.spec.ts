@@ -156,4 +156,74 @@ test.describe('LeCal core workspaces', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });
+
+  test('web shell exposes the Android download and new RAD/14-digit/complex defaults', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const download = page.getByRole('link', { name: '下载 Android 版', exact: true });
+    await expect(download).toBeVisible();
+    await expect(download).toHaveAttribute('href', 'https://github.com/Lelandycrain/LeCal/releases/latest');
+    await expect(download).toHaveAttribute('target', '_blank');
+
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    await expect(page.getByRole('group', { name: '三角单位' }).getByRole('button', { name: 'RAD', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#digit-select')).toHaveValue('14');
+    await expect(page.getByRole('switch', { name: '默认复数解' })).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    await expect(page.getByRole('button', { name: /包含复数解/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('math-field').first().evaluate((el: any) => {
+      el.value = 'x^{2}+1=0';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result .result-panel__value')).toContainText('i', { timeout: 15000 });
+  });
+
+  test('keypad has fractions, min, a working second layer and clean sum input', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.locator('math-field').first().click();
+    await page.getByRole('tab', { name: '幂 / 微积分' }).click();
+    const grid = page.locator('.science-grid');
+    await expect(grid.getByRole('button', { name: '最大值', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '最小值', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '平方', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: '2nd', exact: true }).click();
+    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '平方根', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '求导（自定义变量）', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '不定积分', exact: true })).toBeVisible();
+
+    await grid.getByRole('button', { name: '求导（自定义变量）', exact: true }).click();
+    await page.keyboard.type('y');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('y^3');
+    await expect.poll(async () => page.locator('math-field').first().evaluate((el: any) => el.value)).toBe('\\frac{d}{dy}(y^3)');
+    const derivativeText = await page.locator('math-field').first().evaluate((el: any) => el.shadowRoot?.querySelector('.ML__content')?.textContent ?? '');
+    expect(derivativeText).not.toContain('ight');
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await page.getByRole('button', { name: '分式', exact: true }).click();
+    await page.keyboard.type('1');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('2');
+    await expect.poll(async () => page.locator('math-field').first().evaluate((el: any) => el.value)).toContain('\\frac');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('0.5', { timeout: 8000 });
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await page.locator('math-field').first().click();
+    await grid.getByRole('button', { name: '求和', exact: true }).click();
+    await page.keyboard.type('100');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('k');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('5050', { timeout: 8000 });
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+  });
 });

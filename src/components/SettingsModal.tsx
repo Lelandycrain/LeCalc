@@ -33,6 +33,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (val
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const settings = useAppStore(state => state.settings);
   const updateSettings = useAppStore(state => state.updateSettings);
+  const setSolveComplex = useAppStore(state => state.setSolveComplex);
 
   return (
     <Modal open={open} onClose={onClose} title="设置" size="md" footer={<button type="button" className="button button--primary" onClick={onClose}>完成</button>}>
@@ -67,7 +68,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         </div>
         <div className="setting-row">
           <div><label>求解时默认包含复数解</label><p>也可以在求解页单独切换；实数解和复数解会标注。</p></div>
-          <Toggle checked={settings.solverComplex} onChange={value => updateSettings({ solverComplex: value })} label="默认复数解" />
+          <Toggle checked={settings.solverComplex} onChange={value => setSolveComplex(value)} label="默认复数解" />
         </div>
       </section>
 

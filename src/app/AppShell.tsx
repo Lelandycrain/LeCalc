@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
-import { ArrowLeftRight, BrainCircuit, Calculator, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
+import { ArrowLeftRight, BrainCircuit, Calculator, Download, History, LineChart, NotebookPen, Settings, Sigma } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
@@ -12,6 +12,7 @@ import { useResolvedTheme } from './theme';
 import { waitForMathWorkerReady, warmupMathWorker } from '../math/client';
 import { isNative } from '../lib/platform';
 import { registerPwaServiceWorker } from './pwaUpdate';
+import { ANDROID_RELEASES_URL } from '../lib/appRelease';
 
 const NAV_ITEMS = [
   { to: '/calc', label: '计算', icon: Calculator, hint: '自然书写与科学计算' },
@@ -57,6 +58,7 @@ export function AppShell() {
     return () => { remove?.(); };
   }, [location.pathname, navigate]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const showDownload = !isNative();
 
   return (
     <div className="app-frame">
@@ -77,6 +79,11 @@ export function AppShell() {
           })}
         </nav>
         <div className="rail-footer">
+          {showDownload && (
+            <a className="rail-action" href={ANDROID_RELEASES_URL} target="_blank" rel="noreferrer" title="下载 Android 版 APK">
+              <Download size={18} /><span>下载 Android 版</span>
+            </a>
+          )}
           <button type="button" className="rail-action" onClick={() => setHistoryOpen(true)}>
             <History size={18} /><span>历史记录</span>
           </button>
@@ -103,6 +110,11 @@ export function AppShell() {
             })}
           </nav>
           <div className="topbar__actions">
+            {showDownload && (
+              <a className="icon-button" href={ANDROID_RELEASES_URL} target="_blank" rel="noreferrer" aria-label="下载 Android 版" title="下载 Android 版 APK">
+                <Download size={20} />
+              </a>
+            )}
             <button type="button" className="icon-button" aria-label="历史记录" title="历史记录" onClick={() => setHistoryOpen(true)}>
               <History size={20} />
             </button>
