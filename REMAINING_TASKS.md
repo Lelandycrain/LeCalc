@@ -36,7 +36,7 @@
 | P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
 | P1 | 正式签名与上架 | 上传密钥在仓库外并已备份，GitHub Actions Secrets 已配置；`android-release.yml` 已验证通过，`v1.1` 标签自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)（`LeCal-1.1.apk`，59,930,270 字节，CI 签名）；release APK 约 57 MB，已低于 200 MB 限制。剩余：准备商店资料并上传；CoMER 许可未解决前不要公开发布；小米应用商店目前不接受个人开发者账号，需要企业主体（营业执照 + 企业实名认证）。 |
-| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证“2的6次方”和分式，二次式仍会漏字；静音检测、音量归一化与 Android 远端模型下载未在真机验证；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
+| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证：greedy 转写经同音字纠正后“2的6次方”“x的平方减5x加6等于0”与分式均可解析；beam search 引入新错字（“减五”→“簡物”）已回退。静音检测、音量归一化与 Android 远端模型下载未在真机验证；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
 | P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
 | P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证：`workflow_dispatch`（run 52474620987）成功只构建；`v1.1` 标签（run 52475269633）成功自动发布。GitHub Release `v1.1` 已上线。 |
 | P1 | 云端 AI 真实验证 | 已实现 BYOK（OpenAI 兼容 / Anthropic / Gemini）、图片与文字输入、发送前逐次确认；只用本地模拟接口验证了请求格式与确认流程，未用真实厂商 Key 联调。需确认各厂商浏览器 CORS、图片模型与计费；若 CORS 受限需提供兼容中转地址。 |
@@ -48,7 +48,7 @@
 - `pnpm test`：58 项全部通过（11 个测试文件）；新增 `speechAudio.test.ts`（2 项）、`aiSolver.test.ts`（6 项）、语音同音字与幂次解析用例。
 - Playwright：10 项通过，新增“云端 AI 确认前不发送、确认后请求头与结构化结果渲染”用例。
 - Android 清理重建：`pnpm cap:sync` 后模型只剩 `comer`（`NOTICE.md` + 3 文件）；v1.1 release APK 57.2 MB（`LeCal-1.1.apk`，versionCode 2 / versionName 1.1，apksigner v2 CN=LeCal）、AAB 57.7 MB。Gradle 旧中间目录曾报 AccessDenied，`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建成功。
-- 语音合成测试：Windows SAPI 生成的三段语音经 Chrome 假麦克风 → Whisper 识别；“2的6次方”直接解析为 `2^{6}`，分式解析为 `\frac{1}{3}+0.25`，二次式合成音仍漏字（“x 的平方簡物x 加6等於0”）。未在真机验证。
+- 语音合成测试：Windows SAPI 生成的三段语音经 Chrome 假麦克风 → Whisper 识别。greedy 输出分别为“2的6指方”“x的平方減5x加6等率0”“3分之1加0.25”，经繁简转换与同音字纠正后解析为 `2^{6}`、`x^{2}-5x+6=0` 与 `\frac{1}{3}+0.25`；更大的 beam search 反而把“减五”识别成“簡物”，已回退为 greedy。静音检测与音量归一化的最终版本未在真机验证。
 - 云端 AI：只用本地 mock 接口验证；未用真实 API Key。
 - 自动发版：`android-release.yml` 已实跑通过。手动触发的 run 52474620987 全步骤成功（SDK、签名、Gradle、apksigner、上传 artifact），Release 步骤按条件跳过；`v1.1` 标签 run 52475269633 全步骤成功并创建 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk` 59,930,270 字节，GitHub 报告 SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`。首轮修复：`setup-android` 默认 `tools` 包失效、`gradlew` 无可执行位、SDK 包名应为 `platforms;android-37.0`。
 - 在线站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.1 构建（确认主 JS 含 `LeCal v1.1` 与 `/ai/cloud` 路由）。
