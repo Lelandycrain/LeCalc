@@ -8,10 +8,11 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
 
 ![计算页浅色桌面端](docs/screenshots/calc-light.png)
 
-| 求解 | 绘图 |
+| 智解（先思路，再作答） | 求解 |
 | --- | --- |
-| ![求解页](docs/screenshots/solver.png) | ![绘图页](docs/screenshots/graph.png) |
-| ![笔记页](docs/screenshots/notes.png) | ![手机深色计算页](docs/screenshots/calc-mobile-dark.png) |
+| ![智解页：一元二次方程的解题思路与作答](docs/screenshots/smart-solve.png) | ![求解页](docs/screenshots/solver.png) |
+| ![绘图页](docs/screenshots/graph.png) | ![笔记页](docs/screenshots/notes.png) |
+| ![手机深色计算页](docs/screenshots/calc-mobile-dark.png) | |
 
 语音面板与结果分享卡片：[voice-panel.png](docs/screenshots/voice-panel.png)、[share-sheet.png](docs/screenshots/share-sheet.png)。
 
@@ -137,7 +138,13 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名为 `LeCal-<版本号>.apk`：调试包位于 `android/app/build/outputs/apk/debug/LeCal-1.0.apk`，签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.0.apk`。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：普通用户下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.0.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCal-1.0-debug.apk`，不要把它当作正式安装包分发。AAB 是上架 Google Play 用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+
+构建类型说明：
+
+- **debug**：调试构建，带调试能力、未做 R8 优化，仅供开发测试；文件自动带 `-debug` 后缀，不要发给普通用户。
+- **release**：经过 R8 压缩优化并用上传密钥签名，是给用户下载安装的 APK（`LeCal-<版本号>.apk`）。
+- **AAB**：Android App Bundle，上传给 Google Play 等应用商店发布用；商店会按设备拆分生成 APK。它不能直接安装到手机，普通用户也不需要下载。当前完整包约 223 MB，可能需要 Play Asset Delivery 或模型按需下载才能满足商店体积限制。
 
 权限：INTERNET（最初加载/在线汇率/Web 模型包，核心与 Android 模型离线）、RECORD_AUDIO + MODIFY_AUDIO_SETTINGS（本地录音）、CAMERA（WebView 媒体请求与扫描入口）、VIBRATE（触觉反馈）；不申请存储、通讯录或位置权限。
 

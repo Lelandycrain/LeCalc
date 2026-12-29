@@ -30,6 +30,23 @@ async function pressCalc(page) {
   await page.screenshot({ path: 'docs/screenshots/voice-panel.png' });
   await page.locator('.modal__close').click();
 
+  await page.goto('http://127.0.0.1:4173/#/ai', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /一元二次方程/ }).first().click();
+  await page.getByRole('button', { name: '开始解答', exact: true }).click();
+  await page.waitForSelector('.guide-card', { timeout: 20000 });
+  await page.waitForSelector('.smart-answer', { timeout: 8000 });
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await page.waitForTimeout(400);
+  const smartHeight = await page.evaluate(() => {
+    const el = document.querySelector('.smart-answer');
+    return Math.min(1800, Math.max(1267, Math.ceil((el?.getBoundingClientRect().bottom ?? 0) + window.scrollY + 28)));
+  });
+  await page.setViewportSize({ width: 1440, height: smartHeight });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'docs/screenshots/smart-solve.png' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   await page.goto('http://127.0.0.1:4173/#/solve', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /解一元二次方程/ }).click();
   await page.getByRole('button', { name: '求解', exact: true }).last().click();

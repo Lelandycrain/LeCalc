@@ -47,15 +47,18 @@
 
 有 `keystore.properties` 时 Gradle 会自动签名；没有时 release 构建不会带上发布签名，产物不能上传 Play Console。
 
+发布 APK 直接安装到手机；AAB 不能直接安装，需要上传到 Google Play（或商店工具）后由商店生成/分发可安装的 APK。debug APK 仅供开发测试，已自动带 `-debug` 后缀。
+
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
-- APK：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.0，即 `LeCal-1.0.apk`）
+- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCal-<versionName>.apk`（当前 versionName 为 1.0，即 `LeCal-1.0.apk`；这是给用户下载的安装包）
+- APK（调试）：`android/app/build/outputs/apk/debug/LeCal-<versionName>-debug.apk`（自动加 `-debug` 后缀，仅供开发/测试，不用于发布）
 - 上传前验证：`apksigner verify --verbose LeCal-1.0.apk`、`aapt2 dump badging LeCal-1.0.apk`
 
 ## 版本号与更新
 
 每次发布前同时更新：
 
-- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（APK 文件名由 `versionName` 自动生成，例如 1.0 → `LeCal-1.0.apk`）
+- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.0 → `LeCal-1.0.apk`；调试包为 `LeCal-1.0-debug.apk`）
 - `package.json` 的 `version`
 - README 的版本说明与验证状态
 - 如模型/资源有变，确认 `public/models/NOTICE.md` 与 `scripts/check-offline.mjs` 仍然准确

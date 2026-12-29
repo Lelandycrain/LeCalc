@@ -54,8 +54,11 @@ android {
 // Both debug and release builds live in their own output directories.
 androidComponents {
     onVariants(selector().all()) { variant ->
+        // Release is the end-user artifact and keeps the clean name. Debug is
+        // for development only, so mark it clearly to avoid it being shared.
+        def apkSuffix = variant.buildType == 'debug' ? '-debug' : ''
         variant.outputs.forEach { output ->
-            output.outputFileName.set("LeCal-${output.versionName.get()}.apk")
+            output.outputFileName.set("LeCal-${output.versionName.get()}${apkSuffix}.apk")
         }
     }
 }
