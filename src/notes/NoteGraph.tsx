@@ -3,6 +3,8 @@ import { sampleGraph } from '../math/client';
 import { substituteVariables } from '../notes/variables';
 import type { AngleMode, SampledCurve } from '../math/types';
 import { useResolvedTheme } from '../app/theme';
+import { useAppStore } from '../store/appStore';
+import { userFunctionsSignature } from '../math/userFunctions';
 
 interface NoteGraphProps {
   latex: string;
@@ -22,6 +24,8 @@ function niceStep(raw: number): number {
 
 export function NoteGraph({ latex, variables, variablesKey, angleMode, pageId, blockId }: NoteGraphProps) {
   const theme = useResolvedTheme();
+  const functions = useAppStore(state => state.functions);
+  const functionsKey = userFunctionsSignature(functions);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ width: 600, height: 260 });
@@ -58,7 +62,7 @@ export function NoteGraph({ latex, variables, variablesKey, angleMode, pageId, b
     setError(null);
     const timer = window.setTimeout(async () => {
       try {
-        const result = await sampleGraph([{ id: 'note-' + blockId, latex: graphLatex }], { xMin: -6, xMax: 6, yMin: -4, yMax: 4 }, angleMode, 320);
+        const result = await sampleGraph([{ id: 'note-' + blockId, latex: graphLatex }], { xMin: -6, xMax: 6, yMin: -4, yMax: 4 }, angleMode, 320, functions);
         if (seq !== seqRef.current) return;
         if (result[0]?.error) { setError(result[0].error); setCurves([]); }
         else { setCurves(result); setError(null); }
@@ -70,7 +74,7 @@ export function NoteGraph({ latex, variables, variablesKey, angleMode, pageId, b
     }, 180);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latex, variablesKey, angleMode, blockId]);
+  }, [latex, variablesKey, angleMode, blockId, functionsKey]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

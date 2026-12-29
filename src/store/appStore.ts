@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { openDB } from 'idb';
-import type { AngleMode, HistoryEntry, MathSuccess } from '../math/types';
+import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math/types';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -30,6 +30,12 @@ export interface GraphViewport {
   xMax: number;
   yMin: number;
   yMax: number;
+}
+
+export interface StoredUserFunction extends UserFunction {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Stroke {
@@ -101,6 +107,7 @@ export interface PersistedState {
   notePages: NotePage[];
   activePageId: string;
   history: HistoryEntry[];
+  functions: StoredUserFunction[];
 }
 
 export interface AppState extends PersistedState {
@@ -125,6 +132,9 @@ export interface AppState extends PersistedState {
   removeGraphExpression: (id: string) => void;
   setGraphViewport: (patch: Partial<GraphViewport>) => void;
   setTraceX: (value: number | null) => void;
+  upsertFunction: (definition: UserFunction) => StoredUserFunction;
+  removeFunction: (name: string) => void;
+  clearFunctions: () => void;
   createNotePage: (title?: string) => string;
   deleteNotePage: (id: string) => void;
   renameNotePage: (id: string, title: string) => void;
@@ -238,6 +248,7 @@ export const useAppStore = create<AppState>()(
       notePages: [initialNotePage],
       activePageId: initialNotePage.id,
       history: [],
+      functions: [],
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -270,6 +281,28 @@ export const useAppStore = create<AppState>()(
       removeGraphExpression: (id) => set(state => ({ graphExpressions: state.graphExpressions.filter(expr => expr.id !== id) })),
       setGraphViewport: (patch) => set(state => ({ graphViewport: { ...state.graphViewport, ...patch } })),
       setTraceX: (value) => set({ traceX: value }),
+      upsertFunction: (definition) => {
+        const state = get();
+        const now = Date.now();
+        const existing = state.functions.find(fn => fn.name === definition.name);
+        if (existing) {
+          const next: StoredUserFunction = { ...existing, params: [...definition.params], body: definition.body, updatedAt: now };
+          set({ functions: state.functions.map(fn => fn.name === definition.name ? next : fn) });
+          return next;
+        }
+        const created: StoredUserFunction = {
+          id: newId('fn'),
+          name: definition.name,
+          params: [...definition.params],
+          body: definition.body,
+          createdAt: now,
+          updatedAt: now
+        };
+        set({ functions: [...state.functions, created] });
+        return created;
+      },
+      removeFunction: (name) => set(state => ({ functions: state.functions.filter(fn => fn.name !== name) })),
+      clearFunctions: () => set({ functions: [] }),
       createNotePage: (title) => {
         const page = makePage(title || '未命名笔记');
         set(state => ({ notePages: [...state.notePages, page], activePageId: page.id }));
@@ -353,14 +386,19 @@ export const useAppStore = create<AppState>()(
         traceX: state.traceX,
         notePages: state.notePages,
         activePageId: state.activePageId,
-        history: state.history
+        history: state.history,
+        functions: state.functions
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
         const pages = Array.isArray(p.notePages) && p.notePages.length > 0 ? p.notePages : current.notePages;
+        const functions = Array.isArray(p.functions)
+          ? p.functions.filter(fn => !!fn && typeof fn.name === 'string' && Array.isArray(fn.params) && typeof fn.body === 'string')
+          : current.functions;
         return {
           ...current,
           ...p,
+          functions,
           settings: { ...current.settings, ...(p.settings ?? {}) },
           solve: { ...current.solve, ...(p.solve ?? {}) },
           notePages: pages,

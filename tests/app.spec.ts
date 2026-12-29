@@ -64,4 +64,67 @@ test.describe('LeCal core workspaces', () => {
     await page.getByRole('button', { name: /插入公式/ }).click();
     await expect.poll(async () => page.locator('math-field').first().evaluate(el => el.value)).toContain('3+5');
   });
+
+  test('custom functions and arbitrary-base logarithms work from the UI', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const setField = async (selector: string, latex: string) => {
+      await page.locator(selector).first().evaluate((el: any, value: string) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, latex);
+    };
+
+    await page.getByRole('button', { name: /自定义函数/ }).click();
+    await setField('.function-editor math-field', 'f\\left(x\\right)=x^{2}');
+    await expect(page.locator('.function-editor__preview .math-formula')).toBeVisible();
+    await page.getByRole('button', { name: /保存函数/ }).click();
+    await expect(page.locator('.function-list')).toContainText('f');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.function-list')).toBeHidden();
+
+    await setField('.calc-stage math-field', 'f\\left(3\\right)');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('9', { timeout: 8000 });
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await page.getByRole('tab', { name: '三角 / 对数' }).click();
+    await page.getByRole('button', { name: '任意底数对数' }).first().click();
+    await expect.poll(async () => page.locator('.calc-stage math-field').evaluate((el: any) => el.value)).toContain('\\log_');
+    await setField('.calc-stage math-field', '\\log_{2}\\left(8\\right)');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('3', { timeout: 8000 });
+  });
+
+  test('scan panel offers manual crop and multi-formula controls', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '扫描输入' }).click();
+    await page.locator('.modal input[type=file]').nth(1).setInputFiles('fixtures/scan-xplus1.png');
+    await expect(page.locator('.scan-crop img')).toBeVisible();
+    const overlay = page.locator('.scan-overlay');
+    const box = await overlay.boundingBox();
+    if (!box) throw new Error('scan overlay not laid out');
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('.scan-selection')).toBeVisible();
+    await expect(page.getByRole('button', { name: '识别选区' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '自动拆分并识别' })).toBeEnabled();
+    await expect(page.locator('.scan-preview')).toContainText('已框选一个区域');
+  });
+
+  test('settings lists offline model packs and can download a pack', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    await expect(page.locator('.model-pack')).toHaveCount(3);
+    const handwriting = page.locator('.model-pack').filter({ hasText: '手写识别' });
+    await expect(handwriting).toBeVisible();
+    await expect(handwriting).toContainText('尚未下载');
+    await handwriting.getByRole('button', { name: /下载离线包/ }).click();
+    await expect(handwriting.locator('.model-pack__badge')).toBeVisible({ timeout: 30000 });
+    await expect(handwriting).toContainText('已缓存，可离线使用');
+    await expect(handwriting.getByRole('button', { name: /清除手写识别离线缓存/ })).toBeVisible();
+  });
 });

@@ -61,6 +61,13 @@ export interface SolveOptions {
   range?: [number, number];
 }
 
+/** A user-defined function such as `f(x) = x^2`. `body` is LaTeX. */
+export interface UserFunction {
+  name: string;
+  params: string[];
+  body: string;
+}
+
 export interface SampledCurve {
   id: string;
   explicit?: boolean;

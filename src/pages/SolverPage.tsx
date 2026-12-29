@@ -36,6 +36,7 @@ export function SolverPage() {
   const addGraphExpression = useAppStore(state => state.addGraphExpression);
   const updateSettings = useAppStore(state => state.updateSettings);
   const showToast = useToastStore(state => state.showToast);
+  const functions = useAppStore(state => state.functions);
 
   const [error, setError] = useState<MathFailure | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,7 +61,7 @@ export function SolverPage() {
       const outcome = await solve(latex, settings.angleMode, {
         complex: solveState.complex,
         variable: variableOverride ?? (solveState.variable || undefined)
-      }, settings.digits);
+      }, settings.digits, functions);
       if (outcome.ok) {
         setSolveLatex(latex);
         setSolveResult(outcome);
@@ -242,6 +243,7 @@ export function SolverPage() {
               <li>方程组用花括号、逗号或逗号分隔输入。</li>
               <li>不定积分不自动补积分常数，定积分与极限会给出精确值。</li>
               <li>无法符号求解时明确提示，不会把数值猜测伪装成解析解。</li>
+              <li>先在“函数”面板（或计算页输入 f(x)=… 后按等号）定义函数，求解时会自动代入。</li>
             </ul>
             <p className="solver-notes__foot">{graphExpression ? '结果可一键送入绘图。' : '求解完成后可回填、绘图与分享。'}</p>
           </section>

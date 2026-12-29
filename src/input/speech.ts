@@ -65,3 +65,15 @@ export async function blobToMono16k(blob: Blob): Promise<Float32Array> {
   const rendered = await offline.startRendering();
   return rendered.getChannelData(0).slice();
 }
+
+/** Release the ASR worker (and its Whisper/WASM memory) when the voice panel closes. */
+export function terminateSpeechWorker(): void {
+  const current = worker;
+  worker = null;
+  for (const entry of pending.values()) {
+    clearTimeout(entry.timer);
+    entry.reject(new Error('语音识别已取消'));
+  }
+  pending.clear();
+  current?.terminate();
+}

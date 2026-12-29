@@ -11,6 +11,9 @@ async function loadRecognizer(modelBase: string): Promise<any> {
   env.remoteHost = modelBase.endsWith('/') ? modelBase : modelBase + '/';
   env.remotePathTemplate = '{model}/';
   env.useBrowserCache = true;
+  // Share the app's named model cache so packs downloaded from Settings
+  // (or previously fetched by this worker) are found without a network.
+  (env as unknown as { cacheKey: string }).cacheKey = 'lecal-models-v1';
   const backends = env.backends as unknown as { onnx?: { wasm?: { numThreads?: number; simd?: boolean } } };
   if (backends.onnx?.wasm) {
     backends.onnx.wasm.numThreads = 1;
@@ -28,12 +31,12 @@ async function loadRecognizer(modelBase: string): Promise<any> {
   return recognizerPromise;
 }
 
-self.onmessage = async (event: MessageEvent) => {
-  const message = event.data as { type: string; id: number; audio?: Float32Array; modelBase?: string };
-  if (message.type !== 'transcribe' || !message.audio || !message.modelBase) return;
+interface TranscribeMessage { type: string; id: number; audio?: Float32Array; modelBase?: string }
+
+async function processMessage(message: TranscribeMessage) {
   try {
     self.postMessage({ type: 'status', id: message.id, stage: 'loading' });
-    const recognizer = await loadRecognizer(message.modelBase);
+    const recognizer = await loadRecognizer(message.modelBase!);
     self.postMessage({ type: 'status', id: message.id, stage: 'transcribing' });
     const output = await recognizer(message.audio, {
       language: 'zh',
@@ -46,4 +49,13 @@ self.onmessage = async (event: MessageEvent) => {
   } catch (error) {
     self.postMessage({ type: 'error', id: message.id, message: error instanceof Error ? error.message : String(error) });
   }
+}
+
+// Segmented recording may queue several chunks while one inference is running.
+// A single recognizer session must be fed sequentially, so keep one promise tail.
+let queue: Promise<void> = Promise.resolve();
+self.onmessage = (event: MessageEvent<TranscribeMessage>) => {
+  const message = event.data;
+  if (message.type !== 'transcribe' || !message.audio || !message.modelBase) return;
+  queue = queue.then(() => processMessage(message)).catch(() => undefined);
 };

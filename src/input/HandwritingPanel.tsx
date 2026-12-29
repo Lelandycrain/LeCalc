@@ -3,7 +3,7 @@ import { Eraser, LoaderCircle, PenLine, Undo2, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { useToastStore } from '../store/toastStore';
-import { recognizeStrokes } from './handwritingEngine';
+import { recognizeStrokes, releaseHandwritingEngine } from './handwritingEngine';
 
 interface HandwritingStroke {
   points: Array<{ x: number; y: number }>;
@@ -37,6 +37,8 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
     setPhase('idle');
     doneRef.current = [];
   }, [open]);
+
+  useEffect(() => () => { releaseHandwritingEngine(); }, []);
 
   const draw = (all: HandwritingStroke[], live?: HandwritingStroke) => {
     const canvas = canvasRef.current;
@@ -133,7 +135,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
       if (!normalized) setError('没识别出公式。请把字符写大、写清楚一些后重试。');
     } catch (err) {
       setPhase('idle');
-      setError('手写识别没有完成：' + (err instanceof Error ? err.message.slice(0, 160) : '未知原因') + '。本地模型位于 models/comer。');
+      setError('手写识别没有完成：' + (err instanceof Error ? err.message.slice(0, 160) : '未知原因') + '。本地模型位于 models/comer；Web 版若尚未下载离线模型，请到“设置 → 离线模型”下载手写识别离线包。');
     }
   };
 

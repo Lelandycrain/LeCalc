@@ -48,6 +48,7 @@ export function GraphPage() {
   const viewport = useAppStore(state => state.graphViewport);
   const traceX = useAppStore(state => state.traceX);
   const angleMode = useAppStore(state => state.settings.angleMode);
+  const functions = useAppStore(state => state.functions);
   const addGraphExpression = useAppStore(state => state.addGraphExpression);
   const updateGraphExpression = useAppStore(state => state.updateGraphExpression);
   const removeGraphExpression = useAppStore(state => state.removeGraphExpression);
@@ -82,7 +83,7 @@ export function GraphPage() {
     return () => observer.disconnect();
   }, []);
 
-  const samplingKey = useMemo(() => JSON.stringify({ e: expressions.map(e => ({ id: e.id, latex: e.latex })), v: viewport, a: angleMode }), [expressions, viewport, angleMode]);
+  const samplingKey = useMemo(() => JSON.stringify({ e: expressions.map(e => ({ id: e.id, latex: e.latex })), v: viewport, a: angleMode, f: functions.map(fn => [fn.name, fn.params, fn.body]) }), [expressions, viewport, angleMode, functions]);
 
   useEffect(() => {
     const seq = ++requestSeq.current;
@@ -95,7 +96,7 @@ export function GraphPage() {
     setLoading(true);
     const timer = window.setTimeout(async () => {
       try {
-        const sampled = await sampleGraph(items, viewport, angleMode, 480);
+        const sampled = await sampleGraph(items, viewport, angleMode, 480, functions);
         if (seq === requestSeq.current) setCurves(sampled);
       } catch (error) {
         if (seq === requestSeq.current) {

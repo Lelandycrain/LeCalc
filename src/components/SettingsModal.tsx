@@ -1,5 +1,6 @@
 import { Check, Info, LockKeyhole, Palette, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { Modal } from './Modal';
+import { ModelPacksSection } from './ModelPacksSection';
 import { useAppStore, type CopyFormat, type ThemeSetting } from '../store/appStore';
 import type { AngleMode } from '../math/types';
 
@@ -91,13 +92,15 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
         </div>
       </section>
 
+      <ModelPacksSection />
+
       <section className="settings-section settings-section--info">
         <h3><WifiOff size={17} /> 离线与隐私</h3>
         <div className="info-tile">
           <LockKeyhole size={18} />
           <div>
             <strong>本机计算，本机保存</strong>
-            <p>表达式、历史、笔记、图形、图片、手写笔画和语音都不离开设备。应用壳、数学引擎和本地 Whisper / Pix2Text / CoMER 模型均随构建打包；Web 首次访问需要下载离线资源，安卓完整 APK 内置这些资源。</p>
+            <p>表达式、历史、笔记、图形、图片、手写笔画和语音都不离开设备。Web 版预缓存应用壳与数学引擎，语音、扫描、手写模型可在上一节按需下载并离线使用；Android APK 已内置全部离线模型。</p>
           </div>
         </div>
         <div className="info-tile">

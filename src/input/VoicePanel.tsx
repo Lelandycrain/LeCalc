@@ -3,8 +3,8 @@ import { LoaderCircle, Mic, Square, Sparkles, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { parseSpokenMath, SPEECH_EXAMPLES } from './speechParser';
-import { blobToMono16k, transcribeLocal } from './speech';
-import { assetUrl } from '../lib/platform';
+import { blobToMono16k, terminateSpeechWorker, transcribeLocal } from './speech';
+import { assetUrl, isNative } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 
 interface VoicePanelProps {
@@ -15,12 +15,20 @@ interface VoicePanelProps {
 
 type Phase = 'idle' | 'recording' | 'recognizing';
 
+/** How often a standalone audio segment is cut and sent to Whisper. */
+const SEGMENT_MS = 5000;
+
 function micErrorMessage(error: unknown): string {
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return '没有麦克风权限。请在浏览器或系统设置中允许 LeCal 使用麦克风。';
   if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return '没有找到可用的麦克风。';
   if (name === 'NotReadableError') return '麦克风被其他应用占用，暂时无法录音。';
   return '这段录音没有识别成功。可以重录，或直接把想说的话打进下面的转写框。';
+}
+
+function preferredMimeType(): string | undefined {
+  const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+  return preferred.find(type => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type));
 }
 
 export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
@@ -31,9 +39,14 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
   const toast = useToastStore(state => state.showToast);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const segmentTimerRef = useRef<number | null>(null);
   const tokenRef = useRef(0);
+  const recordingRef = useRef(false);
+  const pendingRef = useRef(0);
+  const gotTextRef = useRef(false);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const nativeSingleShot = isNative();
 
   const parsed = useMemo(() => parseSpokenMath(transcript), [transcript]);
   const busy = phase !== 'idle';
@@ -45,35 +58,128 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
     }
   };
 
+  const clearSegmentTimer = () => {
+    if (segmentTimerRef.current !== null) {
+      window.clearTimeout(segmentTimerRef.current);
+      segmentTimerRef.current = null;
+    }
+  };
+
   const stopStream = () => {
+    clearSegmentTimer();
+    clearTimer();
     streamRef.current?.getTracks().forEach(track => track.stop());
     streamRef.current = null;
     recorderRef.current = null;
-    clearTimer();
+    recordingRef.current = false;
   };
 
   useEffect(() => {
     if (open) return;
     tokenRef.current++;
+    recordingRef.current = false;
+    clearSegmentTimer();
+    clearTimer();
     try { recorderRef.current?.stop(); } catch { /* ignore */ }
     stopStream();
     setPhase('idle');
     setError(null);
     setTranscript('');
     setSeconds(0);
+    pendingRef.current = 0;
+    gotTextRef.current = false;
   }, [open]);
 
   useEffect(() => () => {
     tokenRef.current++;
+    recordingRef.current = false;
+    clearSegmentTimer();
+    clearTimer();
     try { recorderRef.current?.stop(); } catch { /* ignore */ }
     stopStream();
+    terminateSpeechWorker();
   }, []);
+
+  const maybeFinish = () => {
+    if (recordingRef.current || pendingRef.current > 0) return;
+    setPhase('idle');
+    if (!gotTextRef.current) {
+      setError(current => current ?? '没有听清内容。可以靠近麦克风，用更慢一点的语速再录一次。');
+    }
+  };
+
+  const enqueueSegment = (blob: Blob, token: number) => {
+    pendingRef.current++;
+    const task = queueRef.current.then(async () => {
+      if (token !== tokenRef.current) return;
+      try {
+        const audio = await blobToMono16k(blob);
+        if (token !== tokenRef.current) return;
+        const text = await transcribeLocal(audio, assetUrl('models/'), 180000);
+        if (token !== tokenRef.current) return;
+        const piece = text.trim();
+        if (piece) {
+          gotTextRef.current = true;
+          setTranscript(previous => {
+            if (!previous) return piece;
+            return previous + (/\s$/.test(previous) ? '' : ' ') + piece;
+          });
+        }
+      } catch (err) {
+        if (token === tokenRef.current) {
+          setError('本机语音识别没有完成：' + (err instanceof Error ? err.message.slice(0, 120) : '未知原因') + '。模型文件位于 models/whisper-base；Web 版未下载离线语音包时，请先到“设置 → 离线模型”下载。也可以手动编辑转写。');
+        }
+      } finally {
+        pendingRef.current = Math.max(0, pendingRef.current - 1);
+        if (token === tokenRef.current) maybeFinish();
+      }
+    });
+    queueRef.current = task.catch(() => undefined);
+  };
+
+  const startRecorder = () => {
+    const stream = streamRef.current;
+    if (!stream || !recordingRef.current) return;
+    const mimeType = preferredMimeType();
+    const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    recorderRef.current = recorder;
+    const token = tokenRef.current;
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
+    recorder.onstop = () => {
+      clearSegmentTimer();
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      if (token === tokenRef.current && blob.size > 64) enqueueSegment(blob, token);
+      if (recordingRef.current && token === tokenRef.current) startRecorder();
+      else if (token === tokenRef.current) maybeFinish();
+    };
+    recorder.onerror = () => {
+      recordingRef.current = false;
+      stopStream();
+      setPhase('idle');
+      setError('录音过程遇到了问题，请重录一次。');
+    };
+    recorder.start();
+    // Repeated Whisper inference inside an older Android WebView renderer can
+    // kill the sandboxed process on some devices/emulators. Keep the more
+    // reliable single-shot path on native and use segmented live updates on
+    // the web, where repeated inference has been verified.
+    if (!nativeSingleShot) {
+      clearSegmentTimer();
+      segmentTimerRef.current = window.setTimeout(() => {
+        if (recordingRef.current && recorderRef.current === recorder && recorder.state === 'recording') {
+          try { recorder.stop(); } catch { /* ignore */ }
+        }
+      }, SEGMENT_MS);
+    }
+  };
 
   const startRecording = async () => {
     if (busy) return;
     setError(null);
     setTranscript('');
     setSeconds(0);
+    gotTextRef.current = false;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('当前浏览器不支持录音。请改用键盘输入，或直接在下面的转写框里输入/粘贴口述内容。');
       return;
@@ -81,29 +187,13 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       streamRef.current = stream;
-      chunksRef.current = [];
-      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
-      const mimeType = preferred.find(type => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(type));
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      recorderRef.current = recorder;
       tokenRef.current++;
-      const token = tokenRef.current;
-      recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
-      recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        stopStream();
-        void finishRecording(blob, token);
-      };
-      recorder.onerror = () => {
-        stopStream();
-        setPhase('idle');
-        setError('录音过程遇到了问题，请重录一次。');
-      };
-      recorder.start();
+      recordingRef.current = true;
       setPhase('recording');
       const started = Date.now();
       clearTimer();
       timerRef.current = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 250);
+      startRecorder();
     } catch (err) {
       stopStream();
       setPhase('idle');
@@ -111,34 +201,18 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
     }
   };
 
-  const finishRecording = async (blob: Blob, token: number) => {
-    if (!blob.size) {
-      setPhase('idle');
-      setError('没有录到声音，请靠近麦克风再试一次。');
-      return;
-    }
-    setPhase('recognizing');
-    try {
-      const audio = await blobToMono16k(blob);
-      const text = await transcribeLocal(audio, assetUrl('models/'), 180000);
-      if (token !== tokenRef.current) return;
-      setPhase('idle');
-      if (!text.trim()) {
-        setError('没有听清内容。可以靠近麦克风，用更慢一点的语速再录一次。');
-      } else {
-        setTranscript(text.trim());
-      }
-    } catch (err) {
-      if (token !== tokenRef.current) return;
-      setPhase('idle');
-      setError('本机语音识别没有完成：' + (err instanceof Error ? err.message.slice(0, 120) : '未知原因') + '。模型文件位于 models/whisper-base。也可以手动编辑转写。');
-    }
-  };
-
   const stopRecording = () => {
     if (phase !== 'recording') return;
+    recordingRef.current = false;
+    clearSegmentTimer();
     clearTimer();
-    try { recorderRef.current?.stop(); } catch { stopStream(); setPhase('idle'); }
+    setPhase('recognizing');
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch { stopStream(); setPhase('idle'); }
+    } else {
+      maybeFinish();
+    }
   };
 
   const insert = () => {
@@ -152,9 +226,10 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
 
   const close = () => {
     tokenRef.current++;
-    if (phase === 'recording') {
-      try { recorderRef.current?.stop(); } catch { /* ignore */ }
-    }
+    recordingRef.current = false;
+    clearSegmentTimer();
+    clearTimer();
+    try { recorderRef.current?.stop(); } catch { /* ignore */ }
     stopStream();
     setPhase('idle');
     onClose();
@@ -176,8 +251,8 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
       )}
     >
       <div className="voice-lead">
-        <p>在录音按钮按下后说出一道公式。识别与口述解析都在本机完成；结果永远先进入可编辑预览，不会自动求解。</p>
-        <span className="local-badge"><span className="status-pill__dot" /> 本地 Whisper · whisper-base</span>
+        <p>{nativeSingleShot ? '按下麦克风开始录音，再次点击停止后由本机 Whisper 一次识别并写入下方文本框。识别与口述解析都在本机完成，结果始终先进入可编辑预览。' : '按下麦克风后可以连续说话。录音会约每 ' + (SEGMENT_MS / 1000) + ' 秒切一小段，在本机转写并追加到下方文本框；再次点击麦克风停止并补完最后一段。识别与口述解析都在本机完成，结果始终先进入可编辑预览。'}</p>
+        <span className="local-badge"><span className="status-pill__dot" /> {nativeSingleShot ? '本地 Whisper · 录音后识别' : '本地 Whisper · 边说边识别（分段）'}</span>
       </div>
       <div className="voice-recorder">
         <div className="voice-recorder__main">
@@ -191,8 +266,8 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
             {phase === 'recording' ? <Square size={24} fill="currentColor" /> : phase === 'recognizing' ? <LoaderCircle size={26} className="is-spinning" /> : <Mic size={27} />}
           </button>
           <div className="voice-recorder__copy">
-            <strong>{phase === 'recording' ? '正在聆听 ' + formattedSeconds : phase === 'recognizing' ? '正在本机识别…' : transcript ? '已有一句转写，可编辑或重录' : '点击麦克风，说一句数学'}</strong>
-            <small>{phase === 'recording' ? '再次点击停止并开始识别' : phase === 'recognizing' ? '首次使用需加载约 81 MB 本地语音模型，请稍候' : '说得慢一点、短一点，公式通常比长段文字更容易识别'}</small>
+            <strong>{phase === 'recording' ? (nativeSingleShot ? '正在聆听 ' + formattedSeconds : '正在聆听 ' + formattedSeconds + ' · 边说边识别') : phase === 'recognizing' ? (nativeSingleShot ? '正在本机识别…' : '正在收尾本机识别…') : transcript ? '已有一句转写，可编辑或重录' : '点击麦克风，说一句数学'}</strong>
+            <small>{phase === 'recording' ? (nativeSingleShot ? '再次点击停止，录音结束后在本机一次识别' : '约每 ' + (SEGMENT_MS / 1000) + ' 秒追加一段转写；再次点击停止并补完最后一段') : phase === 'recognizing' ? (nativeSingleShot ? '首次使用需加载约 81 MB 本地语音模型；Android WebView 中首次推理可能需要更久' : '正在处理最后一段录音；首次使用需加载约 81 MB 本地语音模型') : nativeSingleShot ? 'Android 端采用录音后整段识别；Web 端约每 5 秒边说边更新' : '说话慢一点、短一点；分段转写不是模型级流式，句首句尾可能需要手动校正'}</small>
             <div className={'voice-bars ' + (phase === 'recording' ? 'is-active' : '')} aria-hidden="true">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => <span key={i} style={{ animationDelay: i * 70 + 'ms' }} />)}
             </div>
@@ -208,7 +283,7 @@ export function VoicePanel({ open, onClose, onInsert }: VoicePanelProps) {
           className="panel-textarea"
           value={transcript}
           onChange={event => setTranscript(event.target.value)}
-          placeholder="录音后的文字会出现在这里，也可以直接输入或粘贴口述内容，比如：三加五乘以二"
+          placeholder="边说边出现的文字会追加到这里，也可以直接输入或粘贴口述内容，比如：三加五乘以二"
           spellCheck={false}
         />
       </div>

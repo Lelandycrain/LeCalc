@@ -43,3 +43,8 @@ export async function recognizeStrokes(strokes: RecognitionStroke[]): Promise<st
   const result = await engine.recognize(input, vocab);
   return normalizeRecognizedLatex(result.latex || '');
 }
+
+/** Forget the handwriting engine when its panel closes so the model memory can be reclaimed. */
+export function releaseHandwritingEngine(): void {
+  cache = null;
+}

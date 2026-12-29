@@ -114,7 +114,7 @@ export function rewritePercents(latex: string, mode: PercentMode): string {
  * implicit multiplication higher precedence than division (6÷2(1+2)=1); the
  * calculator's documented convention is the usual left-to-right 9.
  */
-export function insertExplicitMultiplication(latex: string): string {
+export function insertExplicitMultiplication(latex: string, functionNames?: ReadonlySet<string>): string {
   let out = latex;
   const multiplication = '\\times ';
   // 2(3+4), 2\left(3+4\right), 2x, 2\pi, 2\sqrt{x}
@@ -126,10 +126,10 @@ export function insertExplicitMultiplication(latex: string): string {
   out = out.replace(/(\))(\s*)(?=\\(?:pi|sqrt|sin|cos|tan|cot|sec|csc|ln|log|exp|frac|operatorname|left|sum|prod|int|lim)\b)/g, (_m, close: string, space: string) => close + multiplication + space);
   out = out.replace(/(\))(?=[A-Za-z](?![A-Za-z]))/g, (_m, close: string) => close + multiplication);
   // x(y+1) is multiplication, not a function call. \sin(x) is protected by the lookbehind.
-  out = out.replace(/(?<![A-Za-z\\])([A-Za-z])(?=\s*(?:\\left\s*)?\()/g, (_m, name: string) => name + multiplication);
+  out = out.replace(/(?<![A-Za-z\\])([A-Za-z])(?=\s*(?:\\left\s*)?\()/g, (_m, name: string) => functionNames?.has(name) ? name : name + multiplication);
   return out;
 }
 
-export function prepareLatexForParsing(latex: string, mode: PercentMode): string {
-  return insertExplicitMultiplication(rewritePercents(latex, mode));
+export function prepareLatexForParsing(latex: string, mode: PercentMode, functionNames?: ReadonlySet<string>): string {
+  return insertExplicitMultiplication(rewritePercents(latex, mode), functionNames);
 }

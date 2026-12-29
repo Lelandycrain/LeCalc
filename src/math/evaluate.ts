@@ -1,6 +1,6 @@
 import { ComputeEngine, type Expression as BoxedExpression } from '@cortex-js/compute-engine';
 import nerdamer from 'nerdamer';
-import type { AngleMode, MathOutcome, MathSuccess, SolveOptions, ResultKind } from './types';
+import type { AngleMode, MathOutcome, MathSuccess, SolveOptions, ResultKind, UserFunction } from './types';
 import { fail } from './types';
 import {
   collectErrors,
@@ -15,6 +15,7 @@ import {
 import { prepareLatexForParsing, rewritePercents } from './percent';
 import { formatComplex, trimDecimal } from './format';
 import { translateError } from './errors';
+import { findUndefinedFunction, rewriteUserFunctions, UserFunctionError } from './userFunctions';
 
 const PRECISION = 32;
 const engines = new Map<AngleMode, ComputeEngine>();
@@ -61,20 +62,40 @@ function looksIncomplete(latex: string): boolean {
   return braces !== 0 || parens !== 0;
 }
 
-function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculator' | 'absolute'): ParsedInput | ReturnType<typeof fail> {
+function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculator' | 'absolute', functions: readonly UserFunction[] = []): ParsedInput | ReturnType<typeof fail> {
   if (!latex.trim()) return fail('empty');
   const engine = getEngine(angleMode);
-  const prepared = prepareLatexForParsing(latex, percentMode);
+  const prepared = prepareLatexForParsing(latex, percentMode, functions.length ? new Set(functions.map(fn => fn.name)) : undefined);
   let expr: BoxedExpression;
   try {
     expr = engine.parse(prepared);
   } catch (error) {
     return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax', undefined, error instanceof Error ? error.message : String(error));
   }
-  const json = expr.json as unknown as MathJson;
+  let json = expr.json as unknown as MathJson;
   const errors = collectErrors(json);
   if (!expr.isValid || errors.length > 0) {
     return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax', undefined, errors.join('; ') || undefined);
+  }
+  if (functions.length > 0) {
+    try {
+      const rewritten = rewriteUserFunctions(json, functions, engine);
+      if (rewritten !== json) {
+        expr = engine.box(rewritten as never);
+        json = rewritten;
+      }
+    } catch (error) {
+      if (error instanceof UserFunctionError) return fail('unsupported', error.message);
+      return fail('unsupported', '自定义函数的定义无法应用。', error instanceof Error ? error.message : String(error));
+    }
+    const rewrittenErrors = collectErrors(json);
+    if (!expr.isValid || rewrittenErrors.length > 0) {
+      return fail('syntax', '自定义函数展开后的表达式无法解析。', rewrittenErrors.join('; ') || undefined);
+    }
+  }
+  const undefinedFunction = findUndefinedFunction(json);
+  if (undefinedFunction) {
+    return fail('unsupported', `函数 ${undefinedFunction}(…) 还没有定义。请先在“函数”面板定义它，或检查函数名。`);
   }
   const unknowns = Array.from(expr.unknowns ?? []).filter((x): x is string => typeof x === 'string');
   return { engine, expr, json, unknowns, canonicalLatex: expr.toLatex(), preparedLatex: prepared };
@@ -321,8 +342,8 @@ function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits:
   };
 }
 
-export function calculateLatex(latex: string, angleMode: AngleMode, digits = 12): MathOutcome {
-  const parsed = parseInput(latex, angleMode, 'calculator');
+export function calculateLatex(latex: string, angleMode: AngleMode, digits = 12, functions: readonly UserFunction[] = []): MathOutcome {
+  const parsed = parseInput(latex, angleMode, 'calculator', functions);
   if ('ok' in parsed) return parsed;
   if (collectRelationNodes(parsed.json).length > 0) {
     return fail('unsupported', '这是方程或不等式，请到“求解”工作区计算。');
@@ -782,11 +803,11 @@ function solveInequalities(ce: ComputeEngine, relations: MathJson[], variable: s
   };
 }
 
-export function solveLatex(latex: string, angleMode: AngleMode, options: SolveOptions = {}, digits = 12): MathOutcome {
-  const parsed = parseInput(latex, angleMode, 'absolute');
+export function solveLatex(latex: string, angleMode: AngleMode, options: SolveOptions = {}, digits = 12, functions: readonly UserFunction[] = []): MathOutcome {
+  const parsed = parseInput(latex, angleMode, 'absolute', functions);
   if ('ok' in parsed) return parsed;
   const relations = collectRelationNodes(parsed.json);
-  if (relations.length === 0) return calculateLatex(latex, angleMode, digits);
+  if (relations.length === 0) return calculateLatex(latex, angleMode, digits, functions);
 
   const allUnknowns: string[] = [];
   for (const rel of relations) {

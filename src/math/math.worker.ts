@@ -1,6 +1,6 @@
 import { calculateLatex, inputTextFromLatex, solveLatex } from './evaluate';
 import { sampleGraphExpressions } from './graph';
-import type { AngleMode, MathOutcome, SampledCurve, SolveOptions } from './types';
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from './types';
 
 interface GraphViewportPayload {
   xMin: number;
@@ -10,9 +10,9 @@ interface GraphViewportPayload {
 }
 
 export type MathWorkerRequest =
-  | { id: number; action: 'calculate'; latex: string; angleMode: AngleMode; digits?: number }
-  | { id: number; action: 'solve'; latex: string; angleMode: AngleMode; digits?: number; options?: SolveOptions }
-  | { id: number; action: 'sample'; angleMode: AngleMode; expressions: Array<{ id: string; latex: string }>; viewport: GraphViewportPayload; samples?: number };
+  | { id: number; action: 'calculate'; latex: string; angleMode: AngleMode; digits?: number; functions?: UserFunction[] }
+  | { id: number; action: 'solve'; latex: string; angleMode: AngleMode; digits?: number; options?: SolveOptions; functions?: UserFunction[] }
+  | { id: number; action: 'sample'; angleMode: AngleMode; expressions: Array<{ id: string; latex: string }>; viewport: GraphViewportPayload; samples?: number; functions?: UserFunction[] };
 
 export type MathWorkerResponse =
   | { id: number; ok: true; value: MathOutcome | SampledCurve[] }
@@ -24,11 +24,11 @@ self.onmessage = (event: MessageEvent<MathWorkerRequest>) => {
   try {
     let value: MathOutcome | SampledCurve[];
     if (request.action === 'sample') {
-      value = sampleGraphExpressions(request.expressions, request.viewport, request.angleMode, request.samples ?? 480);
+      value = sampleGraphExpressions(request.expressions, request.viewport, request.angleMode, request.samples ?? 480, request.functions ?? []);
     } else if (request.action === 'solve') {
-      value = solveLatex(request.latex, request.angleMode, request.options, request.digits ?? 12);
+      value = solveLatex(request.latex, request.angleMode, request.options, request.digits ?? 12, request.functions ?? []);
     } else {
-      value = calculateLatex(request.latex, request.angleMode, request.digits ?? 12);
+      value = calculateLatex(request.latex, request.angleMode, request.digits ?? 12, request.functions ?? []);
     }
     if (request.action !== 'sample' && value && 'ok' in value && value.ok) {
       value = {

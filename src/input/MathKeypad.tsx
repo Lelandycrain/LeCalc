@@ -91,7 +91,8 @@ const trigKeys = (second: boolean): FunctionKey[] => {
     { id: 'pow', label: 'xʸ', latex: '^{\\placeholder{}}', template: true, aria: '乘方' },
     inv('√', '\\sqrt{\\placeholder{}}', '平方根'),
     inv('1/x', '\\frac{1}{\\placeholder{}}', '倒数'),
-    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' }
+    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
+    inv('log_b', '\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)', '任意底数对数')
   ];
   if (!second) return direct;
   return [
@@ -109,7 +110,8 @@ const trigKeys = (second: boolean): FunctionKey[] => {
     { id: 'nth', label: 'ʸ√x', latex: '\\sqrt[\\placeholder{}]{\\placeholder{}}', template: true, aria: '任意次根' },
     inv('∛', '\\sqrt[3]{\\placeholder{}}', '立方根'),
     inv('|x|', '\\left|\\placeholder{}\right|', '绝对值'),
-    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' }
+    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
+    inv('log_b', '\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)', '任意底数对数')
   ];
 };
 
@@ -134,6 +136,8 @@ const powerCalculusKeys: FunctionKey[] = [
   { id: 'limit', label: 'lim', latex: '\\lim_{x\\to\\placeholder{}}\\left(\\placeholder{}\right)', template: true, aria: '极限' },
   { id: 'sum', label: 'Σ', latex: '\\sum_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\right)', template: true, aria: '求和' },
   { id: 'product', label: 'Π', latex: '\\prod_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\right)', template: true, aria: '连乘' },
+  { id: 'funcdef', label: 'f(x)=', latex: 'f\\left(\\placeholder{}\\right)=\\placeholder{}', template: true, aria: '定义函数' },
+  { id: 'funccall', label: 'f(x)', latex: 'f\\left(\\placeholder{}\\right)', template: true, aria: '调用函数' },
   { id: 'rand', label: 'Rand', action: 'rand', aria: '随机数' }
 ];
 

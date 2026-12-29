@@ -1,8 +1,9 @@
 import { ComputeEngine, type Expression } from '@cortex-js/compute-engine';
 import nerdamer from 'nerdamer';
-import type { AngleMode, SampledCurve } from './types';
+import type { AngleMode, SampledCurve, UserFunction } from './types';
 import { prepareLatexForParsing } from './percent';
 import { collectErrors, headOf, toNerdamer, type MathJson } from './mathjson';
+import { rewriteUserFunctions } from './userFunctions';
 
 interface GraphViewport {
   xMin: number;
@@ -78,18 +79,35 @@ export function sampleGraphExpressions(
   expressions: Array<{ id: string; latex: string }>,
   viewport: GraphViewport,
   angleMode: AngleMode,
-  samples = 480
+  samples = 480,
+  functions: readonly UserFunction[] = []
 ): SampledCurve[] {
   const ce = engineFor(angleMode);
   const out: SampledCurve[] = [];
   for (const item of expressions) {
     try {
       if (!item.latex.trim()) { out.push({ id: item.id, error: '还没有表达式' }); continue; }
-      const expr = ce.parse(prepareLatexForParsing(item.latex, 'absolute'));
-      const json = expr.json as unknown as MathJson;
+      let expr = ce.parse(prepareLatexForParsing(item.latex, 'absolute', functions.length ? new Set(functions.map(fn => fn.name)) : undefined));
+      let json = expr.json as unknown as MathJson;
       if (!expr.isValid || collectErrors(json).length > 0) {
         out.push({ id: item.id, error: '表达式无法解析' });
         continue;
+      }
+      if (functions.length > 0) {
+        try {
+          const rewritten = rewriteUserFunctions(json, functions, ce);
+          if (rewritten !== json) {
+            expr = ce.box(rewritten as never);
+            json = rewritten;
+          }
+        } catch (error) {
+          out.push({ id: item.id, error: error instanceof Error ? error.message : '自定义函数无法应用' });
+          continue;
+        }
+        if (!expr.isValid || collectErrors(json).length > 0) {
+          out.push({ id: item.id, error: '自定义函数展开后的表达式无法解析' });
+          continue;
+        }
       }
       const unknowns = symbolNames(expr);
       const head = headOf(json);

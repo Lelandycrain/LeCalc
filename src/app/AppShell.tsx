@@ -7,6 +7,7 @@ import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
 import { ShareSheet } from '../components/ShareSheet';
 import { ToastHost } from '../components/ToastHost';
+import { PwaUpdateBanner } from '../components/PwaUpdateBanner';
 import { useResolvedTheme } from './theme';
 import { warmupMathWorker } from '../math/client';
 import { isNative } from '../lib/platform';
@@ -110,6 +111,7 @@ export function AppShell() {
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <ShareSheet />
       <ToastHost />
+      <PwaUpdateBanner />
     </div>
   );
 }

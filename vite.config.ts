@@ -1,12 +1,72 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath } from 'node:url';
+import { readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+interface ManifestFile { path: string; bytes: number }
+interface ManifestPack { id: string; title: string; description: string; directories: string[]; files: ManifestFile[]; bytes: number }
+
+const MODEL_PACK_INFO = [
+  { id: 'speech', title: '语音转写', description: 'Whisper base：把中文口述转成文字，再由语音解析器变成公式。', directories: ['models/whisper-base'] },
+  { id: 'scan', title: '公式扫描', description: 'Pix2Text MFR 1.5：把印刷体公式图片识别为 LaTeX。', directories: ['models/pix2text-mfr-1.5'] },
+  { id: 'handwriting', title: '手写识别', description: 'CoMER / ink-on：把手写笔画识别为公式；ONNX Runtime 已随应用预缓存。', directories: ['models/comer'] }
+];
+
+const publicDirectory = fileURLToPath(new URL('./public', import.meta.url));
+
+function listPublicFiles(directory: string): ManifestFile[] {
+  let entries;
+  try {
+    entries = readdirSync(directory, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const files: ManifestFile[] = [];
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    const full = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...listPublicFiles(full));
+    else if (entry.isFile()) {
+      const bytes = statSync(full).size;
+      files.push({ path: relative(publicDirectory, full).split(sep).join('/'), bytes });
+    }
+  }
+  return files;
+}
+
+function buildModelManifest(): { version: number; packs: ManifestPack[] } {
+  const packs = MODEL_PACK_INFO.map(info => {
+    const files = info.directories.flatMap(directory => listPublicFiles(join(publicDirectory, directory)));
+    return { ...info, files, bytes: files.reduce((sum, file) => sum + file.bytes, 0) };
+  });
+  return { version: 1, packs };
+}
+
+function modelManifestPlugin(): Plugin {
+  const manifest = JSON.stringify(buildModelManifest(), null, 2);
+  return {
+    name: 'lecal-model-manifest',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const pathname = (request.url ?? '').split('?')[0];
+        if (pathname !== '/model-manifest.json' && !pathname.endsWith('/model-manifest.json')) { next(); return; }
+        response.statusCode = 200;
+        response.setHeader('Content-Type', 'application/json; charset=utf-8');
+        response.end(manifest);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'model-manifest.json', source: manifest });
+    }
+  };
+}
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
+    modelManifestPlugin(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,
@@ -28,10 +88,25 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,ttf,wasm,json,onnx}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff,woff2,ttf,wasm,json,onnx}'],
+        // Model weights (about 199 MB) are cached on demand into the same
+        // named cache as the in-app model manager. The ONNX runtime and all
+        // shell assets stay precached so the app itself works offline at once.
+        globIgnores: ['models/**'],
         maximumFileSizeToCacheInBytes: 160 * 1024 * 1024,
         cleanupOutdatedCaches: true,
-        navigateFallback: 'index.html'
+        navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            urlPattern: /\/models\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lecal-models-v1',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 * 2 }
+            }
+          }
+        ]
       }
     })
   ],

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, History as HistoryIcon, Redo2, Undo2 } from 'lucide-react';
+import { AlertCircle, History as HistoryIcon, Redo2, SquareFunction, Undo2 } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
@@ -12,6 +12,7 @@ import { translateError } from '../math/errors';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { displayExponent, displayExponent as showExp } from '../math/format';
+import { parseFunctionDefinition } from '../math/userFunctions';
 
 const MODE_OPTIONS: Array<{ id: 'basic' | 'scientific'; label: string }> = [
   { id: 'basic', label: '基础' },
@@ -43,10 +44,13 @@ export function CalculatePage() {
   const addGraphExpression = useAppStore(state => state.addGraphExpression);
   const updateSettings = useAppStore(state => state.updateSettings);
   const showToast = useToastStore(state => state.showToast);
+  const functions = useAppStore(state => state.functions);
+  const upsertFunction = useAppStore(state => state.upsertFunction);
 
   const [result, setResult] = useState<MathSuccess | null>(null);
   const [error, setError] = useState<MathFailure | null>(null);
   const [busy, setBusy] = useState(false);
+  const [definitionNotice, setDefinitionNotice] = useState<{ name: string; params: string[] } | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const memoryRef = useRef<HTMLDivElement>(null);
 
@@ -63,6 +67,7 @@ export function CalculatePage() {
     setCalcLatex(value);
     if (result) setResult(null);
     if (error) setError(null);
+    if (definitionNotice) setDefinitionNotice(null);
   };
 
   const evaluate = async () => {
@@ -73,10 +78,26 @@ export function CalculatePage() {
       setResult(null);
       return;
     }
+    setDefinitionNotice(null);
+    const functionDef = parseFunctionDefinition(latex);
+    if (functionDef) {
+      if (!functionDef.ok) {
+        setResult(null);
+        setError(fail('syntax', functionDef.error));
+        return;
+      }
+      const saved = upsertFunction(functionDef.definition);
+      setResult(null);
+      setError(null);
+      setCalcLatex(latex);
+      setDefinitionNotice({ name: saved.name, params: saved.params });
+      showToast('已保存函数 ' + saved.name + '(' + saved.params.join(', ') + ')；现在可以输入 ' + saved.name + '(数值) 求值。');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const outcome = await calculate(latex, settings.angleMode, settings.digits);
+      const outcome = await calculate(latex, settings.angleMode, settings.digits, functions);
       if (outcome.ok) {
         setResult(outcome);
         setCalcLatex(latex);
@@ -253,7 +274,14 @@ export function CalculatePage() {
           />
         )}
 
-        {!result && !error && (
+        {definitionNotice && (
+          <div className="calc-hint" role="status">
+            <SquareFunction size={15} />
+            <span>已保存函数 {definitionNotice.name}({definitionNotice.params.join(', ')})。输入 {definitionNotice.name}(…) 求值，或从“函数”面板查看、编辑和删除。</span>
+          </div>
+        )}
+
+        {!result && !error && !definitionNotice && (
           <div className="calc-hint">
             <HistoryIcon size={15} />
             <span>{calcLatex ? '按等号或回车求值；结果会自动记入历史。' : '自然书写支持分数、根式、积分与极限；也可以切换科学键盘。'}</span>

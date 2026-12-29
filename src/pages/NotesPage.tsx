@@ -11,6 +11,7 @@ import { NoteGraph } from '../notes/NoteGraph';
 import { InkPad } from '../notes/InkPad';
 import { extractAssignment, substituteVariables } from '../notes/variables';
 import { calculate, solve } from '../math/client';
+import { userFunctionsSignature } from '../math/userFunctions';
 import { notesLatex, notesMarkdown } from '../lib/formats';
 import { copyText, downloadBlob, shareFile } from '../lib/platform';
 import { useAppStore, newId, type NoteBlock, type NotePage } from '../store/appStore';
@@ -31,6 +32,7 @@ export function NotesPage() {
   const pages = useAppStore(state => state.notePages);
   const activePageId = useAppStore(state => state.activePageId);
   const settings = useAppStore(state => state.settings);
+  const functions = useAppStore(state => state.functions);
   const createNotePage = useAppStore(state => state.createNotePage);
   const deleteNotePage = useAppStore(state => state.deleteNotePage);
   const renameNotePage = useAppStore(state => state.renameNotePage);
@@ -98,13 +100,14 @@ export function NotesPage() {
     angleMode: settings.angleMode,
     digits: settings.digits,
     complex: settings.solverComplex,
+    functions: userFunctionsSignature(functions),
     blocks: page.blocks.map(block => ({
       id: block.id,
       type: block.type,
       latex: block.latex ?? '',
       graphExpressions: block.graphExpressions ?? []
     }))
-  }), [page.id, page.blocks, settings.angleMode, settings.digits, settings.solverComplex]);
+  }), [page.id, page.blocks, settings.angleMode, settings.digits, settings.solverComplex, functions]);
 
   useEffect(() => {
     let cancelled = false;
@@ -126,7 +129,7 @@ export function NotesPage() {
           if (assignment) {
             const rhs = substituteVariables(assignment.rhs, variables);
             try {
-              const outcome = await calculate(rhs, settings.angleMode, settings.digits);
+              const outcome = await calculate(rhs, settings.angleMode, settings.digits, state.functions);
               if (cancelled) return;
               if (outcome.ok) {
                 variables.set(assignment.name, outcome.exactLatex);
@@ -146,8 +149,8 @@ export function NotesPage() {
           const substituted = substituteVariables(block.latex, variables);
           try {
             const outcome = RELATION_RE.test(substituted)
-              ? await solve(substituted, settings.angleMode, { complex: settings.solverComplex }, settings.digits)
-              : await calculate(substituted, settings.angleMode, settings.digits);
+              ? await solve(substituted, settings.angleMode, { complex: settings.solverComplex }, settings.digits, state.functions)
+              : await calculate(substituted, settings.angleMode, settings.digits, state.functions);
             if (cancelled) return;
             if (outcome.ok) {
               updateNoteBlock(page.id, block.id, {

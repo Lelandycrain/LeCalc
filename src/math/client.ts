@@ -1,4 +1,4 @@
-import type { AngleMode, MathOutcome, SampledCurve, SolveOptions } from './types';
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from './types';
 import type { MathWorkerRequest, MathWorkerResponse } from './math.worker';
 
 interface Pending {
@@ -125,16 +125,16 @@ export function warmupMathWorker() {
   try { ensureWorker(); } catch { /* a later request will surface the error */ }
 }
 
-export function calculate(latex: string, angleMode: AngleMode, digits = 12): Promise<MathOutcome> {
-  return request({ action: 'calculate', latex, angleMode, digits }, 2200);
+export function calculate(latex: string, angleMode: AngleMode, digits = 12, functions: readonly UserFunction[] = []): Promise<MathOutcome> {
+  return request({ action: 'calculate', latex, angleMode, digits, functions: functions.length ? [...functions] : undefined }, 2200);
 }
 
-export function solve(latex: string, angleMode: AngleMode, options: SolveOptions = {}, digits = 12): Promise<MathOutcome> {
-  return request({ action: 'solve', latex, angleMode, options, digits }, 20000);
+export function solve(latex: string, angleMode: AngleMode, options: SolveOptions = {}, digits = 12, functions: readonly UserFunction[] = []): Promise<MathOutcome> {
+  return request({ action: 'solve', latex, angleMode, options, digits, functions: functions.length ? [...functions] : undefined }, 20000);
 }
 
-export function sampleGraph(expressions: Array<{ id: string; latex: string }>, viewport: GraphViewportPayload, angleMode: AngleMode, samples = 480): Promise<SampledCurve[]> {
-  return request({ action: 'sample', expressions, viewport, angleMode, samples }, 9000);
+export function sampleGraph(expressions: Array<{ id: string; latex: string }>, viewport: GraphViewportPayload, angleMode: AngleMode, samples = 480, functions: readonly UserFunction[] = []): Promise<SampledCurve[]> {
+  return request({ action: 'sample', expressions, viewport, angleMode, samples, functions: functions.length ? [...functions] : undefined }, 9000);
 }
 
 export function restartMathWorker() {
