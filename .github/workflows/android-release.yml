@@ -48,6 +48,11 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default packages include the legacy "tools" package,
+          # which sdkmanager no longer provides and which aborts setup. We only
+          # need the environment + license acceptance; install packages below.
+          packages: ''
 
       - name: Install Android SDK packages
         run: |
