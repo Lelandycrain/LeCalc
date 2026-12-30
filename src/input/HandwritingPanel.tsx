@@ -4,6 +4,7 @@ import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { useToastStore } from '../store/toastStore';
 import { recognizeStrokes, releaseHandwritingEngine } from './handwritingEngine';
+import { clientToHandwritingPoint, HANDWRITING_LOGICAL_WIDTH } from './handwritingGeometry';
 import { isNative } from '../lib/platform';
 
 interface HandwritingStroke {
@@ -17,8 +18,7 @@ interface HandwritingPanelProps {
   onInsert: (latex: string) => void;
 }
 
-const W = 720;
-const H = 300;
+const LOGICAL_WIDTH = HANDWRITING_LOGICAL_WIDTH;
 
 export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -45,39 +45,53 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
   const draw = (all: HandwritingStroke[], live?: HandwritingStroke) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    // Render at the real display size so the drawing is sharp, and use the
+    // same scale on both axes so pen strokes stay isotropic.
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const backingWidth = Math.max(1, Math.round(rect.width * dpr));
+    const backingHeight = Math.max(1, Math.round(rect.height * dpr));
+    if (canvas.width !== backingWidth) canvas.width = backingWidth;
+    if (canvas.height !== backingHeight) canvas.height = backingHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#fbf7ef';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const scaleX = canvas.width / W;
-    const scaleY = canvas.height / H;
+    const scale = canvas.width / LOGICAL_WIDTH;
     ctx.strokeStyle = '#243040';
-    ctx.lineWidth = 5.2;
+    ctx.lineWidth = 3 * scale;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const stroke of [...all, ...(live ? [live] : [])]) {
       if (stroke.points.length === 0) continue;
       ctx.beginPath();
       const first = stroke.points[0];
-      ctx.moveTo(first.x * scaleX, first.y * scaleY);
+      ctx.moveTo(first.x * scale, first.y * scale);
       for (let i = 1; i < stroke.points.length; i++) {
         const p = stroke.points[i];
-        ctx.lineTo(p.x * scaleX, p.y * scaleY);
+        ctx.lineTo(p.x * scale, p.y * scale);
       }
       ctx.stroke();
     }
   };
 
-  useEffect(() => { draw(strokes); }, [strokes]);
+  useEffect(() => {
+    draw(strokes);
+    const canvas = canvasRef.current;
+    if (!canvas || typeof ResizeObserver === 'undefined') return;
+    // Keyboard, preview, rotation and window resizes all change the canvas
+    // size; redraw at the new size instead of stretching the old bitmap.
+    const observer = new ResizeObserver(() => draw(strokes));
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [strokes]);
 
   const toPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(W, ((event.clientX - rect.left) / rect.width) * W)),
-      y: Math.max(0, Math.min(H, ((event.clientY - rect.top) / rect.height) * H))
-    };
+    return clientToHandwritingPoint(rect, event.clientX, event.clientY);
   };
 
   const pointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {

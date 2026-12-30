@@ -735,4 +735,34 @@ test.describe('LeCal core workspaces', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('native handwriting fullscreen canvas keeps square pixels in a tall layout', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { androidBridge?: Record<string, never> }).androidBridge = {};
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.locator('math-field').first().click();
+    await page.getByRole('button', { name: '手写输入', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveClass(/handwriting-modal--full/);
+    const canvas = dialog.locator('canvas.handwriting-canvas');
+    await expect(canvas).toBeVisible();
+    const metrics = await canvas.evaluate(node => {
+      const element = node as HTMLCanvasElement;
+      const rect = element.getBoundingClientRect();
+      return {
+        cssWidth: rect.width,
+        cssHeight: rect.height,
+        backingWidth: element.width,
+        backingHeight: element.height
+      };
+    });
+    expect(metrics.cssHeight).toBeGreaterThan(metrics.cssWidth);
+    expect(metrics.backingWidth).toBeGreaterThan(0);
+    expect(metrics.backingWidth / metrics.backingHeight).toBeCloseTo(metrics.cssWidth / metrics.cssHeight, 2);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
 });

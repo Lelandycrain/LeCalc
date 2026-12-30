@@ -1,11 +1,25 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第十三轮：v1.12）。
+更新时间：2026-12-30（第十四轮：v1.13）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.13 第十四轮（修复全屏手写识别变差：笔迹坐标等比映射）
+
+- **用户反馈**：Android 全屏手写时，公式 `x² − 6x − 7` 容易识别成 `x^2 - 5 > -7`，询问是否全屏改动导致。
+- **根因确认**：**是全屏改动的副作用，但不是“全屏”本身必然识别差。** `HandwritingPanel` 的逻辑画布固定为 `W=720, H=300`，而 `toPoint` 始终把横向指针位置映射到 0–720、纵向映射到 0–300。Web 弹窗 12:5/2:1 时比例偏差较小；Android 全屏后画布变为竖长形（如 390×约 700 CSS px，宽高比约 0.56），屏幕上的 100 CSS px 横向距离变成约 185 逻辑单位，而相同的 100 CSS px 纵向距离只有约 43 逻辑单位，笔迹在送入模型前被横向拉伸约 4 倍、纵向压扁。`ink-on` 的 `renderStrokes` 与 `scaleToFit` 只做整体等比缩放/留白，不会纠正应用层已经产生的形变，因此 CoMER 把 `6x` 误认成 `5 >` 等。Web 弹窗的 2:1 画布相对 720:300 也存在 20% 的纵向压缩。
+- **修复**：
+  - 新增 `src/input/handwritingGeometry.ts`：`HANDWRITING_LOGICAL_WIDTH = 720`，`clientToHandwritingPoint` 的 x、y 都使用 `720 / rect.width` 这一个比例尺（纵向不再除以画布高度后映射到固定 300），逻辑高度由 `720 * rect.height / rect.width` 动态得到；带 0 尺寸保护与边界夹取。
+  - `HandwritingPanel` 改用该映射；画布位图按实际 CSS 尺寸 × devicePixelRatio（上限 3）设置，并用同一个 scale 绘制 x/y，笔宽也随 scale 等比缩放，避免旧方案中横竖笔宽不一致及位图被 CSS 拉伸；新增 `ResizeObserver`，在键盘、预览、旋转、窗口尺寸变化后按新尺寸重绘。
+  - 不修改 CoMER 权重、`handwritingEngine.ts` 或 ink-on 的预处理；修复位于坐标采集与显示层。
+- **测试**：新增 `src/input/handwritingGeometry.test.ts` 3 项（390×700 高画布上等长横竖屏幕位移映射为等长逻辑位移；同一 CSS 宽、不同高度的画布上笔迹形状一致；满幅/越界夹取与逻辑高度）；新增 Playwright 用例通过注入 `window.androidBridge` 模拟 Android 原生环境，在 390×844 下打开手写，断言 `handwriting-modal--full`、竖长画布、位图宽高比与显示宽高比一致。总数 87 单元（13 文件）/ 23 e2e。
+- **版本**：`versionCode 14`、`versionName 1.13`、`package.json` 1.13.0；侧栏/设置/菜单 `LeCal v1.13`。
+- **截图/文档**：README、`docs/RELEASE.md`、`public/models/NOTICE.md` 更新；全部截图按 v1.13 重拍（版本页脚与页面内容一致）。
+- **Android 本地构建**：清理生成 assets 后重建 `LeCal-1.13.apk` 163,519,832 字节（约 155.9 MiB），`app-release.aab` 164,043,422 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 14 / versionName 1.13、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- **CI/Release**：待推送 `v1.13` 标签后补充。
 
 ### v1.12 第十三轮（汇率默认、分享图片保存与分享修复）
 
