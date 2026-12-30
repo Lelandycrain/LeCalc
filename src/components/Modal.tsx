@@ -12,11 +12,12 @@ interface ModalProps {
   variant?: 'modal' | 'sheet' | 'drawer';
   className?: string;
   bodyClassName?: string;
+  layerClassName?: string;
   hideClose?: boolean;
   headerExtra?: ReactNode;
 }
 
-export function Modal({ open, onClose, title, children, footer, size = 'md', variant = 'modal', className = '', bodyClassName = '', hideClose = false, headerExtra }: ModalProps) {
+export function Modal({ open, onClose, title, children, footer, size = 'md', variant = 'modal', className = '', bodyClassName = '', layerClassName = '', hideClose = false, headerExtra }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -63,7 +64,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', var
 
   if (!open) return null;
   return createPortal(
-    <div className={'modal-layer modal-layer--' + variant}>
+    <div className={'modal-layer modal-layer--' + variant + (layerClassName ? ' ' + layerClassName : '')}>
       <button type="button" className="modal-backdrop" aria-label="关闭面板" tabIndex={-1} onClick={onClose} />
       <section
         ref={ref}

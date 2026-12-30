@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Copy, Trash2 } from 'lucide-react';
+import { AlertCircle, Copy, Trash2, Wrench } from 'lucide-react';
 import { copyText } from '../lib/platform';
+import { Modal } from '../components/Modal';
 import {
   BIT_WIDTHS,
   NUM_BASES,
@@ -62,6 +63,7 @@ export function ProgrammerPage() {
   const [lastTokens, setLastTokens] = useState<Token[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const widthLabel = BIT_WIDTHS.find(item => item.value === width)?.label ?? '';
 
@@ -421,6 +423,76 @@ export function ProgrammerPage() {
   const memoryText = memorySlots.length === 0 ? '空' : groupDigits(formatBase(BigInt(memorySlots[0].value), inputBase, width), inputBase);
   const shiftModeLabel = SHIFT_MODES.find(mode => mode.value === shiftMode)?.label ?? '';
 
+  const sidePanel = (
+    <>
+        <section className="card programmer-bits-card" aria-label="位视图">
+          <div className="programmer-side__head">
+            <h2>位视图</h2>
+            <span className="badge badge--calc">{width} 位</span>
+          </div>
+          <p className="programmer-side__hint">点击任意一位直接翻转，高亮为 1；变更会同步到四种进制。</p>
+          <div className="prog-bits" role="group" aria-label={width + ' 位二进制位视图'}>
+            {bitIndices.map(index => {
+              const bit = Number((currentValue >> BigInt(index)) & 1n);
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  className={'prog-bit' + (bit ? ' is-on' : '')}
+                  aria-pressed={bit === 1}
+                  aria-label={'翻转第 ' + index + ' 位'}
+                  title={'第 ' + index + ' 位 · ' + bit}
+                  onClick={() => toggleBit(index)}
+                >
+                  {bit}
+                </button>
+              );
+            })}
+          </div>
+          <div className="prog-bits__legend">
+            <span><i className="prog-bits__dot is-on" /> 1</span>
+            <span><i className="prog-bits__dot" /> 0</span>
+            <span>从左到右：高位 → 低位</span>
+          </div>
+        </section>
+
+        <section className="card programmer-history-card" aria-label="计算历史">
+          <div className="programmer-side__head">
+            <h2>计算历史</h2>
+            {history.length > 0 && <button type="button" className="text-button" onClick={clearHistory}>清空</button>}
+          </div>
+          {history.length === 0 ? (
+            <p className="programmer-side__hint">按“=”完成的计算会记录在这里，点击可回填到当前显示。历史与记忆保存在本机。</p>
+          ) : (
+            <div className="prog-history">
+              {history.map(item => {
+                const raw = formatBase(BigInt(item.value), item.base, item.width);
+                return (
+                  <button type="button" key={item.id} className="prog-history-item" aria-label={'回填历史：' + item.expression + ' = ' + raw} onClick={() => recallHistory(item)}>
+                    <span className="prog-history-item__expr">{item.expression} =</span>
+                    <span className="prog-history-item__value">{groupDigits(raw, item.base)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="card programmer-help-card" aria-label="运算约定">
+          <h2>运算约定</h2>
+          <ul>
+            <li>算术与位运算按当前字长取模；DEC 用补码显示负数，HEX / OCT / BIN 显示位模式；除法与取模按有符号整数向零截断，其余按无符号位模式计算。</li>
+            <li>AND / OR / XOR / NOT / NAND / NOR 全部可用；NAND 与 AND 同优先级，NOR 与 OR 同优先级。键盘 <code>N</code> / <code>O</code> 分别是 NAND / NOR。</li>
+            <li>移位模式：算术（左补 0、右保符号位）、逻辑（两侧补 0）、旋转（移出的位回绕）、带进位旋转（进位位参与循环）。运算符 <code>&lt;&lt;</code> / <code>&gt;&gt;</code> 后接移位数；旋转次数按字长取模，带进位旋转按字长 + 1 取模。</li>
+            <li>“逐位”按钮立即把当前值移动 1 位并更新进位（等同 Windows 的单步移位）；带进位旋转的进位位可点击切换，清除或切换字长会归零。</li>
+            <li>优先级：NOT（立即）→ × ÷ MOD → + − → &lt;&lt; &gt;&gt; → AND / NAND → XOR → OR / NOR；可用括号改变顺序。</li>
+            <li>记忆：MS 把当前值存入记忆列表（可存多条），M+ / M− 修改最新一条，MR 读回最新一条，MC 清空全部；点击记忆栏可展开列表并单独读取或删除。快捷键 Ctrl+M / Ctrl+P / Ctrl+Q / Ctrl+R / Ctrl+L。</li>
+            <li>示例：<code>FF AND 0F</code> = 0F；<code>80 &gt;&gt; 7</code> 算术得 FF、逻辑得 01；旋转左移 <code>81</code> 1 位得 03；带进位时 <code>80</code> 左移 1 位得 00 且进位变为 1。</li>
+          </ul>
+          <p className="programmer-help-card__note">64 位整数使用 BigInt 精确计算，不经过 JavaScript Number 的 53 位精度。</p>
+        </section>
+    </>
+  );
   return (
     <div
       className="page page--programmer"
@@ -461,6 +533,9 @@ export function ProgrammerPage() {
                 </button>
               ))}
             </div>
+            <button type="button" className="prog-tools-button" aria-label="打开程序员工具" title="位视图、历史与运算约定" onClick={() => setToolsOpen(true)}>
+              <Wrench size={14} /> 工具
+            </button>
           </div>
 
           <div className={'prog-expression' + (expressionText ? '' : ' is-empty')} aria-live="polite">
@@ -618,75 +693,11 @@ export function ProgrammerPage() {
           <p className="programmer-footnote">键盘：0–9、A–F、+ − * / % &amp; | ^ ~、<code>N</code> NAND、<code>O</code> NOR、括号、<code>&lt; &gt;</code>（左/右移）、Enter、Backspace、Esc；记忆：Ctrl+M / P / Q / R / L。</p>
         </section>
 
-        <aside className="programmer-side">
-          <section className="card programmer-bits-card" aria-label="位视图">
-            <div className="programmer-side__head">
-              <h2>位视图</h2>
-              <span className="badge badge--calc">{width} 位</span>
-            </div>
-            <p className="programmer-side__hint">点击任意一位直接翻转，高亮为 1；变更会同步到四种进制。</p>
-            <div className="prog-bits" role="group" aria-label={width + ' 位二进制位视图'}>
-              {bitIndices.map(index => {
-                const bit = Number((currentValue >> BigInt(index)) & 1n);
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    className={'prog-bit' + (bit ? ' is-on' : '')}
-                    aria-pressed={bit === 1}
-                    aria-label={'翻转第 ' + index + ' 位'}
-                    title={'第 ' + index + ' 位 · ' + bit}
-                    onClick={() => toggleBit(index)}
-                  >
-                    {bit}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="prog-bits__legend">
-              <span><i className="prog-bits__dot is-on" /> 1</span>
-              <span><i className="prog-bits__dot" /> 0</span>
-              <span>从左到右：高位 → 低位</span>
-            </div>
-          </section>
-
-          <section className="card programmer-history-card" aria-label="计算历史">
-            <div className="programmer-side__head">
-              <h2>计算历史</h2>
-              {history.length > 0 && <button type="button" className="text-button" onClick={clearHistory}>清空</button>}
-            </div>
-            {history.length === 0 ? (
-              <p className="programmer-side__hint">按“=”完成的计算会记录在这里，点击可回填到当前显示。历史与记忆保存在本机。</p>
-            ) : (
-              <div className="prog-history">
-                {history.map(item => {
-                  const raw = formatBase(BigInt(item.value), item.base, item.width);
-                  return (
-                    <button type="button" key={item.id} className="prog-history-item" aria-label={'回填历史：' + item.expression + ' = ' + raw} onClick={() => recallHistory(item)}>
-                      <span className="prog-history-item__expr">{item.expression} =</span>
-                      <span className="prog-history-item__value">{groupDigits(raw, item.base)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="card programmer-help-card" aria-label="运算约定">
-            <h2>运算约定</h2>
-            <ul>
-              <li>算术与位运算按当前字长取模；DEC 用补码显示负数，HEX / OCT / BIN 显示位模式；除法与取模按有符号整数向零截断，其余按无符号位模式计算。</li>
-              <li>AND / OR / XOR / NOT / NAND / NOR 全部可用；NAND 与 AND 同优先级，NOR 与 OR 同优先级。键盘 <code>N</code> / <code>O</code> 分别是 NAND / NOR。</li>
-              <li>移位模式：算术（左补 0、右保符号位）、逻辑（两侧补 0）、旋转（移出的位回绕）、带进位旋转（进位位参与循环）。运算符 <code>&lt;&lt;</code> / <code>&gt;&gt;</code> 后接移位数；旋转次数按字长取模，带进位旋转按字长 + 1 取模。</li>
-              <li>“逐位”按钮立即把当前值移动 1 位并更新进位（等同 Windows 的单步移位）；带进位旋转的进位位可点击切换，清除或切换字长会归零。</li>
-              <li>优先级：NOT（立即）→ × ÷ MOD → + − → &lt;&lt; &gt;&gt; → AND / NAND → XOR → OR / NOR；可用括号改变顺序。</li>
-              <li>记忆：MS 把当前值存入记忆列表（可存多条），M+ / M− 修改最新一条，MR 读回最新一条，MC 清空全部；点击记忆栏可展开列表并单独读取或删除。快捷键 Ctrl+M / Ctrl+P / Ctrl+Q / Ctrl+R / Ctrl+L。</li>
-              <li>示例：<code>FF AND 0F</code> = 0F；<code>80 &gt;&gt; 7</code> 算术得 FF、逻辑得 01；旋转左移 <code>81</code> 1 位得 03；带进位时 <code>80</code> 左移 1 位得 00 且进位变为 1。</li>
-            </ul>
-            <p className="programmer-help-card__note">64 位整数使用 BigInt 精确计算，不经过 JavaScript Number 的 53 位精度。</p>
-          </section>
-        </aside>
+        <aside className="programmer-side">{sidePanel}</aside>
       </div>
+      <Modal open={toolsOpen} onClose={() => setToolsOpen(false)} title="程序员工具" variant="drawer" size="md" bodyClassName="prog-tools-body">
+        {sidePanel}
+      </Modal>
     </div>
   );
 }

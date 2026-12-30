@@ -1,11 +1,24 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第九轮：v1.8）。
+更新时间：2026-12-30（第十轮：v1.9）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.9 第十轮（合并求解、云端 AI 独立、手机菜单与手写全屏）
+
+- **求解 / 智解合并**：核查发现两页共用同一本机 `solve` 引擎、示例、历史与绘图；智解仅多了本地规则思路与扫描入口。合并后保留 `SolverPage` 并删除 `SmartSolvePage.tsx`；示例合并（新增一元一次方程、分式方程）；求解成功后仍显示精确/近似结果，结果下方提供“查看解题思路（本地规则）/收起解题思路”展开按钮，默认折叠；扫描仍由输入工具栏的“扫描输入”（`MathInputTools` → `ScanPanel`）提供；`/ai` 重定向到 `/solve`。历史 `workspace:'solve'` 无需迁移。
+- **云端 AI 独立**：新增 `/cloud-ai` 顶级路由与侧栏/菜单导航项“云端 AI”；`/ai/cloud` 重定向到 `/cloud-ai`；移除云端 AI 页的“返回本地智解”；历史回填改为导航 `/cloud-ai`。
+- **导航与一屏显示**：桌面侧栏保留全部 7 个工作区；手机顶栏只显示“计算、程序员”两个主标签和“菜单”按钮，菜单抽屉包含求解、云端 AI、绘图、笔记、换算、下载 Android 版、历史记录、设置；每页 eyebrow/副标题隐藏，h1 缩为紧凑标题（`.page-header` 全局收紧）。≤1023px 使用固定 100dvh 壳层，内容区 `workspace-content` 独立滚动；计算页与程序员页填充剩余高度。
+- **计算页一屏**：手机隐藏页头介绍、提示与脚注；科学键盘/结果区/按键高度压缩（键高 `clamp(38px,5.4vh,46px)`、科学键 34px、结果区内边距减小）；390×844 与 360×800 下科学模式且有结果时 `workspace-content.scrollHeight == clientHeight`（无页面级纵向滚动）。
+- **程序员页一屏**：手机隐藏页头与底部说明；字长/进制/表达式/记忆/位运算/移位/逐位/键盘压缩排版；位视图、计算历史、运算约定移入“工具”抽屉（`打开程序员工具`），桌面仍显示右侧卡片；顶栏按钮与字长按钮在 360px 宽不换行。390×844 与 360×800 下主计算器一屏无页面滚动。
+- **手写全屏**：新增 `Modal` 的 `layerClassName` 支持；`HandwritingPanel` 在 `isNative()` 时使用 `handwriting-modal--full`（100dvh 应用内全屏，保留系统状态栏/导航栏），画布 flex 占满主体，识别结果在底部预览区（空结果隐藏），隐藏简介与提示；Web 使用 `handwriting-modal--web`，modal 从 lg 放大到 xl，画布纵横比从 12:5 调整为 2:1；`@media` 小屏仍可滚动。
+- **测试**：单元 78 项（未变，11 文件）；Playwright 从 18 增至 20 项：原智解用例改为“合并后的求解页显示结果、展开/收起本地思路、工具栏扫描”；云端 AI 直接访问 `/cloud-ai`；新增“手机壳只保留计算/程序员+菜单、390×844/360×800 一屏无滚动、程序员工具抽屉”；新增“Web 手写弹窗放大画布”。
+- **截图**：删除 `smart-solve.png`，`solver.png` 展示展开后的解题思路；截图脚本改为在手机菜单中进入设置；全部截图按 v1.9 重拍（计算/程序员手机端一屏、菜单、求解思路）。
+- **文档**：README 功能表/形态/页面列表/验证状态、`docs/RELEASE.md`、`docs/PRIVACY.md`（手写全屏无数据变化，如需要）、`public/models/NOTICE.md` 更新。
+- **版本**：`versionCode 10`、`versionName 1.9`、`package.json` 1.9.0；侧栏/设置/菜单 `LeCal v1.9`。
 
 ### v1.8 第九轮（数学键盘重新分类与排版）
 
@@ -105,7 +118,7 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。v1.8 已发布：[Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8) 附件 `LeCal-1.8.apk`（163,512,328 字节，约 155.9 MiB，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`），CI run 52681014318 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
@@ -114,6 +127,17 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.9 第十轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：78 项全部通过（11 个测试文件）。
+- Playwright：20 项全部通过；新增/改写的用例见上文。
+- 布局实测（Chrome 模拟）：390×844 与 360×800 下，计算页科学模式带结果、程序员页的 `workspace-content.scrollHeight` 均等于 `clientHeight`（无页面级纵向滚动）；360px 宽程序员顶栏字长/工具按钮不换行；Web 手写弹窗画布高度 > 380px（Playwright 断言）。
+- Android 真机全屏手写、系统返回键与一屏效果仍需真机确认。
+- 截图：全部按 v1.9 重拍；删除 `smart-solve.png`，`solver.png` 包含展开后的本地解题思路，`calc-mobile-dark.png` 为手机菜单/一屏布局。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.9.apk` 163,513,140 字节（约 155.9 MiB），`app-release.aab` 164,036,721 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 10 / versionName 1.9、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.9` 标签后补充。
 
 ### v1.8 第九轮
 

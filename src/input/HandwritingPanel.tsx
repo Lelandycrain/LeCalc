@@ -4,6 +4,7 @@ import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { useToastStore } from '../store/toastStore';
 import { recognizeStrokes, releaseHandwritingEngine } from './handwritingEngine';
+import { isNative } from '../lib/platform';
 
 interface HandwritingStroke {
   points: Array<{ x: number; y: number }>;
@@ -28,6 +29,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
   const [latex, setLatex] = useState('');
   const drawingRef = useRef<{ pointerId: number; stroke: HandwritingStroke } | null>(null);
   const toast = useToastStore(state => state.showToast);
+  const fullscreen = isNative();
 
   useEffect(() => {
     if (open) return;
@@ -153,7 +155,10 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
       open={open}
       onClose={onClose}
       title="手写公式"
-      size="lg"
+      size="xl"
+      className={'handwriting-modal ' + (fullscreen ? 'handwriting-modal--full' : 'handwriting-modal--web')}
+      layerClassName={fullscreen ? 'modal-layer--fullscreen' : ''}
+      bodyClassName="handwriting-body"
       footer={(
         <>
           <button type="button" className="button button--secondary" onClick={onClose}>取消</button>
@@ -188,7 +193,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
         </button>
       </div>
       {error && <div className="panel-error" role="alert">{error}</div>}
-      <div className="panel-preview handwriting-preview">
+      <div className={'panel-preview handwriting-preview' + (!latex ? ' handwriting-preview--empty' : '')}>
         <div className="panel-preview__label">识别结果（可编辑）</div>
         {latex ? (
           <>

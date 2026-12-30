@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
+import { AlertCircle, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { Modal } from '../components/Modal';
 import { SolutionThinking } from '../components/SolutionThinking';
@@ -141,7 +141,6 @@ export function CloudAiPage() {
           <p className="page-subtitle">上传题目图片或输入题干，由你选择的 AI 模型先讲思路、再作答。每次发送前都会单独确认。</p>
         </div>
         <div className="page-header__status">
-          <button type="button" className="status-chip" onClick={() => navigate('/ai')}><ArrowLeft size={13} /> 返回本地智解</button>
           <span className="status-pill"><span className="status-pill__dot" /> {configured ? aiProviderLabel(ai) + ' · ' + ai.model : '尚未配置 AI'}</span>
         </div>
       </header>

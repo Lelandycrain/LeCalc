@@ -40,7 +40,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
       navigate('/programmer', { state: { programmerRecall: entry.programmer } });
       showToast('已回填到程序员');
     } else if (entry.workspace === 'ai' && entry.ai) {
-      navigate('/ai/cloud', { state: { aiRecall: { question: entry.ai.question, image: entry.ai.image } } });
+      navigate('/cloud-ai', { state: { aiRecall: { question: entry.ai.question, image: entry.ai.image } } });
       showToast(entry.ai.question ? '已回填云端 AI 题目' : (entry.ai.image ? '历史不保存图片，请重新上传题目图片' : '已打开云端 AI'));
     } else if (entry.workspace === 'solve') {
       setSolveLatex(entry.inputLatex);

@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Check, Sigma, Sparkles } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ChevronUp, Lightbulb, Sigma, Sparkles } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
 import { MathFormula } from '../components/MathFormula';
 import { ResultDisplay } from '../components/ResultDisplay';
+import { SolutionThinking } from '../components/SolutionThinking';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { solve } from '../math/client';
 import { translateError } from '../math/errors';
 import { fail, type MathFailure } from '../math/types';
+import { buildSolutionGuide, type SolutionGuide } from '../math/solutionGuide';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 
 const EXAMPLES: Array<{ label: string; latex: string }> = [
   { label: '解一元二次方程', latex: 'x^{2}-5x+6=0' },
+  { label: '一元一次方程', latex: '2x+3=11' },
+  { label: '分式方程', latex: '\\frac{1}{x}+\\frac{1}{x+1}=1' },
   { label: '解方程组', latex: '\\begin{cases}x+y=3\\\\x-y=1\\end{cases}' },
   { label: '解不等式', latex: 'x^{2}<4' },
   { label: '定积分', latex: '\\int_0^{\\pi}\\sin x\\,dx' },
@@ -41,10 +45,14 @@ export function SolverPage() {
   const [error, setError] = useState<MathFailure | null>(null);
   const [busy, setBusy] = useState(false);
   const [second, setSecond] = useState(false);
+  const [guide, setGuide] = useState<SolutionGuide | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
   const result = solveState.result;
 
   const changeInput = (latex: string) => {
     setSolveLatex(latex);
+    setGuide(null);
+    setShowGuide(false);
     if (error) setError(null);
   };
 
@@ -57,6 +65,8 @@ export function SolverPage() {
     }
     setBusy(true);
     setError(null);
+    setGuide(null);
+    setShowGuide(false);
     try {
       const outcome = await solve(latex, settings.angleMode, {
         complex: solveState.complex,
@@ -65,6 +75,11 @@ export function SolverPage() {
       if (outcome.ok) {
         setSolveLatex(latex);
         setSolveResult(outcome);
+        try {
+          setGuide(buildSolutionGuide(outcome.inputLatex ?? latex, outcome, settings.angleMode));
+        } catch {
+          setGuide(null);
+        }
         addHistory({
           workspace: 'solve',
           inputLatex: outcome.inputLatex ?? latex,
@@ -95,6 +110,8 @@ export function SolverPage() {
     setSolveResult(null);
     setSolveVariable('');
     setError(null);
+    setGuide(null);
+    setShowGuide(false);
     getActiveMathEditor()?.clear();
   };
 
@@ -102,12 +119,16 @@ export function SolverPage() {
     updateSettings({ angleMode: settings.angleMode === 'DEG' ? 'RAD' : 'DEG' });
     setSolveResult(null);
     setError(null);
+    setGuide(null);
+    setShowGuide(false);
   };
 
   const toggleComplex = () => {
     setSolveComplex(!solveState.complex);
     setSolveResult(null);
     setError(null);
+    setGuide(null);
+    setShowGuide(false);
   };
 
   const chooseExample = (latex: string) => {
@@ -115,6 +136,8 @@ export function SolverPage() {
     setSolveResult(null);
     setSolveVariable('');
     setError(null);
+    setGuide(null);
+    setShowGuide(false);
     window.setTimeout(() => getActiveMathEditor()?.focus(), 20);
   };
 
@@ -137,7 +160,7 @@ export function SolverPage() {
         <div>
           <p className="eyebrow">SOLVE · 符号与数值</p>
           <h1>求解</h1>
-          <p className="page-subtitle">把方程、不等式和微积分交给符号内核，先看精确形式，再看数值。</p>
+          <p className="page-subtitle">把方程、不等式和微积分交给本机符号内核；结果下方可按需展开本地生成的解题思路。</p>
         </div>
         <div className="page-header__status">
           <span className="status-pill"><span className="status-pill__dot" /> {settings.angleMode}</span>
@@ -197,6 +220,16 @@ export function SolverPage() {
                   ))}
                 </div>
               )}
+              {guide && (
+                <div className="solver-guide">
+                  <button type="button" className="guide-toggle" aria-expanded={showGuide} onClick={() => setShowGuide(value => !value)}>
+                    {showGuide ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    <Lightbulb size={15} />
+                    {showGuide ? '收起解题思路' : '查看解题思路（本地规则）'}
+                  </button>
+                  {showGuide && <SolutionThinking guide={guide} />}
+                </div>
+              )}
             </>
           )}
 
@@ -244,6 +277,7 @@ export function SolverPage() {
               <li>不定积分不自动补积分常数，定积分与极限会给出精确值。</li>
               <li>无法符号求解时明确提示，不会把数值猜测伪装成解析解。</li>
               <li>先在“函数”面板（或计算页输入 f(x)=… 后按等号）定义函数，求解时会自动代入。</li>
+              <li>结果下方的“解题思路”按题型本机生成方法提纲（规则生成，不调用云端大模型），按需展开；扫描输入仍在输入框上方工具栏。</li>
             </ul>
             <p className="solver-notes__foot">{graphExpression ? '结果可一键送入绘图。' : '求解完成后可回填、绘图与分享。'}</p>
           </section>

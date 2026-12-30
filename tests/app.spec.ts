@@ -158,35 +158,30 @@ test.describe('LeCal core workspaces', () => {
     await expect(handwriting.getByRole('button', { name: /清除手写识别离线缓存/ })).toBeVisible();
   });
 
-  test('guided solve shows reasoning before the answer and offers direct scanning', async ({ page }) => {
-    await page.goto('/#/ai');
+  test('solver workspace includes scan and expandable local reasoning', async ({ page }) => {
+    await page.goto('/#/solve');
     await page.waitForSelector('math-field');
-    await expect(page.getByRole('heading', { name: '智解', exact: true })).toBeVisible();
-
-    await page.getByRole('button', { name: /一元二次方程/ }).first().click();
-    await page.getByRole('button', { name: '开始解答', exact: true }).click();
-
-    await expect(page.locator('.guide-card')).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole('heading', { name: '求解', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: /解一元二次方程/ }).first().click();
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result .result-panel__value')).toContainText('2', { timeout: 15000 });
+    await expect(page.locator('.solver-result .result-panel__value')).toContainText('3');
+    await expect(page.locator('.guide-card')).toHaveCount(0);
+    await expect(page.locator('.guide-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await page.locator('.guide-toggle').click();
+    await expect(page.locator('.guide-card')).toBeVisible();
     await expect(page.locator('.guide-card')).toContainText('解题思路');
     await expect(page.locator('.guide-card')).toContainText('一元二次方程');
     await expect(page.locator('.guide-card')).toContainText('代入求根公式');
-    await expect(page.locator('.smart-answer')).toBeVisible();
-    await expect(page.locator('.smart-answer .result-panel__value')).toContainText('2');
-    await expect(page.locator('.smart-answer .result-panel__value')).toContainText('3');
+    await expect(page.locator('.guide-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await page.locator('.guide-toggle').click();
+    await expect(page.locator('.guide-card')).toHaveCount(0);
 
-    const guideComesFirst = await page.evaluate(() => {
-      const guide = document.querySelector('.guide-card');
-      const answer = document.querySelector('.smart-answer');
-      return !!guide && !!answer && (guide.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    });
-    expect(guideComesFirst).toBe(true);
-
-    await page.getByRole('button', { name: '扫描题目' }).click();
+    await page.getByRole('button', { name: '扫描输入', exact: true }).click();
     await expect(page.getByRole('dialog')).toContainText('扫描公式');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
   });
-
   test('web shell exposes the Android download and new RAD/14-digit/complex defaults', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
@@ -304,10 +299,8 @@ test.describe('LeCal core workspaces', () => {
       });
     });
 
-    await page.goto('/#/ai');
-    await page.waitForSelector('math-field');
-    await page.getByRole('button', { name: /云端 AI 讲题/ }).click();
-    await expect(page).toHaveURL(/#\/ai\/cloud$/);
+    await page.goto('/#/cloud-ai');
+    await expect(page).toHaveURL(/#\/cloud-ai$/);
     await expect(page.getByRole('heading', { name: '云端 AI 讲题' })).toBeVisible();
 
     await page.getByLabel('服务商预设').selectOption('custom');
@@ -598,4 +591,69 @@ test.describe('LeCal core workspaces', () => {
     await expect(page).toHaveURL(/#\/programmer$/);
     await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 8' })).toBeVisible();
   });
+  test('mobile shell keeps calc and programmer one-screen and tucks other workspaces into a menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const primary = page.locator('.topbar__nav--primary');
+    await expect(primary).toContainText('计算');
+    await expect(primary).toContainText('程序员');
+    await expect(primary).not.toContainText('求解');
+    await page.getByRole('button', { name: '科学', exact: true }).click();
+    for (const label of ['2', '加上', '3', '乘以', '4', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
+    const fits = async () => page.evaluate(() => {
+      const content = document.querySelector('.workspace-content');
+      return !!content && content.scrollHeight <= content.clientHeight + 1;
+    });
+    expect(await fits()).toBe(true);
+
+    await page.getByRole('button', { name: '打开菜单', exact: true }).click();
+    const menu = page.getByRole('dialog');
+    await expect(menu).toContainText('求解');
+    await expect(menu).toContainText('云端 AI');
+    await expect(menu).toContainText('历史记录');
+    await menu.getByRole('link', { name: /^求解/ }).click();
+    await expect(page).toHaveURL(/#\/solve$/);
+    await page.getByRole('button', { name: '打开菜单', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name: /^云端 AI/ }).click();
+    await expect(page).toHaveURL(/#\/cloud-ai$/);
+
+    for (const size of [{ width: 390, height: 844 }, { width: 360, height: 800 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/#/calc');
+      await page.waitForSelector('math-field');
+      await page.getByRole('button', { name: '全部清除', exact: true }).click();
+      await page.getByRole('button', { name: '科学', exact: true }).click();
+      for (const label of ['2', '加上', '3', '乘以', '4', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
+      await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
+      expect(await fits(), 'calc ' + size.width + 'x' + size.height).toBe(true);
+      await page.goto('/#/programmer');
+      await expect(page.locator('.prog-keypad-wrap')).toBeVisible();
+      expect(await fits(), 'programmer ' + size.width + 'x' + size.height).toBe(true);
+    }
+
+    await page.getByRole('button', { name: '打开程序员工具', exact: true }).click();
+    const tools = page.getByRole('dialog');
+    await expect(tools).toContainText('位视图');
+    await expect(tools).toContainText('计算历史');
+    await expect(tools).toContainText('运算约定');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.programmer-side')).toBeHidden();
+  });
+
+  test('web handwriting panel uses a larger canvas', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.locator('math-field').first().click();
+    await page.getByRole('button', { name: '手写输入', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveClass(/handwriting-modal--web/);
+    const box = await dialog.locator('.handwriting-canvas-wrap').boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThan(380);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
 });
