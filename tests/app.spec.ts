@@ -488,14 +488,42 @@ test.describe('LeCal core workspaces', () => {
   test('graph page supports the on-screen math keypad and focus', async ({ page }) => {
     await page.goto('/#/graph');
     await page.waitForSelector('math-field');
+    const keypad = page.locator('.graph-keypad');
+    await expect(keypad).toBeVisible();
+    await expect(page.locator('.graph-side .graph-keypad')).toHaveCount(0);
+    await expect(keypad.locator('.keypad')).toBeVisible();
+    const keypadBefore = await keypad.boundingBox();
     await page.getByRole('button', { name: '添加曲线', exact: true }).click();
     await expect(page.locator('.graph-expr')).toHaveCount(3);
+    const keypadAfter = await keypad.boundingBox();
+    expect(Math.abs((keypadAfter?.y ?? 0) - (keypadBefore?.y ?? 0))).toBeLessThan(2);
     const lastField = page.locator('.graph-expr math-field').last();
     await lastField.click();
     await page.getByRole('button', { name: '7', exact: true }).click();
     await expect.poll(async () => lastField.evaluate((el: any) => el.value)).toContain('7');
     await page.getByRole('button', { name: '键盘输入', exact: true }).click();
     await expect.poll(async () => page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD');
+  });
+
+  test('graph trace reads every visible curve', async ({ page }) => {
+    await page.goto('/#/graph');
+    await page.waitForSelector('canvas.graph-canvas');
+    await expect(page.locator('.graph-trace')).toHaveCount(0);
+    await page.getByRole('button', { name: '追踪', exact: true }).click();
+    const canvas = page.locator('canvas.graph-canvas');
+    const box = await canvas.boundingBox();
+    if (!box) throw new Error('graph canvas is not laid out');
+    await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.3);
+    await expect(page.locator('.graph-trace')).toBeVisible();
+    await expect(page.locator('.graph-trace__row')).toHaveCount(2);
+    const rows = page.locator('.graph-trace__row');
+    await expect(rows.nth(0)).toContainText('y =');
+    await expect(rows.nth(1)).toContainText('y =');
+    const firstX = await page.locator('.graph-trace__x').innerText();
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
+    await expect.poll(async () => page.locator('.graph-trace__x').innerText()).not.toBe(firstX);
+    await page.getByRole('button', { name: '追踪', exact: true }).click();
+    await expect(page.locator('.graph-trace')).toHaveCount(0);
   });
 
   test('history drawer includes programmer entries and restores them', async ({ page }) => {
@@ -508,6 +536,7 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 8' })).toBeVisible();
     await press('全部清除');
     await page.getByRole('button', { name: '历史记录', exact: true }).click();
+    await expect(page.locator('.history-toolbar .chip-row [role="tab"]')).toHaveText(['全部', '计算', '程序员', '求解', '云端 AI', '绘图']);
     await page.getByRole('tab', { name: '程序员', exact: true }).click();
     const item = page.locator('.history-item').first();
     await expect(item).toContainText('5 + 3');

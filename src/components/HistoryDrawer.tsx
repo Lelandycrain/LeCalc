@@ -86,10 +86,10 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
           {([
             ['all', '全部'],
             ['calc', '计算'],
-            ['solve', '求解'],
-            ['graph', '绘图'],
             ['programmer', '程序员'],
-            ['ai', '云端 AI']
+            ['solve', '求解'],
+            ['ai', '云端 AI'],
+            ['graph', '绘图']
           ] as const).map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={filter === id} className={'chip ' + (filter === id ? 'chip--active' : '')} onClick={() => setFilter(id)}>
               {label}

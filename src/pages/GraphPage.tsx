@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Download, Eye, EyeOff, LineChart, Maximize, Plus, RotateCcw, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { MathField } from '../input/MathField';
+import { MathFormula } from '../components/MathFormula';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { sampleGraph } from '../math/client';
+import { traceCurveAtX } from '../math/trace';
 import { downloadBlob } from '../lib/platform';
 import { useAppStore, type GraphExpression, type GraphViewport } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
@@ -30,6 +32,13 @@ function formatTick(value: number, step: number): string {
   if (Math.abs(value) >= 10000 || Math.abs(value) < 0.001) return value.toExponential(1).replace('e+', 'e');
   const decimals = Math.min(6, Math.max(0, Math.ceil(-Math.log10(step)) + 1));
   return Number(value.toFixed(decimals)).toString();
+}
+
+function formatTraceValue(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  if (Math.abs(value) < 1e-10) return '0';
+  if (Math.abs(value) >= 10000 || Math.abs(value) < 0.001) return value.toExponential(3).replace('e+', 'e');
+  return Number(value.toPrecision(6)).toString();
 }
 
 function clampViewport(viewport: GraphViewport): GraphViewport {
@@ -281,7 +290,7 @@ export function GraphPage() {
       }
     });
 
-    // Trace crosshair and markers.
+    // Trace crosshair and markers for every visible curve.
     if (traceMode && traceX !== null && traceX >= xMin && traceX <= xMax) {
       const px = toX(traceX);
       ctx.strokeStyle = alpha(accent, 0.5);
@@ -292,53 +301,47 @@ export function GraphPage() {
       ctx.lineTo(px, height);
       ctx.stroke();
       ctx.setLineDash([]);
-      const rows: string[] = [];
-      expressions.forEach((expr, index) => {
-        if (!expr.visible) return;
-        const curve = curves.find(item => item.id === expr.id);
-        if (!curve?.explicit || !curve.points) return;
-        let best: Point | null = null;
-        let bestDistance = Infinity;
-        for (const point of curve.points) {
-          const distance = Math.abs(point.x - traceX);
-          if (distance < bestDistance) { bestDistance = distance; best = point; }
+      for (const curve of curves) {
+        const index = expressions.findIndex(item => item.id === curve.id);
+        if (index < 0 || !expressions[index].visible) continue;
+        const color = theme === 'dark' ? DARK_COLORS[index % DARK_COLORS.length] : expressions[index].color;
+        for (const y of traceCurveAtX(curve, traceX)) {
+          const py = toY(y);
+          if (py < -12 || py > height + 12) continue;
+          ctx.fillStyle = surface;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fill();
         }
-        if (!best || best.y === null || !Number.isFinite(best.y)) return;
-        const color = theme === 'dark' ? DARK_COLORS[index % DARK_COLORS.length] : expr.color;
-        const py = toY(best.y);
-        ctx.fillStyle = surface;
-        ctx.beginPath();
-        ctx.arc(px, py, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-        ctx.fill();
-        rows.push('x = ' + formatTick(traceX, xStep) + '   y = ' + (Math.round(best.y * 1000) / 1000).toString());
-      });
-      if (rows.length > 0) {
-        ctx.font = '600 11.5px "Noto Sans SC Variable", sans-serif';
-        const text = rows[0];
-        const textWidth = ctx.measureText(text).width;
-        const boxX = px + 12 + textWidth + 22 > width ? px - textWidth - 30 : px + 12;
-        const boxY = 16;
-        ctx.fillStyle = surface;
-        ctx.strokeStyle = alpha(line, 0.9);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, textWidth + 22, 28, 10);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = ink;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, boxX + 11, boxY + 14.5);
       }
     }
     ctx.restore();
   }, [curves, expressions, size.height, size.width, theme, traceMode, traceX, viewport]);
 
   useEffect(() => { draw(); }, [draw]);
+
+  const traceReadout = useMemo(() => {
+    if (!traceMode || traceX === null) return { xLabel: '', groups: [] as Array<{ id: string; label: string; color: string; values: number[] }> };
+    const xStep = niceStep((viewport.xMax - viewport.xMin) / Math.max(5, Math.min(10, size.width / 100)));
+    const groups = expressions.flatMap((expr, index) => {
+      if (!expr.visible) return [];
+      const curve = curves.find(item => item.id === expr.id);
+      if (!curve) return [];
+      const values = traceCurveAtX(curve, traceX);
+      if (values.length === 0) return [];
+      return [{
+        id: expr.id,
+        label: expr.latex.trim() || ('曲线 ' + (index + 1)),
+        color: theme === 'dark' ? DARK_COLORS[index % DARK_COLORS.length] : expr.color,
+        values
+      }];
+    });
+    return { xLabel: formatTick(traceX, xStep), groups };
+  }, [curves, expressions, size.width, theme, traceMode, traceX, viewport]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -393,13 +396,13 @@ export function GraphPage() {
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!pointersRef.current.has(event.pointerId)) return;
-    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (traceMode) {
       const point = coordinate(event.clientX, event.clientY);
-      if (point) setTraceX(point.x);
+      if (point) setTraceX(Math.min(viewport.xMax, Math.max(viewport.xMin, point.x)));
       return;
     }
+    if (!pointersRef.current.has(event.pointerId)) return;
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (pointersRef.current.size === 2 && pinchRef.current) {
@@ -486,6 +489,7 @@ export function GraphPage() {
       </header>
 
       <div className="graph-layout">
+        <div className="graph-side-column">
         <aside className="graph-side card" ref={sideRef}>
           <div className="section-heading">
             <div>
@@ -531,13 +535,17 @@ export function GraphPage() {
             <Plus size={16} /> 添加曲线
           </button>
           <p className="graph-side__hint">支持 <code>y=f(x)</code>、直接输入表达式，以及 <code>F(x,y)=0</code> 的隐式关系。先点一条曲线表达式，再用下方键盘输入。</p>
+        </aside>
+        <section className="graph-keypad card" aria-label="数学键盘">
+          <p className="graph-keypad__label">数学键盘 · 先点一条曲线表达式</p>
           <MathKeypad
             submitKind="equals"
             showRelations
             second={graphSecond}
             onToggleSecond={() => setGraphSecond(value => !value)}
           />
-        </aside>
+        </section>
+        </div>
 
         <section className="graph-panel card" aria-label="坐标图">
           <div className="graph-toolbar">
@@ -564,6 +572,18 @@ export function GraphPage() {
               onPointerCancel={handlePointerUp}
               onPointerLeave={event => { if (traceMode && event.buttons === 0) { /* keep last trace */ } }}
             />
+            {traceMode && traceX !== null && traceReadout.groups.length > 0 && (
+              <div className="graph-trace" role="status" aria-live="polite" aria-label="追踪读数">
+                <div className="graph-trace__x">x = {traceReadout.xLabel}</div>
+                {traceReadout.groups.map(group => (
+                  <div className="graph-trace__row" key={group.id}>
+                    <span className="graph-trace__dot" style={{ backgroundColor: group.color }} />
+                    <MathFormula latex={group.label} className="graph-trace__label math-formula graph-trace__latex" ariaLabel={group.label} />
+                    <strong>y = {group.values.map(formatTraceValue).join('、')}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
             {loading && <div className="graph-loading"><span className="spinner" /> 正在采样</div>}
             {expressions.length === 0 && (
               <div className="graph-empty">

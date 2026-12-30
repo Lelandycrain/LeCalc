@@ -777,8 +777,14 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 
 /* ---------- graph ---------- */
 .graph-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+.graph-side-column { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 14px; align-self: start; min-width: 0; }
 .graph-side { padding: 18px; }
-.graph-expr-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+.graph-expr-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; height: clamp(210px, 23vh, 320px); overflow-y: auto; padding-right: 3px; scrollbar-width: thin; }
+.graph-keypad { padding: 13px 16px 16px; }
+.graph-keypad__label { margin: 0 0 2px; color: var(--muted-2); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; }
+.graph-keypad .keypad-wrap { margin-top: 8px; }
+.graph-keypad .key { min-height: 46px; }
+.graph-keypad .keypad { gap: 6px; }
 .graph-expr { padding: 8px 10px 6px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface-2); transition: opacity 0.18s, border-color 0.18s; }
 .graph-expr:focus-within { border-color: var(--accent-ring); }
 .graph-expr.is-hidden { opacity: 0.58; }
@@ -807,6 +813,13 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .graph-empty span { max-width: 36ch; font-size: 0.8rem; }
 .graph-empty .inline-link { pointer-events: auto; }
 .graph-empty--small svg { margin-bottom: 2px; }
+.graph-trace { position: absolute; top: 10px; left: 10px; z-index: 3; display: grid; gap: 3px; max-width: min(320px, calc(100% - 20px)); padding: 8px 11px; border: 1px solid var(--line-soft); border-radius: 12px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 8px 20px -16px rgba(40, 30, 16, 0.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none; font-family: var(--font-mono); font-size: 0.7rem; color: var(--ink-2); }
+.graph-trace__x { color: var(--muted); font-size: 0.68rem; }
+.graph-trace__row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.graph-trace__dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; }
+.graph-trace__label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.graph-trace__latex { display: inline-block; max-width: 120px; overflow: hidden; vertical-align: middle; }
+.graph-trace__row strong { flex: 0 0 auto; margin-left: auto; padding-left: 8px; color: var(--ink); font-weight: 600; white-space: nowrap; }
 .graph-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; padding: 10px 5px 2px; color: var(--muted-2); font-family: var(--font-mono); font-size: 0.68rem; }
 .graph-footer__hint { margin-left: auto; font-family: var(--font-ui); font-size: 0.69rem; }
 
@@ -946,7 +959,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 @media (max-width: 900px) {
   .graph-layout { grid-template-columns: minmax(0, 1fr); }
   .graph-panel { order: 1; }
-  .graph-side { order: 2; }
+  .graph-side-column { order: 2; position: static; }
+  .graph-expr-list { height: clamp(150px, 26vh, 260px); }
   .graph-side__hint { margin-bottom: 2px; }
   .notes-layout { grid-template-columns: minmax(0, 1fr); }
   .notes-page-list { flex-direction: row; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }

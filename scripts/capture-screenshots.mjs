@@ -50,6 +50,11 @@ async function pressCalc(page) {
 
   await page.goto('http://127.0.0.1:4173/#/graph', { waitUntil: 'networkidle' });
   await page.waitForTimeout(1800);
+  await page.getByRole('button', { name: '追踪', exact: true }).click();
+  const graphCanvas = page.locator('canvas.graph-canvas');
+  const graphBox = await graphCanvas.boundingBox();
+  if (graphBox) await page.mouse.move(graphBox.x + graphBox.width * 0.62, graphBox.y + graphBox.height * 0.32);
+  await page.waitForSelector('.graph-trace__row');
   await page.screenshot({ path: 'docs/screenshots/graph.png', fullPage: true });
 
   await page.goto('http://127.0.0.1:4173/#/notes', { waitUntil: 'networkidle' });

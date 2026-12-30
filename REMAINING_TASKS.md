@@ -1,11 +1,21 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第六轮：v1.5）。
+更新时间：2026-12-30（第七轮：v1.6）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.6 第七轮（绘图追踪全部曲线、键盘固定区块、历史分栏对齐）
+
+- **绘图追踪覆盖全部曲线**：新增纯函数 `src/math/trace.ts` 的 `traceCurveAtX`——显式函数在相邻采样点间线性插值（遇到空值断点不连线），隐式关系对所有 marching-squares 线段求交并按 y 排序、去重、最多 8 个；绘图页对每条可见曲线绘制追踪标记，并用画布左上角的 HTML 读数卡（`graph-trace`）列出每条曲线的表达式与全部 y 值（KaTeX 渲染标签），不再只显示第一条。追踪模式下鼠标悬停/触摸即可更新 traceX；隐藏曲线不显示标记与读数。
+- **绘图键盘固定在独立区块**：`MathKeypad` 从“绘制列表”卡片移出为独立 `.graph-keypad` 卡片；桌面端左侧栏 `.graph-side-column` 使用粘性定位（sticky），表达式列表改为固定高度、内部滚动（`height: clamp(210px, 23vh, 320px)`），增加/删除曲线不再推动键盘位置；移动端按“画布 → 表达式 → 独立键盘”顺序堆叠。
+- **历史分栏顺序与工作区一致**：筛选顺序改为“全部、计算、程序员、求解、云端 AI、绘图”，与侧栏工作区顺序（计算、程序员、求解、智解、绘图）对应；云端 AI 归在“智解”之后、“绘图”之前。
+- **记忆寄存器设计评估（未新增按钮）**：计算页（基础/科学共用）与程序员页（按进制/字长的多槽记忆）保留记忆；求解/智解输出多解、区间或表达式，绘图使用追踪读数，笔记用变量赋值，换算为单次结果，均没有单一可累加的当前值，因此不添加通用 M 寄存器，避免跨工作区隐式状态与进制/角度歧义。README 技术架构已记录该设计判断。
+- **测试**：新增 `src/math/trace.test.ts` 3 项（显式插值/空值断点/越界、隐式多交点排序去重、交点上限与退化线段）；端到端新增“绘图追踪读取全部可见曲线”，并在键盘用例断言键盘位于独立区块、添加曲线后键盘位置稳定，在历史用例断言分栏顺序。
+- **文档与截图**：README 功能表/技术架构/验证状态更新；`scripts/capture-screenshots.mjs` 的绘图截图会开启追踪并显示两条曲线的读数；截图按 v1.6 重拍。
+- **版本**：`versionCode 7`、`versionName 1.6`、`package.json` 1.6.0；侧栏/设置 `LeCal v1.6`。
 
 ### v1.5 第六轮（修复计算记忆、统一历史与绘图键盘）
 
@@ -69,15 +79,24 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归。 |
-| P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认。 |
+| P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
 | P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)（`LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。v1.5 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)（`LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`）；Pages 部署成功。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)（`LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。v1.5 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)（`LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`）；Pages 部署成功。v1.6 待发布后补充。 |
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.6 第七轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：73 项全部通过（11 个测试文件）；新增 `src/math/trace.test.ts` 3 项覆盖显式插值、空值断点、越界、隐式多交点排序去重与交点上限。
+- Playwright：17 项全部通过（含新增“绘图追踪读取全部可见曲线”；键盘用例断言 `.graph-keypad` 是独立区块且添加曲线后位置稳定；历史用例断言分栏顺序为全部、计算、程序员、求解、云端 AI、绘图）。
+- 截图：全部按 v1.6 重拍；绘图截图开启追踪并显示两条曲线的读数。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.6.apk` 163,512,116 字节（约 155.9 MiB），`app-release.aab` 164,035,716 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 7 / versionName 1.6、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.6` 标签后补充。
 
 ### v1.5 第六轮
 
