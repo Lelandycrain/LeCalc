@@ -1,11 +1,28 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第八轮：v1.7）。
+更新时间：2026-12-30（第九轮：v1.8）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.8 第九轮（数学键盘重新分类与排版）
+
+- **旧键盘问题**：分类“三角 / 对数”“幂 / 微积分”“变量 / 希腊”混装（三角类里塞入 π/e、平方/乘方/根/倒数/阶乘，幂/微积分里塞入取整、数论、组合、函数定义、随机数）；同一按键在普通层/2nd 层/不同分类重复（π、e、x!、log_b、x²/√/1/x/|x|/∛/ʸ√x 等）；变量里的 `i` 同时有“变量 i”和“虚数单位 i”两个键；关系页与底部键盘重复“=”和“,”。
+- **新分类（7 类）**：三角、对数、幂根、微积分、函数、变量，以及仅求解/绘图显示的关系。
+  - **三角**：普通层 10 键（sin/cos/tan/cot/sec/csc + sinh/cosh/tanh/coth）；2nd 层 10 键（对应反三角与反双曲，使用 `\operatorname{arccot/arcsec/arccsc/arcsinh/arccosh/arctanh/arccoth}`，经 Compute Engine+Nerdamer 验证可求值）。
+  - **对数**：ln、log、log_b、eˣ、10ˣ、2ˣ、EE（7 键）。
+  - **幂根**：x²、x³、xʸ、√、∛、ʸ√x、1/x、|x|（8 键，4×2）。
+  - **微积分**：d/dx、d/d□、∫ 不定、∫ 定、lim、Σ、Π（7 键，4+3）。
+  - **函数**：max、min、gcd、lcm、P、C、⌊x⌋、⌈x⌉、x!、f(x)=、f(x)、Rand（12 键，4×3）。
+  - **变量**：普通层 25 个拉丁字母（a–z，去掉会与虚数重复的 i；e 按自然常数处理）；2nd 层 15 键（11 个希腊字母 + π、i、∞、°）。变量分类下有“2nd：希腊字母与常数”的提示。
+  - **关系**：求解/智解含“=”（底部是“求解”按钮）；绘图不含“=”（底部已有等号），两类都不再放与底部重复的逗号。
+- **2nd 逻辑**：只在有第二层的分类（三角、变量）显示 2nd 按钮；切到没有第二层的分类时自动复位 2nd；切换到的有第二层的分类沿用当前层，避免布局悄悄错位。
+- **排版**：科学键从固定 5 列改为 flex 换行 + 按分类 3/4/5 列（最后一行居中），去掉 `science-grid--many` 的滚动限制；分类标签缩短为两字词（对数、幂根、函数、变量），窄屏（绘图侧栏）自动换行，不再横向滚动隐藏；按钮标签与 aria 去重。
+- **测试**：`mathKeypad.test.ts` 扩为 4 项：无控制字符、所有分类/两层按键的 ID/aria/LaTeX 均唯一、分类内容与 2nd 反函数/变量常数集、反函数命令写法检查；e2e 键盘用例改为验证新分类、2nd 反函数、变量 2nd 希腊/常数、切分类复位与旧重复项消失。
+- **版本**：`versionCode 9`、`versionName 1.8`、`package.json` 1.8.0；侧栏/设置 `LeCal v1.8`。
+- **文档**：README 功能表、技术架构、测试说明与截图按 v1.8 更新。
 
 ### v1.7 第八轮（修复函数下标/上标被误插乘号）
 
@@ -88,7 +105,7 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
@@ -97,6 +114,15 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.8 第九轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：78 项全部通过（11 个测试文件）；`mathKeypad.test.ts` 4 项覆盖按键模板、唯一性与新分类。
+- Playwright：18 项全部通过；键盘用例验证新分类、2nd 反函数、变量 2nd 希腊/常数、切分类复位与旧重复项消失；任意底数对数用例改到“对数”分类。
+- 截图：按 v1.8 重拍（分类标签与按键展示）。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.8.apk` 163,512,340 字节（约 155.9 MiB），`app-release.aab` 164,035,928 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 9 / versionName 1.8、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.8` 标签后补充。
 
 ### v1.7 第八轮
 

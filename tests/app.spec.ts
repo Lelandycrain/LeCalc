@@ -82,7 +82,7 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.result-panel__value')).toContainText('9', { timeout: 8000 });
 
     await page.getByRole('button', { name: '全部清除', exact: true }).click();
-    await page.getByRole('tab', { name: '三角 / 对数' }).click();
+    await page.getByRole('tab', { name: '对数', exact: true }).click();
     await page.getByRole('button', { name: '任意底数对数' }).first().click();
     await expect.poll(async () => page.locator('.calc-stage math-field').evaluate((el: any) => el.value)).toContain('\\log_');
     await setField('.calc-stage math-field', '\\log_{2}\\left(8\\right)');
@@ -212,23 +212,23 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.solver-result .result-panel__value')).toContainText('i', { timeout: 15000 });
   });
 
-  test('keypad has fractions, min, a working second layer and clean sum input', async ({ page }) => {
+  test('keypad groups functions cleanly with non-duplicating second layers', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
     await page.locator('math-field').first().click();
-    await page.getByRole('tab', { name: '幂 / 微积分' }).click();
     const grid = page.locator('.science-grid');
-    await expect(grid.getByRole('button', { name: '最大值', exact: true })).toBeVisible();
-    await expect(grid.getByRole('button', { name: '最小值', exact: true })).toBeVisible();
-    await expect(grid.getByRole('button', { name: '平方', exact: true })).toHaveCount(0);
+    const tab = async (name: string) => { await page.getByRole('tab', { name, exact: true }).click(); };
 
-    await page.getByRole('button', { name: '2nd', exact: true }).click();
-    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await tab('幂根');
     await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
     await expect(grid.getByRole('button', { name: '平方根', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '绝对值', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveCount(0);
+
+    await tab('微积分');
     await expect(grid.getByRole('button', { name: '求导（自定义变量）', exact: true })).toBeVisible();
     await expect(grid.getByRole('button', { name: '不定积分', exact: true })).toBeVisible();
-
+    await expect(grid.getByRole('button', { name: '求和', exact: true })).toBeVisible();
     await grid.getByRole('button', { name: '求导（自定义变量）', exact: true }).click();
     await page.keyboard.type('y');
     await page.keyboard.press('Tab');
@@ -255,6 +255,28 @@ test.describe('LeCal core workspaces', () => {
     await page.getByRole('button', { name: '等于', exact: true }).click();
     await expect(page.locator('.result-panel__value')).toContainText('5050', { timeout: 8000 });
     await expect(page.locator('.error-banner')).toHaveCount(0);
+
+    await tab('三角');
+    await expect(grid.getByRole('button', { name: '正弦', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '双曲余切', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '2nd', exact: true }).click();
+    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(grid.getByRole('button', { name: '反正弦', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '反双曲余切', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '正弦', exact: true })).toHaveCount(0);
+
+    await tab('变量');
+    await expect(grid.getByRole('button', { name: '虚数单位 i', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '变量 a', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '2nd', exact: true }).click();
+    await expect(grid.getByRole('button', { name: '变量 a', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '虚数单位 i', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '2nd', exact: true }).click();
+    await expect(grid.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await tab('幂根');
+    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveCount(0);
+    await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
   });
 
   test('cloud AI only sends after explicit confirmation and renders the structured reply', async ({ page }) => {

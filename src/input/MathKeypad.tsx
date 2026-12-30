@@ -6,6 +6,7 @@ import { useToastStore } from '../store/toastStore';
 import { tapHaptic } from '../lib/platform';
 
 export type SubmitKind = 'equals' | 'solve';
+export type ScienceCategoryId = 'trig' | 'log' | 'power' | 'calculus' | 'functions' | 'vars' | 'relations';
 
 interface MathKeypadProps {
   submitKind?: SubmitKind;
@@ -18,13 +19,21 @@ interface MathKeypadProps {
   disabled?: boolean;
 }
 
-interface FunctionKey {
+export interface FunctionKey {
   id: string;
   label: ReactNode;
   latex?: string;
   template?: boolean;
   action?: 'rand' | 'second';
   aria: string;
+}
+
+interface ScienceSection {
+  id: ScienceCategoryId;
+  label: string;
+  columns: 3 | 4 | 5;
+  base: FunctionKey[];
+  second?: FunctionKey[];
 }
 
 const baseKey = 'key';
@@ -47,7 +56,7 @@ function negateActive() {
   }
   const current = editor.getLatex();
   if (!current.trim()) { editor.insert('-', 'after'); return; }
-  const wrapped = /^-\\left\((.*)\\right\)$/.exec(current);
+  const wrapped = /^-\\left\\((.*)\\right\\)$/.exec(current);
   if (wrapped) editor.setLatex(wrapped[1]);
   else editor.setLatex('-\\left(' + current + '\\right)');
 }
@@ -74,113 +83,147 @@ function keyButton(
   );
 }
 
-export const trigKeys = (second: boolean): FunctionKey[] => {
-  const inv = (label: string, latex: string, aria: string): FunctionKey => ({ id: 'k-' + aria, label, latex, template: true, aria });
-  const direct: FunctionKey[] = [
-    inv('sin', '\\sin\\left(\\placeholder{}\\right)', '正弦'),
-    inv('cos', '\\cos\\left(\\placeholder{}\\right)', '余弦'),
-    inv('tan', '\\tan\\left(\\placeholder{}\\right)', '正切'),
-    inv('ln', '\\ln\\left(\\placeholder{}\\right)', '自然对数'),
-    inv('log', '\\log\\left(\\placeholder{}\\right)', '常用对数'),
-    inv('sinh', '\\sinh\\left(\\placeholder{}\\right)', '双曲正弦'),
-    inv('cosh', '\\cosh\\left(\\placeholder{}\\right)', '双曲余弦'),
-    inv('tanh', '\\tanh\\left(\\placeholder{}\\right)', '双曲正切'),
-    { id: 'pi', label: 'π', latex: '\\pi', aria: '圆周率' },
-    { id: 'e', label: 'e', latex: 'e', aria: '自然常数 e' },
-    { id: 'sq', label: 'x²', latex: '^{2}', aria: '平方' },
-    { id: 'pow', label: 'xʸ', latex: '^{\\placeholder{}}', template: true, aria: '乘方' },
-    inv('√', '\\sqrt{\\placeholder{}}', '平方根'),
-    inv('1/x', '\\frac{1}{\\placeholder{}}', '倒数'),
-    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
-    inv('log_b', '\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)', '任意底数对数')
-  ];
-  if (!second) return direct;
-  return [
-    inv('sin⁻¹', '\\arcsin\\left(\\placeholder{}\\right)', '反正弦'),
-    inv('cos⁻¹', '\\arccos\\left(\\placeholder{}\\right)', '反余弦'),
-    inv('tan⁻¹', '\\arctan\\left(\\placeholder{}\\right)', '反正切'),
-    inv('eˣ', 'e^{\\placeholder{}}', '指数函数'),
-    inv('10ˣ', '10^{\\placeholder{}}', '10 的幂'),
-    inv('sinh⁻¹', '\\sinh^{-1}\\left(\\placeholder{}\\right)', '反双曲正弦'),
-    inv('cosh⁻¹', '\\cosh^{-1}\\left(\\placeholder{}\\right)', '反双曲余弦'),
-    inv('tanh⁻¹', '\\tanh^{-1}\\left(\\placeholder{}\\right)', '反双曲正切'),
-    { id: 'pi', label: 'π', latex: '\\pi', aria: '圆周率' },
-    { id: 'e', label: 'e', latex: 'e', aria: '自然常数 e' },
-    { id: 'cube', label: 'x³', latex: '^{3}', aria: '立方' },
-    { id: 'nth', label: 'ʸ√x', latex: '\\sqrt[\\placeholder{}]{\\placeholder{}}', template: true, aria: '任意次根' },
-    inv('∛', '\\sqrt[3]{\\placeholder{}}', '立方根'),
-    inv('|x|', '\\left|\\placeholder{}\\right|', '绝对值'),
-    { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
-    inv('log_b', '\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)', '任意底数对数')
-  ];
-};
+const fnKey = (label: string, latex: string, aria: string): FunctionKey => ({ id: 'k-' + aria, label, latex, template: true, aria });
 
-export const powerCalculusKeys: FunctionKey[] = [
+/* ---------- 三角：普通层是六个三角 + 四个双曲，2nd 层是对应的反函数 ---------- */
+const trigBase: FunctionKey[] = [
+  fnKey('sin', '\\sin\\left(\\placeholder{}\\right)', '正弦'),
+  fnKey('cos', '\\cos\\left(\\placeholder{}\\right)', '余弦'),
+  fnKey('tan', '\\tan\\left(\\placeholder{}\\right)', '正切'),
+  fnKey('cot', '\\cot\\left(\\placeholder{}\\right)', '余切'),
+  fnKey('sec', '\\sec\\left(\\placeholder{}\\right)', '正割'),
+  fnKey('csc', '\\csc\\left(\\placeholder{}\\right)', '余割'),
+  fnKey('sinh', '\\sinh\\left(\\placeholder{}\\right)', '双曲正弦'),
+  fnKey('cosh', '\\cosh\\left(\\placeholder{}\\right)', '双曲余弦'),
+  fnKey('tanh', '\\tanh\\left(\\placeholder{}\\right)', '双曲正切'),
+  fnKey('coth', '\\coth\\left(\\placeholder{}\\right)', '双曲余切')
+];
+
+const trigSecond: FunctionKey[] = [
+  fnKey('sin⁻¹', '\\arcsin\\left(\\placeholder{}\\right)', '反正弦'),
+  fnKey('cos⁻¹', '\\arccos\\left(\\placeholder{}\\right)', '反余弦'),
+  fnKey('tan⁻¹', '\\arctan\\left(\\placeholder{}\\right)', '反正切'),
+  fnKey('cot⁻¹', '\\operatorname{arccot}\\left(\\placeholder{}\\right)', '反余切'),
+  fnKey('sec⁻¹', '\\operatorname{arcsec}\\left(\\placeholder{}\\right)', '反正割'),
+  fnKey('csc⁻¹', '\\operatorname{arccsc}\\left(\\placeholder{}\\right)', '反余割'),
+  fnKey('sinh⁻¹', '\\operatorname{arcsinh}\\left(\\placeholder{}\\right)', '反双曲正弦'),
+  fnKey('cosh⁻¹', '\\operatorname{arccosh}\\left(\\placeholder{}\\right)', '反双曲余弦'),
+  fnKey('tanh⁻¹', '\\operatorname{arctanh}\\left(\\placeholder{}\\right)', '反双曲正切'),
+  fnKey('coth⁻¹', '\\operatorname{arccoth}\\left(\\placeholder{}\\right)', '反双曲余切')
+];
+
+export const trigKeys = (second: boolean): FunctionKey[] => second ? trigSecond : trigBase;
+
+/* ---------- 对数 / 指数：对数、以 e/10/2 为底的幂、科学计数法 ---------- */
+export const logKeys: FunctionKey[] = [
+  fnKey('ln', '\\ln\\left(\\placeholder{}\\right)', '自然对数'),
+  fnKey('log', '\\log\\left(\\placeholder{}\\right)', '常用对数'),
+  fnKey('log_b', '\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)', '任意底数对数'),
+  fnKey('eˣ', 'e^{\\placeholder{}}', '指数函数'),
+  fnKey('10ˣ', '10^{\\placeholder{}}', '10 的幂'),
+  fnKey('2ˣ', '2^{\\placeholder{}}', '2 的幂'),
+  { id: 'ee', label: 'EE', latex: '\\times10^{\\placeholder{}}', template: true, aria: '科学计数法' }
+];
+
+/* ---------- 幂 / 根：只放幂、根、倒数与绝对值 ---------- */
+export const powerKeys: FunctionKey[] = [
+  { id: 'sq', label: 'x²', latex: '^{2}', aria: '平方' },
+  { id: 'cube', label: 'x³', latex: '^{3}', aria: '立方' },
   { id: 'pow', label: 'xʸ', latex: '^{\\placeholder{}}', template: true, aria: '乘方' },
-  { id: 'root', label: 'ʸ√x', latex: '\\sqrt[\\placeholder{}]{\\placeholder{}}', template: true, aria: '任意次根' },
-  { id: 'cbrt', label: '∛', latex: '\\sqrt[3]{\\placeholder{}}', template: true, aria: '立方根' },
-  { id: 'reciprocal', label: '1/x', latex: '\\frac{1}{\\placeholder{}}', template: true, aria: '倒数' },
-  { id: 'abs', label: '|x|', latex: '\\left|\\placeholder{}\\right|', template: true, aria: '绝对值' },
-  { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
-  { id: 'floor', label: '⌊x⌋', latex: '\\lfloor\\placeholder{}\\rfloor', template: true, aria: '向下取整' },
-  { id: 'ceil', label: '⌈x⌉', latex: '\\lceil\\placeholder{}\\rceil', template: true, aria: '向上取整' },
-  { id: 'max', label: 'max', latex: '\\max\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '最大值' },
-  { id: 'min', label: 'min', latex: '\\min\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '最小值' },
-  { id: 'gcd', label: 'gcd', latex: '\\gcd\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '最大公约数' },
-  { id: 'lcm', label: 'lcm', latex: '\\operatorname{lcm}\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '最小公倍数' },
-  { id: 'perm', label: 'P', latex: '\\operatorname{P}\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '排列' },
-  { id: 'comb', label: 'C', latex: '\\operatorname{C}\\left(\\placeholder{},\\placeholder{}\\right)', template: true, aria: '组合' },
-  { id: 'inf', label: '∞', latex: '\\infty', aria: '无穷' },
-  { id: 'ee', label: 'EE', latex: '\\times10^{\\placeholder{}}', template: true, aria: '科学计数法' },
-  { id: 'deriv', label: 'd/dx', latex: '\\frac{d}{dx}\\left(\\placeholder{}\\right)', template: true, aria: '求导' },
-  { id: 'integral', label: '∫', latex: '\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}dx', template: true, aria: '定积分' },
-  { id: 'limit', label: 'lim', latex: '\\lim_{x\\to\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '极限' },
+  fnKey('√', '\\sqrt{\\placeholder{}}', '平方根'),
+  fnKey('∛', '\\sqrt[3]{\\placeholder{}}', '立方根'),
+  fnKey('ʸ√x', '\\sqrt[\\placeholder{}]{\\placeholder{}}', '任意次根'),
+  fnKey('1/x', '\\frac{1}{\\placeholder{}}', '倒数'),
+  fnKey('|x|', '\\left|\\placeholder{}\\right|', '绝对值')
+];
+
+/* ---------- 微积分：导数的两种写法、定/不定积分、极限、求和/连乘 ---------- */
+export const calculusKeys: FunctionKey[] = [
+  fnKey('d/dx', '\\frac{d}{dx}\\left(\\placeholder{}\\right)', '求导'),
+  fnKey('d/d□', '\\frac{d}{d\\placeholder{}}(\\placeholder{})', '求导（自定义变量）'),
+  fnKey('∫ 不定', '\\int\\placeholder{}\\,dx', '不定积分'),
+  fnKey('∫ 定', '\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}dx', '定积分'),
+  fnKey('lim', '\\lim_{x\\to\\placeholder{}}\\left(\\placeholder{}\\right)', '极限'),
   { id: 'sum', label: 'Σ', latex: '\\sum_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '求和' },
-  { id: 'product', label: 'Π', latex: '\\prod_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '连乘' },
-  { id: 'funcdef', label: 'f(x)=', latex: 'f\\left(\\placeholder{}\\right)=\\placeholder{}', template: true, aria: '定义函数' },
-  { id: 'funccall', label: 'f(x)', latex: 'f\\left(\\placeholder{}\\right)', template: true, aria: '调用函数' },
+  { id: 'product', label: 'Π', latex: '\\prod_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '连乘' }
+];
+
+/* ---------- 函数 / 其他：数论、取整、阶乘、自定义函数与随机数 ---------- */
+export const functionKeys: FunctionKey[] = [
+  fnKey('max', '\\max\\left(\\placeholder{},\\placeholder{}\\right)', '最大值'),
+  fnKey('min', '\\min\\left(\\placeholder{},\\placeholder{}\\right)', '最小值'),
+  fnKey('gcd', '\\gcd\\left(\\placeholder{},\\placeholder{}\\right)', '最大公约数'),
+  fnKey('lcm', '\\operatorname{lcm}\\left(\\placeholder{},\\placeholder{}\\right)', '最小公倍数'),
+  fnKey('P', '\\operatorname{P}\\left(\\placeholder{},\\placeholder{}\\right)', '排列'),
+  fnKey('C', '\\operatorname{C}\\left(\\placeholder{},\\placeholder{}\\right)', '组合'),
+  fnKey('⌊x⌋', '\\lfloor\\placeholder{}\\rfloor', '向下取整'),
+  fnKey('⌈x⌉', '\\lceil\\placeholder{}\\rceil', '向上取整'),
+  { id: 'fact', label: 'x!', latex: '!', aria: '阶乘' },
+  fnKey('f(x)=', 'f\\left(\\placeholder{}\\right)=\\placeholder{}', '定义函数'),
+  fnKey('f(x)', 'f\\left(\\placeholder{}\\right)', '调用函数'),
   { id: 'rand', label: 'Rand', action: 'rand', aria: '随机数' }
 ];
 
-export const powerCalculusSecondKeys: FunctionKey[] = [
-  { id: 'sq', label: 'x²', latex: '^{2}', aria: '平方' },
-  { id: 'sqrt', label: '√', latex: '\\sqrt{\\placeholder{}}', template: true, aria: '平方根' },
-  { id: 'deriv-variable', label: 'd/d□', latex: '\\frac{d}{d\\placeholder{}}(\\placeholder{})', template: true, aria: '求导（自定义变量）' },
-  { id: 'integral-indefinite', label: '∫ 不定', latex: '\\int\\placeholder{}\\,dx', template: true, aria: '不定积分' },
-  { id: 'logb-second', label: 'log_b', latex: '\\log_{\\placeholder{}}(\\placeholder{})', template: true, aria: '任意底数对数' },
-  ...powerCalculusKeys
+/* ---------- 变量 / 常数：普通层 a–z（i 放入虚数单位），2nd 层希腊字母与常数 ---------- */
+export const variableBaseKeys: FunctionKey[] = 'abcdefghjklmnopqrstuvwxyz'.split('').map(ch => ({
+  id: 'v-' + ch,
+  label: ch,
+  latex: ch,
+  aria: ch === 'e' ? '自然常数 e' : '变量 ' + ch
+}));
+
+const greekLetters: Array<[string, string, string]> = [
+  ['α', '\\alpha', 'alpha'], ['β', '\\beta', 'beta'], ['γ', '\\gamma', 'gamma'], ['δ', '\\delta', 'delta'],
+  ['θ', '\\theta', 'theta'], ['λ', '\\lambda', 'lambda'], ['μ', '\\mu', 'mu'], ['σ', '\\sigma', 'sigma'],
+  ['φ', '\\phi', 'phi'], ['ω', '\\omega', 'omega'], ['τ', '\\tau', 'tau']
 ];
 
-const variableKeys: FunctionKey[] = [
-  ...'abcdefghijklmnopqrstuvwxyz'.split('').map(ch => ({ id: 'v-' + ch, label: ch, latex: ch, aria: '变量 ' + ch })),
-  { id: 'i', label: 'i', latex: 'i', aria: '虚数单位' },
-  { id: 'alpha', label: 'α', latex: '\\alpha', aria: '希腊字母 alpha' },
-  { id: 'beta', label: 'β', latex: '\\beta', aria: '希腊字母 beta' },
-  { id: 'gamma', label: 'γ', latex: '\\gamma', aria: '希腊字母 gamma' },
-  { id: 'delta', label: 'δ', latex: '\\delta', aria: '希腊字母 delta' },
-  { id: 'theta', label: 'θ', latex: '\\theta', aria: '希腊字母 theta' },
-  { id: 'lambda', label: 'λ', latex: '\\lambda', aria: '希腊字母 lambda' },
-  { id: 'mu', label: 'μ', latex: '\\mu', aria: '希腊字母 mu' },
-  { id: 'sigma', label: 'σ', latex: '\\sigma', aria: '希腊字母 sigma' },
-  { id: 'phi', label: 'φ', latex: '\\phi', aria: '希腊字母 phi' },
-  { id: 'omega', label: 'ω', latex: '\\omega', aria: '希腊字母 omega' }
+export const variableSecondKeys: FunctionKey[] = [
+  ...greekLetters.map(([label, latex, name]) => ({ id: 'g-' + name, label, latex, aria: '希腊字母 ' + name })),
+  { id: 'pi', label: 'π', latex: '\\pi', aria: '圆周率' },
+  { id: 'imag', label: 'i', latex: 'i', aria: '虚数单位 i' },
+  { id: 'inf', label: '∞', latex: '\\infty', aria: '无穷' },
+  { id: 'deg', label: '°', latex: '^{\\circ}', aria: '度' }
 ];
 
-const relationKeys: FunctionKey[] = [
-  { id: 'eq', label: '=', latex: '=', aria: '等于' },
-  { id: 'lt', label: '<', latex: '<', aria: '小于' },
-  { id: 'gt', label: '>', latex: '>', aria: '大于' },
-  { id: 'le', label: '≤', latex: '\\le', aria: '小于等于' },
-  { id: 'ge', label: '≥', latex: '\\ge', aria: '大于等于' },
-  { id: 'ne', label: '≠', latex: '\\ne', aria: '不等于' },
-  { id: 'to', label: '→', latex: '\\to', aria: '趋于' },
-  { id: 'comma', label: ',', latex: ',', aria: '逗号' }
+const relationCommon: FunctionKey[] = [
+  { id: 'rel-lt', label: '<', latex: '<', aria: '小于' },
+  { id: 'rel-gt', label: '>', latex: '>', aria: '大于' },
+  { id: 'rel-le', label: '≤', latex: '\\le', aria: '小于等于' },
+  { id: 'rel-ge', label: '≥', latex: '\\ge', aria: '大于等于' },
+  { id: 'rel-ne', label: '≠', latex: '\\ne', aria: '不等于' },
+  { id: 'rel-to', label: '→', latex: '\\to', aria: '趋于' }
+];
+
+const relationEquals: FunctionKey = { id: 'rel-eq', label: '=', latex: '=', aria: '等于' };
+
+/** 求解页的底部是“求解”，需要关系页的等号；绘图页底部已有“=”，关系页不再重复。 */
+export const relationKeys = (includeEquals: boolean): FunctionKey[] => includeEquals ? [relationEquals, ...relationCommon] : relationCommon;
+
+const sectionsFor = (showRelations: boolean, submitKind: SubmitKind): ScienceSection[] => {
+  const sections: ScienceSection[] = [
+    { id: 'trig', label: '三角', columns: 5, base: trigBase, second: trigSecond },
+    { id: 'log', label: '对数', columns: 4, base: logKeys },
+    { id: 'power', label: '幂根', columns: 4, base: powerKeys },
+    { id: 'calculus', label: '微积分', columns: 4, base: calculusKeys },
+    { id: 'functions', label: '函数', columns: 4, base: functionKeys },
+    { id: 'vars', label: '变量', columns: 5, base: variableBaseKeys, second: variableSecondKeys }
+  ];
+  if (showRelations) {
+    const includeEquals = submitKind === 'solve';
+    sections.push({ id: 'relations', label: '关系', columns: includeEquals ? 4 : 3, base: relationKeys(includeEquals) });
+  }
+  return sections;
+};
+
+/** 所有普通层 / 2nd 层按键（测试与文档检查用）。 */
+export const scienceKeyGroups: FunctionKey[][] = [
+  trigBase, trigSecond, logKeys, powerKeys, calculusKeys, functionKeys, variableBaseKeys, variableSecondKeys, relationKeys(true)
 ];
 
 export function MathKeypad({ submitKind = 'equals', showScience = true, showRelations = false, second = false, onToggleSecond, onSubmit, onClear }: MathKeypadProps) {
-  const [category, setCategory] = useState<'trig' | 'power' | 'vars' | 'relations'>('trig');
+  const [category, setCategory] = useState<ScienceCategoryId>('trig');
   const haptics = useAppStore(state => state.settings.haptics);
-  const showToast = useToastStore(state => state.showToast);
 
   const press = (fn: () => void) => {
     tapHaptic(haptics);
@@ -196,22 +239,18 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
     if (key.latex) insertAtActive(key.latex, !!key.template);
   };
 
-  const tabs = useMemo(() => {
-    const list: Array<{ id: typeof category; label: string }> = [
-      { id: 'trig', label: '三角 / 对数' },
-      { id: 'power', label: '幂 / 微积分' },
-      { id: 'vars', label: '变量 / 希腊' }
-    ];
-    if (showRelations) list.push({ id: 'relations', label: '关系' });
-    return list;
-  }, [showRelations]);
+  const sections = useMemo(() => sectionsFor(showRelations, submitKind), [showRelations, submitKind]);
+  const active = sections.find(section => section.id === category) ?? sections[0];
+  const supportsSecond = !!active.second;
+  const keys = second && active.second ? active.second : active.base;
+  const gridClass = 'science-grid science-grid--cols-' + active.columns;
 
-  const supportsSecond = category === 'trig' || category === 'power';
-  const keys = category === 'trig'
-    ? trigKeys(second)
-    : category === 'power' ? (second ? powerCalculusSecondKeys : powerCalculusKeys)
-    : category === 'vars' ? variableKeys
-    : relationKeys;
+  const selectCategory = (id: ScienceCategoryId) => {
+    setCategory(id);
+    const next = sections.find(section => section.id === id);
+    // Leaving a category with a 2nd layer returns to the normal layer, so the next tab never opens silently shifted.
+    if (!next?.second && second && onToggleSecond) onToggleSecond();
+  };
 
   const submit = () => {
     if (onSubmit) onSubmit();
@@ -224,14 +263,14 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
         <div className="science-deck">
           <div className="science-tabs">
             <div className="science-tabs__scroll" role="tablist" aria-label="科学函数分类">
-              {tabs.map(tab => (
+              {sections.map(tab => (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
-                  aria-selected={category === tab.id}
-                  className={'science-tab ' + (category === tab.id ? 'science-tab--active' : '')}
-                  onClick={() => { setCategory(tab.id); }}
+                  aria-selected={active.id === tab.id}
+                  className={'science-tab ' + (active.id === tab.id ? 'science-tab--active' : '')}
+                  onClick={() => selectCategory(tab.id)}
                 >
                   {tab.label}
                 </button>
@@ -243,13 +282,13 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
                 className={'second-toggle ' + (second ? 'second-toggle--active' : '')}
                 aria-pressed={second}
                 onClick={() => { press(() => onToggleSecond()); }}
-                title="第二功能"
+                title={active.id === 'trig' ? '第二层：反函数' : active.id === 'vars' ? '第二层：希腊字母与常数' : '第二功能'}
               >
                 <RefreshCw size={13} /> 2nd
               </button>
             )}
           </div>
-          <div className={'science-grid ' + (category === 'vars' ? 'science-grid--many' : '')}>
+          <div className={gridClass}>
             {keys.map(key => (
               <button key={key.id} type="button" className="sci-key" aria-label={key.aria} onClick={() => press(() => handleFunction(key))}>
                 {key.label}
