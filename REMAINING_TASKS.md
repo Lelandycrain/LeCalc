@@ -1,11 +1,20 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第七轮：v1.6）。
+更新时间：2026-12-30（第八轮：v1.7）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.7 第八轮（修复函数下标/上标被误插乘号）
+
+- **问题现象**：输入 `log_8(8)`（MathLive 序列化为无花括号的 `\log_8(8)`）或 `\sin^2(x)` 时，界面显示“无法识别这个数学表达式。”，详情是 `["Error","unexpected-command",["LatexString","\\times"]]`。
+- **根因**：`src/math/percent.ts` 的 `insertExplicitMultiplication` 为了修正 Compute Engine 隐式乘法优先级，会在任意数字后紧跟 `(` / 字母 / 函数命令时插入 `\times`。无花括号的函数下标/上标（`\log_8(`、`\sin^2(`、`\log_2\sin`）末尾数字被误判为独立数值因子，变成 `\log_8\times (8)` / `\sin^2\times (x)`，参数被拆掉后引擎报 `\times` 无法识别。带花括号的 `\log_{8}(8)`、`\sin^{2}(x)` 不受影响，所以此前的测试（使用带花括号写法）没有暴露问题。
+- **修复**：新增 `FUNCTION_SCRIPT` 与 `digitBelongsToFunctionScript`：识别数字是否是函数命令（sin/cos/tan/log/ln/exp/sinh/arcsin/…/int/sum/prod/lim/operatorname 等）的（可叠加的）下标/上标末尾；是则保留原样，不插入 `\times`。独立数字后的乘法（`2(3+4)`、`2^{2}(3)`、`(2)(3)`、`6\div2(1+2)`）仍按原约定补全。Compute Engine 本身能正确解析 `\log_8(8)`、`\sin^2(x)`、`\log_2\sin(30)`、`\log_2^2(8)`。
+- **类似排查与错误信息**：检查了 `insertExplicitMultiplication` 的三条数字规则（`(`、函数命令、字母）以及 `percent.ts`、`latexText.ts` 等相关 LaTeX 规范化；受影响的同类输入包括 `\log_2(8)`、`\log_8(8)`、`\sin^2(x)`、`\cos^2(x)`、`\log_2\sin(30)`、`\log_2 x`、`\log_2^2(8)` 等，均由同一修复覆盖。另移除 `evaluate.ts` 解析失败/求值错误时向用户界面透传的原始 MathJSON 详情（`unexpected-command`、`LatexString` 等），只保留中文错误提示。`\sqrt[3](8)` 是 LaTeX 语法本身不合法（立方根应为 `\sqrt[3]{8}`），仍提示无法识别，但不再显示内部详情。
+- **测试**：`math.test.ts` 新增 3 项（函数脚标不被误乘、独立数字仍补乘、错误详情不外泄）；Playwright 新增“unbraced function scripts parse without spurious multiplication”，覆盖 `\log_8(8)`、`\log_2(8)`、`\log_2 8`、`\log_2^2(8)`、`\sin^2` 以及无效输入不显示原始详情。
+- **版本**：`versionCode 8`、`versionName 1.7`、`package.json` 1.7.0；侧栏/设置 `LeCal v1.7`。
 
 ### v1.6 第七轮（绘图追踪全部曲线、键盘固定区块、历史分栏对齐）
 
@@ -79,7 +88,7 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
@@ -88,6 +97,16 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.7 第八轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：76 项全部通过（11 个测试文件）；新增 3 项函数脚标/隐式乘法/错误详情测试。
+- Playwright：18 项全部通过（含新增“unbraced function scripts parse without spurious multiplication”）。
+- 界面复测：`\log_8(8)=1`、`\log_2(8)=3`、`\log_{2}(8)=3`、`\log_2\left(8\right)=3`、`\log_2 8=3`、`\log_2^2(8)=9`、`\sin^2(30)`、`\cos^2(30)+\sin^2(30)=1`；无效输入 `\sqrt[3](8)` 仅显示“无法识别这个数学表达式。”，不再显示 `unexpected-command`/`LatexString`。
+- 截图：按 v1.7 重拍（版本号）。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.7.apk` 163,512,296 字节（约 155.9 MiB），`app-release.aab` 164,035,863 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 8 / versionName 1.7、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.7` 标签后补充。
 
 ### v1.6 第七轮
 

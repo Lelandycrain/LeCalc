@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateLatex, solveLatex } from './evaluate';
-import { rewritePercents } from './percent';
+import { prepareLatexForParsing, rewritePercents } from './percent';
 import type { AngleMode, MathOutcome } from './types';
 
 function ok(outcome: MathOutcome, label: string) {
@@ -23,6 +23,38 @@ describe('percent rewriting', () => {
     expect(calc('100+10\\%+10\\%').exactPlain).toContain('121');
     expect(calc('200\\times10\\%').exactPlain).toContain('20');
     expect(calc('50\\%').approxPlain).toBe('0.5');
+  });
+});
+
+describe('function scripts and implicit multiplication', () => {
+  it('does not multiply the argument of an unbraced function script', () => {
+    expect(calc('\\log_8(8)').exactPlain).toContain('1');
+    expect(calc('\\log_2(8)').exactPlain).toContain('3');
+    expect(calc('\\log_{2}(8)').exactPlain).toContain('3');
+    expect(calc('\\log_2\\left(8\\right)').exactPlain).toContain('3');
+    expect(calc('\\log_2 8').exactPlain).toContain('3');
+    expect(calc('\\log_2\\sin(30)').exactPlain).toContain('-1');
+    expect(calc('\\sin^2(30)').exactPlain.replace(/\s/g, '')).toContain('1/4');
+    expect(calc('\\cos^2(30)+\\sin^2(30)').exactPlain).toContain('1');
+    expect(prepareLatexForParsing('\\log_8(8)', 'absolute')).toBe('\\log_8(8)');
+    expect(prepareLatexForParsing('\\sin^2(x)', 'absolute')).toBe('\\sin^2(x)');
+    expect(prepareLatexForParsing('\\log_2\\left(8\\right)', 'absolute')).toBe('\\log_2(8)');
+  });
+  it('still inserts explicit multiplication for standalone digit factors', () => {
+    expect(calc('2(3+4)').exactPlain).toContain('14');
+    expect(calc('2^{2}(3)').exactPlain).toContain('12');
+    expect(calc('(2)(3)').exactPlain).toContain('6');
+    expect(prepareLatexForParsing('2(3+4)', 'absolute')).toContain('2\\times (3+4)');
+    expect(prepareLatexForParsing('(2)(3)', 'absolute')).toContain('(2)\\times (3)');
+  });
+  it('does not expose raw engine error JSON as user detail', () => {
+    const failed = calculateLatex('\\sqrt[3](8)', 'RAD', 12);
+    expect(failed.ok).toBe(false);
+    if (!failed.ok) {
+      expect(failed.code).toBe('syntax');
+      expect(failed.message).toBe('无法识别这个数学表达式。');
+      expect(failed.detail).toBeUndefined();
+    }
   });
 });
 

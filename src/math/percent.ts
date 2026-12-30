@@ -114,13 +114,35 @@ export function rewritePercents(latex: string, mode: PercentMode): string {
  * implicit multiplication higher precedence than division (6÷2(1+2)=1); the
  * calculator's documented convention is the usual left-to-right 9.
  */
+const FUNCTION_SCRIPT = /\\(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|sech|csch|asin|acos|atan|acot|asec|acsc|arcsin|arccos|arctan|arccot|arcsec|arccsc|ln|log|exp|min|max|gcd|lcm|det|dim|arg|deg|ker|int|sum|prod|lim|mod|operatorname\{[^{}]*\})\s*$/;
+
+/**
+ * True when a digit ending an unbraced script (\log_2(8), \sin^2(x)) belongs
+ * to a function/operator. The following parenthesis or symbol is that
+ * function's argument, not a factor, so multiplying it would turn
+ * \log_2(8) into \log_2\times (8) and make the parser reject \times.
+ */
+function digitBelongsToFunctionScript(before: string): boolean {
+  // before is the text immediately preceding the digit; the digit itself ends an unbraced script.
+  let head = before.replace(/[\^_]\s*$/, '');
+  if (head === before) return false;
+  // Peel any earlier scripts too: \log_2^2(8) still belongs to \log.
+  for (let guard = 0; guard < 8; guard++) {
+    const stripped = head.replace(/[\^_]\s*(?:\d|[A-Za-z]|\{[^{}]*\})\s*$/, '');
+    if (stripped === head) break;
+    head = stripped;
+  }
+  return FUNCTION_SCRIPT.test(head.replace(/\s+$/, ''));
+}
+
 export function insertExplicitMultiplication(latex: string, functionNames?: ReadonlySet<string>): string {
   let out = latex;
   const multiplication = '\\times ';
+  const keepFunctionArgument = (whole: string, offset: number) => digitBelongsToFunctionScript(whole.slice(0, offset));
   // 2(3+4), 2\left(3+4\right), 2x, 2\pi, 2\sqrt{x}
-  out = out.replace(/(\d)(\s*)(?=(?:\\left\s*)?\()/g, (_m, digit: string, space: string) => digit + multiplication + space);
-  out = out.replace(/(\d)(\s*)(?=\\(?:pi|sqrt|sin|cos|tan|cot|sec|csc|ln|log|exp|frac|operatorname|left|sum|prod|int|lim)\b)/g, (_m, digit: string, space: string) => digit + multiplication + space);
-  out = out.replace(/(\d)(?=[A-Za-z](?![eE][+-]?\d))/g, (_m, digit: string) => digit + multiplication);
+  out = out.replace(/(\d)(\s*)(?=(?:\\left\s*)?\()/g, (match, digit: string, space: string, offset: number, whole: string) => keepFunctionArgument(whole, offset) ? match : digit + multiplication + space);
+  out = out.replace(/(\d)(\s*)(?=\\(?:pi|sqrt|sin|cos|tan|cot|sec|csc|ln|log|exp|frac|operatorname|left|sum|prod|int|lim)\b)/g, (match, digit: string, space: string, offset: number, whole: string) => keepFunctionArgument(whole, offset) ? match : digit + multiplication + space);
+  out = out.replace(/(\d)(?=[A-Za-z](?![eE][+-]?\d))/g, (match, digit: string, offset: number, whole: string) => keepFunctionArgument(whole, offset) ? match : digit + multiplication);
   // (a+b)(c+d), (a+b)x, (a+b)\pi
   out = out.replace(/(\))(\s*)(?=(?:\\left\s*)?\()/g, (_m, close: string, space: string) => close + multiplication + space);
   out = out.replace(/(\))(\s*)(?=\\(?:pi|sqrt|sin|cos|tan|cot|sec|csc|ln|log|exp|frac|operatorname|left|sum|prod|int|lim)\b)/g, (_m, close: string, space: string) => close + multiplication + space);

@@ -90,6 +90,37 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.result-panel__value')).toContainText('3', { timeout: 8000 });
   });
 
+  test('unbraced function scripts parse without spurious multiplication', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const setField = async (selector: string, latex: string) => {
+      await page.locator(selector).first().evaluate((el: any, value: string) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, latex);
+    };
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+    const cases: Array<[string, string]> = [
+      ['\\log_8(8)', '1'],
+      ['\\log_2(8)', '3'],
+      ['\\log_2 8', '3'],
+      ['\\log_2^2(8)', '9'],
+      ['\\sin^2\\left(\\frac{\\pi}{2}\\right)', '1']
+    ];
+    for (const [latex, expected] of cases) {
+      await setField('.calc-stage math-field', latex);
+      await press('等于');
+      await expect(page.locator('.result-panel__value')).toContainText(expected, { timeout: 8000 });
+      await expect(page.locator('.error-banner')).toHaveCount(0);
+      await press('全部清除');
+    }
+    await setField('.calc-stage math-field', '\\sqrt[3](8)');
+    await press('等于');
+    await expect(page.locator('.error-banner')).toContainText('无法识别这个数学表达式。');
+    await expect(page.locator('.error-banner')).not.toContainText('unexpected-command');
+    await expect(page.locator('.error-banner')).not.toContainText('LatexString');
+  });
+
   test('scan panel offers manual crop and multi-formula controls', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

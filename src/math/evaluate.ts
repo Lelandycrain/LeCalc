@@ -70,12 +70,12 @@ function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculato
   try {
     expr = engine.parse(prepared);
   } catch (error) {
-    return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax', undefined, error instanceof Error ? error.message : String(error));
+    return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax');
   }
   let json = expr.json as unknown as MathJson;
   const errors = collectErrors(json);
   if (!expr.isValid || errors.length > 0) {
-    return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax', undefined, errors.join('; ') || undefined);
+    return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax');
   }
   if (functions.length > 0) {
     try {
@@ -90,7 +90,7 @@ function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculato
     }
     const rewrittenErrors = collectErrors(json);
     if (!expr.isValid || rewrittenErrors.length > 0) {
-      return fail('syntax', '自定义函数展开后的表达式无法解析。', rewrittenErrors.join('; ') || undefined);
+      return fail('syntax', '自定义函数展开后的表达式无法解析。');
     }
   }
   const undefinedFunction = findUndefinedFunction(json);
@@ -386,7 +386,7 @@ export function calculateLatex(latex: string, angleMode: AngleMode, digits = 12,
   }
   const evalJson = evaluated.json as unknown as MathJson;
   const evalErrors = collectErrors(evalJson);
-  if (evalErrors.length > 0) return fail('engine-error', undefined, evalErrors.join('; '));
+  if (evalErrors.length > 0) return fail('engine-error');
 
   const invalid = invalidReason(evaluated, parsed.preparedLatex);
   if (invalid) return invalid;
