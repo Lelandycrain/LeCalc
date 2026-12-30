@@ -155,7 +155,7 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 
 - **debug**：调试构建，带调试能力、未做 R8 优化，仅供开发测试；文件自动带 `-debug` 后缀，不要发给普通用户。
 - **release**：经过 R8 压缩优化并用上传密钥签名，是给用户下载安装的 APK（`LeCal-<版本号>.apk`）。
- - **AAB**：Android App Bundle，上传给应用商店发布用；商店会按设备拆分生成 APK。它不能直接安装到手机，普通用户也不需要下载。v1.4 起只内置扫描与手写模型（语音输入已移除），release APK 约 162 MiB、AAB 约 163 MiB，比 v1.3 小约 50 MB；项目仅个人自用，不上架应用商店。
+ - **AAB**：Android App Bundle，上传给应用商店发布用；商店会按设备拆分生成 APK。它不能直接安装到手机，普通用户也不需要下载。v1.4 起只内置扫描与手写模型（语音输入已移除），release APK 约 156 MiB、AAB 约 156 MiB，比 v1.3 小约 56 MiB；项目仅个人自用，不上架应用商店。
 
 权限：INTERNET（Web 版首次加载/按需下载离线模型、在线汇率、可选云端 AI；Android 核心计算与识别可完全离线）、CAMERA（WebView 媒体请求与扫描入口）、VIBRATE（触觉反馈）；v1.4 起已移除 RECORD_AUDIO 与 MODIFY_AUDIO_SETTINGS，不申请麦克风、存储、通讯录或位置权限。
 
@@ -168,10 +168,10 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 - PWA 离线（v1.4 复测）：预缓存 188 项（约 119 MB，应用壳+数学引擎+ONNX Runtime，不含扫描/手写权重）；从“设置 → 离线模型”下载 2 包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
 - 本地模型：Chrome 中验证过 Pix2Text 与 CoMER 推理；v1.4 移除了 Whisper 与全部语音输入代码/测试。并排分栏与四角透视由单元测试和扫描 UI 测试覆盖；真实手机拍照的透视校正效果尚未真机复测。
 - 安卓真机：用户反馈 v1.3 真机验收基本 OK。更早的模拟器（MI 9 / Android 9 / 旧 WebView Chrome 104）曾验证计算、返回键、`f(x)`、`log_b` 与 OCR（`x + 1 = 2`）；旧 WebView 在反复重负载 WASM 推理时曾崩溃，v1.4 已移除语音以降低负载。v1.4 新增的扫描并排分栏/四角透视、程序员多槽记忆/历史和云端 AI 流式输出尚未在真机复测。
-- 安卓发布包：v1.4 本地 release APK 170,341,109 字节（约 162.4 MiB；`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 5 / versionName 1.4）、AAB 170,864,946 字节（约 162.9 MiB），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`（`whisper-base` 已删除）；`aapt2` 确认 Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
-- 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建；`v1.1`、`v1.2`、`v1.3` 标签自动发布 Release，v1.3 标签 run 52494643252 全步骤成功）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
-- 最新发布：[v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3) 附件 `LeCal-1.4.apk`（222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`，由 CI 用 GitHub Secrets 中的密钥签名构建，全部模型内置）；[v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)、[v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 保留旧包。
-- 线上站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.3 构建（主 JS 含 `LeCal v1.3`、`/programmer` 与 NAND 等新功能）。
+- 安卓发布包：v1.4 清理重建后本地 release APK 163,509,536 字节（约 155.9 MiB；`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 5 / versionName 1.4）、AAB 164,033,128 字节（约 156.4 MiB），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`（`whisper-base` 已删除）；`aapt2` 确认 Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。清理前本地曾构建 170,341,109 字节，原因是 `android/app/src/main/assets/public` 残留旧 Web 资源；删除该生成目录并重新 `cap sync`/构建后与 CI 附件（163,509,528 字节）仅差 8 字节。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
+- 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建；`v1.1`、`v1.2`、`v1.3`、`v1.4` 标签自动发布 Release，v1.4 标签 run 52660994657 全步骤成功）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
+- 最新发布：[v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB；SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`，由 CI 用 GitHub Secrets 中的密钥签名构建，含扫描/手写模型）；[v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)、[v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)、[v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 保留旧包。
+- 线上站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.4 构建（主 JS 含 `LeCal v1.4`、`/programmer` 与 NAND 等新功能；语音入口已移除）。
 - 干净克隆复现（较早的提交 0d199dd）：`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm exec cap sync android` 与 Gradle `assembleDebug` 曾全部成功；该提交的树哈希为 `fe18edd7ef30f7261cd9afa539e68b5db8775c9c`。
 
 ## 尚未覆盖 / 后续

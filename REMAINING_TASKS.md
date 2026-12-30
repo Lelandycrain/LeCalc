@@ -16,7 +16,7 @@
 - **README/文档/截图**：README 功能表、离线模型、安卓构建、权限、验证状态与待办同步；全部截图重拍（移除语音面板截图，程序页新增历史/逐位/多槽记忆等展示）；`docs/RELEASE.md`、`docs/PRIVACY.md`、`public/models/NOTICE.md`、`REMAINING_TASKS.md` 同步更新。NOTICE 增加 CoMER 作者与许可联系方式（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
 - **版本**：`versionCode 5`、`versionName 1.4`、`package.json` 1.4.0；侧栏/设置 `LeCal v1.4`。
 - **单元/端到端**：69 项单元测试（10 个文件）与 13 项 Playwright 测试全部通过；离线脚本复测通过（2 个模型包、断网计算 14、OCR `x + 1 = 2`）。
-- **Android 本地构建**：`LeCal-1.4.apk` 170,341,109 字节（约 162.4 MiB），AAB 170,864,946 字节（约 162.9 MiB），模型条目 12 个（仅 `comer`、`pix2text-mfr-1.5`），权限只剩 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER…），签名 CN=LeCal。v1.3 的 222.6 MB 降到 170.3 MB。
+- **Android 本地构建**：清理生成 assets 并重新构建后 `LeCal-1.4.apk` 163,509,536 字节（约 155.9 MiB），AAB 164,033,128 字节（约 156.4 MiB），模型条目 12 个（仅 `comer`、`pix2text-mfr-1.5`），权限只剩 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER…），签名 CN=LeCal。v1.3 的 222.6 MB 降到约 163.5 MB；清理前的本地构建 170,341,109 字节是旧 Web 资源残留。
 
 ### v1.3 第四轮（对齐 Windows 程序员计算器）
 
@@ -63,10 +63,10 @@
 | --- | --- | --- |
 | P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。 |
-| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 待发布后补齐 Release/tag run；本地 APK 170,341,109 字节（约 162.4 MiB），仅内置扫描/手写模型。 |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性需复测。 |
 | P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 待发布后补充 tag run；`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)（`LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。 |
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
@@ -78,8 +78,9 @@
 - 离线回归（`scripts/check-offline.mjs`）：`PACK_ROWS 2`、两个模型包下载成功；断网重算 `14`；断网 OCR 识别 `x + 1 = 2`；`ERRORS []`。
 - 截图：全部截图按 v1.4 重拍，语音面板截图删除；程序员页新增历史卡片、逐位移位行与多槽记忆界面。
 - 云端 AI：用户已反馈真实厂商验证 OK；本轮的流式/测试连接/错误提示由 mock 单元测试和本地端到端测试覆盖。
-- Android 本地构建：先中止了一次误带旧 `whisper-base` 的构建，手动删除 `android/app/src/main/assets/public/models/whisper-base` 与 `android/app/build/intermediates/assets` 后重建成功。`LeCal-1.4.apk` 170,341,109 字节（约 162.4 MiB），`app-release.aab` 170,864,946 字节（约 162.9 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 5 / versionName 1.4、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- 待发布：推送 `v1.4` 标签后补充 CI run、Release 附件大小与 SHA-256、线上站点验证。
+- Android 本地构建：先中止了一次误带旧 `whisper-base` 的构建，手动删除 `android/app/src/main/assets/public/models/whisper-base` 与 `android/app/build/intermediates/assets` 后重建成功；随后又删除整个生成目录 `android/app/src/main/assets/public`，重新 `cap sync` 并做最终清理构建。清理后 `LeCal-1.4.apk` 163,509,536 字节（约 155.9 MiB），`app-release.aab` 164,033,128 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 5 / versionName 1.4、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。清理前本地 170,341,109 字节包含旧 Web 资源，CI 附件 163,509,528 字节（差 8 字节）。
+- CI 与发布：`v1.4` 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)；附件 `LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`。Pages 部署成功；线上主 JS 验证含 `LeCal v1.4`、`/programmer` 与 NAND。
+- 注意：本地 `android/app/src/main/assets/public` 在多次升级后会残留旧 Web 资源（本次本地 APK 170,341,109 字节，CI 干净构建 163,509,528 字节）；已清理生成 assets 并重新同步（只含 `comer` 与 `pix2text-mfr-1.5`），重新本地构建用于最终核对。
 
 ### v1.3 第四轮
 
