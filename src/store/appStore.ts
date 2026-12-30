@@ -120,7 +120,6 @@ export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
 export interface PersistedState {
   settings: Settings;
   calcLatex: string;
-  calcMode: 'basic' | 'scientific';
   calcSecond: boolean;
   memoryLatex: string | null;
   memoryPlain: string | null;
@@ -142,7 +141,6 @@ export interface AppState extends PersistedState {
   setHydrated: (value: boolean) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setCalcLatex: (value: string) => void;
-  setCalcMode: (mode: 'basic' | 'scientific') => void;
   setCalcSecond: (value: boolean) => void;
   setMemory: (plain: string, latex: string) => void;
   clearMemory: () => void;
@@ -266,7 +264,6 @@ export const useAppStore = create<AppState>()(
       shareRequest: null,
       settings: initialSettings,
       calcLatex: '',
-      calcMode: 'scientific',
       calcSecond: false,
       memoryLatex: null,
       memoryPlain: null,
@@ -283,7 +280,6 @@ export const useAppStore = create<AppState>()(
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
-      setCalcMode: (mode) => set({ calcMode: mode }),
       setCalcSecond: (value) => set({ calcSecond: value }),
       setMemory: (plain, latex) => set({ memoryPlain: plain, memoryLatex: latex }),
       clearMemory: () => set({ memoryLatex: null, memoryPlain: null }),
@@ -411,7 +407,6 @@ export const useAppStore = create<AppState>()(
       partialize: (state) => ({
         settings: state.settings,
         calcLatex: state.calcLatex,
-        calcMode: state.calcMode,
         calcSecond: state.calcSecond,
         memoryLatex: state.memoryLatex,
         memoryPlain: state.memoryPlain,

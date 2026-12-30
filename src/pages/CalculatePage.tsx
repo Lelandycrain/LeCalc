@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, History as HistoryIcon, Redo2, SquareFunction, Undo2 } from 'lucide-react';
 import { MathField } from '../input/MathField';
@@ -14,11 +14,6 @@ import { useToastStore } from '../store/toastStore';
 import { displayExponent, displayExponent as showExp } from '../math/format';
 import { parseFunctionDefinition } from '../math/userFunctions';
 
-const MODE_OPTIONS: Array<{ id: 'basic' | 'scientific'; label: string }> = [
-  { id: 'basic', label: '基础' },
-  { id: 'scientific', label: '科学' }
-];
-
 function parseFiniteNumber(plain: string | null | undefined): number | null {
   if (!plain) return null;
   const normalized = plain.replace(/,/g, '').replace(/×10\^/g, 'e').replace(/−/g, '-').replace(/\s+/g, '');
@@ -30,13 +25,11 @@ function parseFiniteNumber(plain: string | null | undefined): number | null {
 export function CalculatePage() {
   const navigate = useNavigate();
   const calcLatex = useAppStore(state => state.calcLatex);
-  const calcMode = useAppStore(state => state.calcMode);
   const calcSecond = useAppStore(state => state.calcSecond);
   const settings = useAppStore(state => state.settings);
   const memoryLatex = useAppStore(state => state.memoryLatex);
   const memoryPlain = useAppStore(state => state.memoryPlain);
   const setCalcLatex = useAppStore(state => state.setCalcLatex);
-  const setCalcMode = useAppStore(state => state.setCalcMode);
   const setCalcSecond = useAppStore(state => state.setCalcSecond);
   const setMemory = useAppStore(state => state.setMemory);
   const clearMemory = useAppStore(state => state.clearMemory);
@@ -213,25 +206,9 @@ export function CalculatePage() {
   };
 
   const usedMemory = !!memoryLatex;
-  const modeOptions = useMemo(() => MODE_OPTIONS, []);
 
   return (
     <div className="page page--calc">
-      <header className="page-header page-header--calc">
-        <div>
-          <p className="eyebrow">CALCULATE · 自然书写</p>
-          <h1>计算</h1>
-          <p className="page-subtitle">顺着思路写下去，结果和过程都留得住。</p>
-        </div>
-        <div className="segmented segmented--mode" role="group" aria-label="计算模式">
-          {modeOptions.map(option => (
-            <button key={option.id} type="button" className={'segmented__item ' + (calcMode === option.id ? 'is-active' : '')} aria-pressed={calcMode === option.id} onClick={() => { setCalcMode(option.id); setMemoryOpen(false); }}>
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </header>
-
       <section className="calculator-card card" aria-label="计算器">
         <div className="calc-topline">
           <div className="calc-status" ref={memoryRef}>
@@ -308,13 +285,13 @@ export function CalculatePage() {
         {!result && !error && !definitionNotice && (
           <div className="calc-hint">
             <HistoryIcon size={15} />
-            <span>{calcLatex ? '按等号或回车求值；结果会自动记入历史。' : '自然书写支持分数、根式、积分与极限；也可以切换科学键盘。'}</span>
+            <span>{calcLatex ? '按等号或回车求值；结果会自动记入历史。' : '自然书写支持分数、根式、积分与极限；科学键盘始终可用。'}</span>
           </div>
         )}
 
         <MathKeypad
           submitKind="equals"
-          showScience={calcMode === 'scientific'}
+          showScience
           showRelations={false}
           second={calcSecond}
           onToggleSecond={() => setCalcSecond(!calcSecond)}

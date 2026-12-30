@@ -599,14 +599,20 @@ test.describe('LeCal core workspaces', () => {
     await expect(primary).toContainText('计算');
     await expect(primary).toContainText('程序员');
     await expect(primary).not.toContainText('求解');
-    await page.getByRole('button', { name: '科学', exact: true }).click();
+    await expect(page.getByRole('button', { name: '基础', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '科学', exact: true })).toHaveCount(0);
     for (const label of ['2', '加上', '3', '乘以', '4', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
     await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
     const fits = async () => page.evaluate(() => {
       const content = document.querySelector('.workspace-content');
       return !!content && content.scrollHeight <= content.clientHeight + 1;
     });
+    const fills = async (selector: string) => page.evaluate((target) => {
+      const card = document.querySelector(target);
+      return !!card && card.getBoundingClientRect().bottom >= window.innerHeight - 16;
+    }, selector);
     expect(await fits()).toBe(true);
+    expect(await fills('.calculator-card')).toBe(true);
 
     await page.getByRole('button', { name: '打开菜单', exact: true }).click();
     const menu = page.getByRole('dialog');
@@ -624,13 +630,14 @@ test.describe('LeCal core workspaces', () => {
       await page.goto('/#/calc');
       await page.waitForSelector('math-field');
       await page.getByRole('button', { name: '全部清除', exact: true }).click();
-      await page.getByRole('button', { name: '科学', exact: true }).click();
-      for (const label of ['2', '加上', '3', '乘以', '4', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
+        for (const label of ['2', '加上', '3', '乘以', '4', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
       await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
       expect(await fits(), 'calc ' + size.width + 'x' + size.height).toBe(true);
+      expect(await fills('.calculator-card'), 'calc fill ' + size.width + 'x' + size.height).toBe(true);
       await page.goto('/#/programmer');
       await expect(page.locator('.prog-keypad-wrap')).toBeVisible();
       expect(await fits(), 'programmer ' + size.width + 'x' + size.height).toBe(true);
+      expect(await fills('.programmer-card'), 'programmer fill ' + size.width + 'x' + size.height).toBe(true);
     }
 
     await page.getByRole('button', { name: '打开程序员工具', exact: true }).click();

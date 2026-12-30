@@ -1295,3 +1295,15 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .prog-tools-button { display: none; align-items: center; gap: 4px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
 .prog-tools-body { display: flex; flex-direction: column; gap: 12px; }
 .prog-tools-body .programmer-side__hint { margin-top: 4px; }
+
+@media (max-width: 1023px) {
+  /* Let the calculator and programmer cards occupy the full remaining viewport height. */
+  .workspace-content > .page.page--calc,
+  .workspace-content > .page.page--programmer { flex: 1 1 auto; min-height: 0; }
+  .page--calc .keypad-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .page--calc .keypad { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .page--calc .science-deck { flex: 0 0 auto; }
+  .page--programmer .prog-keypad-wrap { flex: 1 1 auto; min-height: 0; }
+  .page--programmer .prog-keys { grid-auto-rows: minmax(0, 1fr); }
+  .page--programmer .prog-hex-col { min-height: 0; }
+}

@@ -114,7 +114,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <Info size={18} />
           <div>
             <strong>关于 LeCal</strong>
-            <p>LeCal v1.9 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
+            <p>LeCal v1.10 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
           </div>
         </div>
       </section>
