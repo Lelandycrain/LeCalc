@@ -215,8 +215,9 @@ export function ConvertPage() {
     const next = ALL_CATEGORIES.find(item => item.id === id);
     if (!next) return;
     setCategoryId(id);
-    setFromId(next.units[0].id);
-    setToId(next.units[1]?.id ?? next.units[0].id);
+    const currency = next.kind === 'currency';
+    setFromId(currency ? 'CNY' : next.units[0].id);
+    setToId(currency ? 'CNY' : next.units[1]?.id ?? next.units[0].id);
     setShowManual(false);
     setManualRate('');
   };

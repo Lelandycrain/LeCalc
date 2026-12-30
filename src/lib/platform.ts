@@ -81,8 +81,8 @@ function dataUrlToBase64(dataUrl: string): string {
 }
 
 export async function shareImage(dataUrl: string, filename: string, title: string): Promise<'shared' | 'downloaded' | 'failed'> {
-  try {
-    if (isNative()) {
+  if (isNative()) {
+    try {
       const written = await Filesystem.writeFile({
         path: filename,
         data: dataUrlToBase64(dataUrl),
@@ -90,9 +90,10 @@ export async function shareImage(dataUrl: string, filename: string, title: strin
       });
       await Share.share({ title, files: [written.uri], dialogTitle: title });
       return 'shared';
+    } catch {
+      // Do not fall through to an <a download> inside Android WebView: it silently does nothing.
+      return 'failed';
     }
-  } catch {
-    // fall through
   }
   try {
     const blob = await (await fetch(dataUrl)).blob();
@@ -101,8 +102,39 @@ export async function shareImage(dataUrl: string, filename: string, title: strin
       await navigator.share({ title, files: [file] });
       return 'shared';
     }
+  } catch (error) {
+    if (String(error).toLowerCase().includes('abort')) return 'failed';
+    // otherwise fall through to download
+  }
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    downloadBlob(filename, blob);
+    return 'downloaded';
   } catch {
-    // fall through to download
+    return 'failed';
+  }
+}
+
+/**
+ * Save a generated image. On Android write to the public Documents folder first
+ * (with the system share sheet as a fallback); on the web use a browser download.
+ */
+export async function saveImageFile(dataUrl: string, filename: string): Promise<'saved' | 'shared' | 'downloaded' | 'failed'> {
+  if (isNative()) {
+    const base64 = dataUrlToBase64(dataUrl);
+    try {
+      await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Documents, recursive: true });
+      return 'saved';
+    } catch {
+      // Android 10 and older may not allow public Documents; fall back to sharing a cache file.
+    }
+    try {
+      const written = await Filesystem.writeFile({ path: filename, data: base64, directory: Directory.Cache });
+      await Share.share({ title: '保存图片', files: [written.uri], dialogTitle: '保存或分享图片' });
+      return 'shared';
+    } catch {
+      return 'failed';
+    }
   }
   try {
     const blob = await (await fetch(dataUrl)).blob();

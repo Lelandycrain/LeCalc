@@ -4,7 +4,7 @@ import { Check, Copy, Download, Image as ImageIcon, Share2 } from 'lucide-react'
 import { Brand } from './Brand';
 import { MathFormula } from './MathFormula';
 import { Modal } from './Modal';
-import { copyText, shareImage, shareText } from '../lib/platform';
+import { copyText, saveImageFile, shareImage, shareText } from '../lib/platform';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 
@@ -16,10 +16,17 @@ export function ShareSheet() {
   const showToast = useToastStore(state => state.showToast);
   const [format, setFormat] = useState<ShareFormat>('plain');
   const [busy, setBusy] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (request) setFormat('plain');
+    if (!request) return;
+    setFormat('plain');
+    setImageUrl(null);
+    setImageError(null);
+    setImageBusy(false);
   }, [request]);
 
   const text = useMemo(() => {
@@ -41,29 +48,55 @@ export function ShareSheet() {
 
   const makeImage = async (): Promise<string | null> => {
     if (!cardRef.current) return null;
-    try {
-      return await toPng(cardRef.current, {
-        pixelRatio: 2,
-        cacheBust: true,
-        backgroundColor: '#f5f1e8'
-      });
-    } catch {
-      return null;
+    // Some WebViews/browsers fail while embedding fonts; retry without embedded fonts and at a lower scale.
+    const attempts = [
+      { pixelRatio: 2, cacheBust: true, backgroundColor: '#f5f1e8' },
+      { pixelRatio: 2, cacheBust: false, backgroundColor: '#f5f1e8', skipFonts: true },
+      { pixelRatio: 1.5, backgroundColor: '#f5f1e8', skipFonts: true }
+    ];
+    for (const options of attempts) {
+      try {
+        const url = await toPng(cardRef.current, options);
+        if (url) return url;
+      } catch {
+        // try the next fallback
+      }
     }
+    return null;
+  };
+
+  const prepareImage = async (): Promise<string | null> => {
+    setImageBusy(true);
+    setImageError(null);
+    const url = await makeImage();
+    setImageBusy(false);
+    if (url) setImageUrl(url);
+    else setImageError('图片生成失败，可尝试换浏览器，或先复制文字分享。');
+    return url;
+  };
+
+  const selectFormat = (next: ShareFormat) => {
+    setFormat(next);
+    if (next !== 'image') return;
+    setImageUrl(null);
+    setImageError(null);
+    setImageBusy(false);
+    window.setTimeout(() => { void prepareImage(); }, 80);
   };
 
   const shareCurrent = async () => {
     setBusy(true);
     try {
       if (format === 'image') {
-        const dataUrl = await makeImage();
+        const dataUrl = imageUrl ?? await makeImage();
         if (!dataUrl) {
           showToast('图片生成失败，请先复制文字分享');
           return;
         }
         const result = await shareImage(dataUrl, 'lecal-result.png', request.title);
-        if (result === 'downloaded') showToast('图片已保存到下载');
-        else if (result === 'failed') showToast('分享没有完成');
+        if (result === 'shared') showToast('已打开分享');
+        else if (result === 'downloaded') showToast('当前浏览器不能直接分享图片，已改为下载');
+        else showToast('分享没有完成，可长按或右键图片保存');
       } else {
         const result = await shareText({ title: request.title, text });
         if (result === 'copied') showToast('此设备不能唤起分享，内容已复制');
@@ -76,18 +109,18 @@ export function ShareSheet() {
 
   const downloadCurrent = async () => {
     if (format !== 'image') return;
-    const dataUrl = await makeImage();
-    if (!dataUrl) { showToast('图片生成失败'); return; }
-    const blob = await (await fetch(dataUrl)).blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'lecal-result.png';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    showToast('图片已保存');
+    setBusy(true);
+    try {
+      const dataUrl = imageUrl ?? await makeImage();
+      if (!dataUrl) { showToast('图片生成失败，请先复制文字分享'); return; }
+      const result = await saveImageFile(dataUrl, 'lecal-result.png');
+      if (result === 'saved') showToast('图片已保存到 Documents/lecal-result.png');
+      else if (result === 'shared') showToast('已打开系统分享，可保存到相册或文件');
+      else if (result === 'downloaded') showToast('图片已保存到下载');
+      else showToast('保存没有完成，可长按或右键图片保存');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -99,7 +132,7 @@ export function ShareSheet() {
           ['latex', 'LaTeX'],
           ...(hasCard ? [['image', '图片卡片'] as [ShareFormat, string]] : [])
         ] as Array<[ShareFormat, string]>).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={format === id} className={'chip ' + (format === id ? 'chip--active' : '')} onClick={() => setFormat(id)}>
+          <button key={id} type="button" role="tab" aria-selected={format === id} className={'chip ' + (format === id ? 'chip--active' : '')} onClick={() => selectFormat(id)}>
             {id === 'image' && <ImageIcon size={14} />}
             {label}
           </button>
@@ -107,6 +140,9 @@ export function ShareSheet() {
       </div>
       <div className="share-preview">
         {format === 'image' && request.card ? (
+          imageUrl ? (
+            <img className="share-card-image" src={imageUrl} alt="LeCal 分享图片预览" />
+          ) : (
           <div className="share-card" ref={cardRef}>
             <div className="share-card__header">
               <Brand compact markOnly />
@@ -128,20 +164,21 @@ export function ShareSheet() {
               <span>{new Date().toLocaleDateString('zh-CN')}</span>
             </div>
           </div>
+          )
         ) : (
           <pre className="share-preview__text" data-format={format}>{text}</pre>
         )}
       </div>
       <div className="share-note">
-        {format === 'image' ? '图片只包含这一条结果，不会带上历史里的其他内容。' : format === 'markdown' ? 'Markdown 中的公式可按设置用 $/$$ 或 \\(/\\[ 渲染。' : format === 'latex' ? '这是可粘贴到 LaTeX 编辑器或笔记软件里的源码。' : '纯文本适合发消息，公式不依赖渲染环境。'}
+        {format === 'image' ? (imageError || (imageBusy ? '正在生成图片…' : '图片只包含这一条结果，不会带上历史里的其他内容；可长按或右键图片保存。')) : format === 'markdown' ? 'Markdown 中的公式可按设置用 $/$$ 或 \\(/\\[ 渲染。' : format === 'latex' ? '这是可粘贴到 LaTeX 编辑器或笔记软件里的源码。' : '纯文本适合发消息，公式不依赖渲染环境。'}
       </div>
       <div className="share-actions">
         {format !== 'image' ? (
           <button type="button" className="button button--secondary" onClick={copyCurrent}><Copy size={16} />复制内容</button>
         ) : (
-          <button type="button" className="button button--secondary" onClick={downloadCurrent}><Download size={16} />保存图片</button>
+          <button type="button" className="button button--secondary" onClick={downloadCurrent} disabled={busy || imageBusy}><Download size={16} />保存图片</button>
         )}
-        <button type="button" className="button button--primary" onClick={shareCurrent} disabled={busy}>
+        <button type="button" className="button button--primary" onClick={shareCurrent} disabled={busy || imageBusy}>
           {busy ? <span className="spinner" aria-hidden="true" /> : <Share2 size={16} />}
           {busy ? '准备中…' : '分享'}
         </button>

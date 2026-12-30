@@ -1,11 +1,25 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第十二轮：v1.11）。
+更新时间：2026-12-30（第十三轮：v1.12）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.12 第十三轮（汇率默认、分享图片保存与分享修复）
+
+- **汇率默认**：在 `ConvertPage.selectCategory` 中对货币类工具设置 `fromId = 'CNY'`、`toId = 'CNY'`，即选择“汇率转换”后默认从人民币到人民币；其他单位工具仍使用各自前两个默认单位。
+- **分享图片修复**：
+  - ShareSheet 在“图片卡片”页签预览生成后的 PNG（`share-card-image`，可直接长按/右键保存），不再只显示 DOM 卡片；切换到图片页签后自动生成并缓存 data URL，点击保存/分享直接使用缓存，避免 `toPng` 耗时导致 Web Share 用户激活失效。
+  - `toPng` 增加三级回退：默认（嵌入字图、cacheBust）→ `skipFonts: true` → 较低倍率 `1.5` + `skipFonts`，提高 Android WebView/部分浏览器生成成功率。
+  - **Android 保存图片**：原来用浏览器 `<a download>`（Android WebView 静默无效）。新增 `saveImageFile`：先 `Filesystem.writeFile` 到 `Directory.Documents/lecal-result.png`；失败（Android 10 及以下公共目录权限等）回退写入 Cache 后调用系统分享（用户可保存到相册/文件）；再失败提示长按/右键保存。保存/分享成功与否按真实结果给 toast。
+  - **Android 分享图片**：`shareImage` 原生分支失败时不再落入 Web `<a download>` 并误报“已保存到下载”，改为返回失败；取消分享返回失败提示。
+  - **Web 分享图片**：优先 `navigator.share({ files })`；分享被用户取消返回失败；浏览器不支持/失败时回退下载并明确提示“当前浏览器不能直接分享图片，已改为下载”；下载/生成失败提示可长按或右键图片保存。
+  - CSS：新增 `.share-card-image`（最大宽 520px、圆角/阴影）；修复 share-note 在生成中/失败时的状态提示；图片生成中禁用保存/分享按钮。
+- **测试**：e2e 的分享用例新增：图片卡片生成后 `.share-card-image` 出现且 src 为 `data:image/png`；保存图片触发下载；在屏蔽 `navigator.share/canShare` 后点击分享仍能回退下载 `lecal-result.png`。换算页用例新增选择汇率转换后 `#convert-from`/`#convert-to` 均为 `CNY`、结果显示 1。总数仍为 84 单元 / 22 e2e。
+- **版本**：`versionCode 13`、`versionName 1.12`、`package.json` 1.12.0；侧栏/设置/菜单 `LeCal v1.12`。
+- **文档/截图**：README 新增“分享图片”说明，更新验证与真机待确认项；截图按 v1.12 重拍；`docs/RELEASE.md`、`public/models/NOTICE.md` 更新。
 
 ### v1.11 第十二轮（程序员铺满、小数点、复制菜单、换算工具补全）
 
@@ -146,7 +160,7 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。v1.8 已发布：[Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8) 附件 `LeCal-1.8.apk`（163,512,328 字节，约 155.9 MiB，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`），CI run 52681014318 全步骤成功；仅内置扫描/手写模型。v1.9 已发布：[Release v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9) 附件 `LeCal-1.9.apk`（163,513,132 字节，约 155.9 MiB，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`），CI run 52691603034 全步骤成功；仅内置扫描/手写模型。v1.10 已发布：[Release v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10) 附件 `LeCal-1.10.apk`（163,513,000 字节，约 155.9 MiB，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`），CI run 52697945607 全步骤成功；仅内置扫描/手写模型。v1.11 已发布：[Release v1.11](https://github.com/Lelandycrain/LeCal/releases/tag/v1.11) 附件 `LeCal-1.11.apk`（163,519,324 字节，约 155.9 MiB，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`），CI run 52704941880 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
@@ -155,6 +169,17 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.12 第十三轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：84 项全部通过（12 个测试文件）。
+- Playwright：22 项全部通过；分享用例验证 PNG 预览生成、保存下载、分享回退下载；换算用例验证汇率默认 CNY→CNY。
+- 浏览器验证（Chrome 模拟）：图片卡片生成 data:image/png 预览并显示；保存/分享回退均产生下载；换算页汇率默认人民币→人民币结果为 1。
+- Android 真机：Documents 写入、系统分享缓存文件、WebView 中图片生成回退仍需真机确认。
+- 截图：全部按 v1.12 重拍（分享图片卡片仍展示生成前实时卡片/预览逻辑）。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.12.apk` 163,519,668 字节（约 155.9 MiB），`app-release.aab` 164,043,262 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 13 / versionName 1.12、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.12` 标签后补充。
 
 ### v1.11 第十二轮
 

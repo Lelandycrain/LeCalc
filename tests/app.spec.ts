@@ -15,11 +15,23 @@ test.describe('LeCal core workspaces', () => {
     await page.getByRole('button', { name: '分享', exact: true }).click();
     await expect(page.locator('.share-sheet')).toBeVisible();
     await page.getByRole('tab', { name: '图片卡片' }).click();
+    const preview = page.locator('.share-card-image');
+    await expect(preview).toBeVisible({ timeout: 15000 });
+    expect(await preview.getAttribute('src')).toMatch(/^data:image\/png/);
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 15000 }),
       page.getByRole('button', { name: /保存图片/ }).click()
     ]);
     expect(download.suggestedFilename()).toBe('lecal-result.png');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    });
+    const [shareDownload] = await Promise.all([
+      page.waitForEvent('download', { timeout: 15000 }),
+      page.locator('.share-sheet').getByRole('button', { name: '分享', exact: true }).click()
+    ]);
+    expect(shareDownload.suggestedFilename()).toBe('lecal-result.png');
     await page.locator('.share-sheet .modal__close').click();
     await page.getByRole('button', { name: '历史记录', exact: true }).click();
     await expect(page.locator('.history-item')).toHaveCount(1);
@@ -699,6 +711,10 @@ test.describe('LeCal core workspaces', () => {
     await expect(bmi).toContainText('22.5');
     await expect(bmi).toContainText('正常');
     await expect(await pick('进制转换')).toContainText('11111111');
+    await page.getByRole('tab', { name: '汇率转换', exact: true }).click();
+    await expect(page.locator('#convert-from')).toHaveValue('CNY');
+    await expect(page.locator('#convert-to')).toHaveValue('CNY');
+    await expect(page.locator('.convert-result__number')).toContainText('1');
     await page.getByRole('tab', { name: '长度转换', exact: true }).click();
     await expect(page.locator('#convert-value')).toHaveValue('1');
     await page.locator('#convert-to').selectOption('cm');
