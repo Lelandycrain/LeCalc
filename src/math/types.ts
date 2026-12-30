@@ -87,9 +87,28 @@ export interface SampleResult {
   discontinuities?: number[];
 }
 
+export interface ProgrammerHistoryData {
+  expression: string;
+  /** Unsigned decimal bit pattern; format with base + width when showing. */
+  value: string;
+  base: 2 | 8 | 10 | 16;
+  width: 8 | 16 | 32 | 64;
+}
+
+export interface AiHistoryData {
+  provider: string;
+  model: string;
+  question: string;
+  image: boolean;
+  title?: string;
+  approach?: string;
+  answer: string;
+  answerLatex?: string;
+}
+
 export interface HistoryEntry {
   id: string;
-  workspace: 'calc' | 'solve' | 'graph';
+  workspace: 'calc' | 'solve' | 'graph' | 'programmer' | 'ai';
   inputLatex: string;
   inputPlain: string;
   label: '=' | '≈';
@@ -101,6 +120,10 @@ export interface HistoryEntry {
   createdAt: number;
   angleMode: AngleMode;
   kind?: ResultKind;
+  /** Present when workspace === 'programmer'. */
+  programmer?: ProgrammerHistoryData;
+  /** Present when workspace === 'ai'. */
+  ai?: AiHistoryData;
 }
 
 export const ERROR_MESSAGES: Record<MathErrorCode, string> = {

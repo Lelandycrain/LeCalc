@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Copy, Trash2 } from 'lucide-react';
 import { copyText } from '../lib/platform';
 import {
@@ -37,12 +38,20 @@ export function ProgrammerPage() {
   const showToast = useToastStore(state => state.showToast);
   const programmer = useAppStore(state => state.programmer);
   const updateProgrammer = useAppStore(state => state.updateProgrammer);
+  const allHistory = useAppStore(state => state.history);
+  const addHistory = useAppStore(state => state.addHistory);
+  const clearHistoryWorkspace = useAppStore(state => state.clearHistoryWorkspace);
+  const angleMode = useAppStore(state => state.settings.angleMode);
+  const location = useLocation();
+  const navigate = useNavigate();
   const inputBase = programmer.inputBase;
   const width = programmer.width;
   const shiftMode = programmer.shiftMode;
   const carry: bigint = programmer.carry ? 1n : 0n;
   const memorySlots = programmer.memory;
-  const history = programmer.history;
+  const history = useMemo(() => allHistory.flatMap(entry => entry.workspace === 'programmer' && entry.programmer
+    ? [{ id: entry.id, ...entry.programmer, createdAt: entry.createdAt }]
+    : []), [allHistory]);
   const setInputBase = (value: NumBase) => updateProgrammer({ inputBase: value });
   const setWidth = (value: BitWidth) => updateProgrammer({ width: value });
   const setShiftMode = (value: ShiftMode) => updateProgrammer({ shiftMode: value });
@@ -213,11 +222,17 @@ export function ProgrammerPage() {
     setEntry('');
     setResult(outcome.value);
     setCarry(outcome.carry ?? 0n);
-    updateProgrammer({
-      history: [
-        { id: newId('ph'), expression: rendered, value: outcome.value.toString(), base: inputBase, width, createdAt: Date.now() },
-        ...history
-      ].slice(0, 30)
+    const display = formatBase(outcome.value, inputBase, width);
+    addHistory({
+      workspace: 'programmer',
+      inputLatex: rendered,
+      inputPlain: rendered,
+      label: '=',
+      exactLatex: display,
+      exactPlain: display,
+      angleMode,
+      kind: 'number',
+      programmer: { expression: rendered, value: outcome.value.toString(), base: inputBase, width }
     });
   };
 
@@ -338,7 +353,7 @@ export function ProgrammerPage() {
     setResult(maskToWidth(BigInt(item.value), item.width));
   };
 
-  const clearHistory = () => updateProgrammer({ history: [] });
+  const clearHistory = () => clearHistoryWorkspace('programmer');
 
   const stepShift = (direction: 'left' | 'right') => {
     setError(null);
@@ -346,6 +361,18 @@ export function ProgrammerPage() {
     applyCurrent(shifted.value);
     updateProgrammer({ carry: shifted.carry ? 1 : 0 });
   };
+
+  useEffect(() => {
+    const state = location.state as { programmerRecall?: { value: string; base: NumBase; width: BitWidth; expression: string } } | null;
+    const recall = state?.programmerRecall;
+    if (!recall) return;
+    setError(null);
+    setTokens([]);
+    setEntry('');
+    setLastTokens(null);
+    setResult(maskToWidth(BigInt(recall.value), recall.width));
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
 
   useEffect(() => {
     const handleShortcut = (key: string): boolean => {

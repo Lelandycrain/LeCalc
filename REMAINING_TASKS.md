@@ -1,11 +1,19 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第五轮：v1.4）。
+更新时间：2026-12-30（第六轮：v1.5）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.5 第六轮（修复计算记忆、统一历史与绘图键盘）
+
+- **计算页内存寄存器修复**：`.calc-topline` 提高层级（z-index: 5），解决内存浮层被下方 MathLive 输入框遮住导致 MC/MR/M+/M− 点不到的问题；新增 **MS** 按钮（内存浮层改为 5 列）；修复空内存按 M− 仍存正数的问题（现在存入负数）；`parseFiniteNumber` 改为严格数值正则，支持科学记数法（e/E）并继续接受 `×10^`；无内存时 MC/MR 禁用。
+- **全局历史整合**：`HistoryEntry.workspace` 扩展 `programmer | ai` 并新增可选 `programmer` / `ai` 数据字段；`HistoryDrawer` 新增“程序员”“云端 AI”筛选项、标签与自定义条目渲染，支持复制、回填；程序员回填会切换到对应进制/字长并把结果载入程序员页；云端 AI 回填题目文字（图片不存入历史）；AI 历史写入 `addHistory`；程序员本地历史改为从全局 history 派生，不再重复存储；新增 `clearHistoryWorkspace`。格式化导出支持新工作区（Markdown/LaTeX/纯文本）。
+- **绘图页键盘**：`MathField` 不再设置 `autoRegister={false}`，绘图表达式注册到活动编辑器；绘图侧栏加入完整 `MathKeypad`（科学函数、关系符号、2nd），点击表达式后用键盘输入；“键盘输入”工具按钮可重新聚焦活动表达式。
+- **文档**：README 功能表新增“历史”行，更新计算内存、绘图键盘、测试数量（70 unit / 16 e2e）、待办与 CoMER 个人使用说明；`docs/RELEASE.md`、`docs/PRIVACY.md`、`public/models/NOTICE.md` 同步；截图按 v1.5 重拍（绘图页含键盘）。
+- **版本**：`versionCode 6`、`versionName 1.5`、`package.json` 1.5.0；侧栏/设置 `LeCal v1.5`。
 
 ### v1.4 第五轮（移除语音、补齐程序员/云端 AI/扫描）
 
@@ -61,15 +69,23 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。 |
-| P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。 |
-| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。 |
-| P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性需复测。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归。 |
+| P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 待发布后补充 Release 数据。 |
+| P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
 | P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
 | P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)（`LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。 |
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.5 第六轮
+
+- `pnpm typecheck`、`pnpm test`：70 项全部通过（10 个测试文件）；新增 `formats.test.ts` 对程序员/AI 历史导出的覆盖。
+- Playwright：16 项全部通过；新增计算页内存 MS/M+/M−/MR/MC（含空内存 M− 为负、MR 回填）、绘图页屏幕键盘与键盘工具聚焦、历史抽屉程序员筛选与回填；云端 AI 用例增加历史条目断言。
+- 截图：全部截图按 v1.5 重拍；绘图页现在包含屏幕数学键盘。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.5.apk` 163,511,000 字节（约 155.9 MiB），`app-release.aab` 164,034,587 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 6 / versionName 1.5、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- 待发布：推送 `v1.5` 标签后补充 CI/Release 数据。
 
 ### v1.4 第五轮
 
@@ -126,6 +142,6 @@
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm cap:sync`（同步扫描、手写模型；确认 assets 中没有旧 `whisper-base`）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.4-debug.apk`）。自动发版：推送 `v1.4` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
+- 安卓：`pnpm build` → `pnpm cap:sync`（同步扫描、手写模型；确认 assets 中没有旧 `whisper-base`；如之前生成过 assets 可先删除 `android/app/src/main/assets/public` 避免残留旧 Web 资源）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.5-debug.apk`）。自动发版：推送 `v1.5` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
 - 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

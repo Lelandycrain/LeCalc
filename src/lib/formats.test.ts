@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyMarkdown, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
+import { historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
 import { normalizeRecognizedLatex } from '../input/latexText';
 import type { HistoryEntry, MathSuccess } from '../math/types';
 import type { NotePage } from '../store/appStore';
@@ -30,6 +30,26 @@ describe('copy and export formats', () => {
     expect(md).toContain('$1\\div3$');
     expect(md).toContain('\\approx');
   });
+  it('exports programmer and AI history entries as plain records', () => {
+    const programmer: HistoryEntry = {
+      id: 'p1', workspace: 'programmer', inputLatex: '5 + 3', inputPlain: '5 + 3', label: '=',
+      exactLatex: '8', exactPlain: '8', createdAt: 0, angleMode: 'RAD', kind: 'number',
+      programmer: { expression: '5 + 3', value: '8', base: 10, width: 64 }
+    };
+    const ai: HistoryEntry = {
+      id: 'a1', workspace: 'ai', inputLatex: 'solve x', inputPlain: 'solve x', label: '=',
+      exactLatex: 'x=2', exactPlain: 'x=2', createdAt: 0, angleMode: 'RAD', kind: 'expression',
+      ai: { provider: 'DeepSeek', model: 'deepseek-chat', question: 'solve x', image: false, answer: 'x=2' }
+    };
+    const md = historyMarkdown([programmer, ai], 'dollar');
+    expect(md).toContain('| 程序员 |');
+    expect(md).toContain('| 云端 AI |');
+    expect(md).toContain('5 + 3');
+    expect(historyPlain([programmer, ai])).toContain('[程序员] 5 + 3 = 8');
+    expect(historyPlain([programmer, ai])).toContain('[云端 AI] solve x = x=2');
+    expect(historyLatex([programmer])).toContain('\\text{5 + 3}');
+  });
+
   it('exports notes Markdown and LaTeX with relative image paths', () => {
     const page: NotePage = {
       id: 'p1', title: '测试笔记', createdAt: 0, updatedAt: 0,

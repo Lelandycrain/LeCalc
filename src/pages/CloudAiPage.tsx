@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { Modal } from '../components/Modal';
@@ -23,7 +23,10 @@ function guideFromSolution(solution: AiSolution): SolutionGuide | null {
 
 export function CloudAiPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const ai = useAppStore(state => state.ai);
+  const addHistory = useAppStore(state => state.addHistory);
+  const angleMode = useAppStore(state => state.settings.angleMode);
   const fileRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState<PreparedAiImage | null>(null);
@@ -39,6 +42,16 @@ export function CloudAiPage() {
   const solution = result?.solution ?? null;
   const guide = solution ? guideFromSolution(solution) : null;
   const hasInput = !!text.trim() || !!image;
+
+  useEffect(() => {
+    const recall = (location.state as { aiRecall?: { question: string; image: boolean } } | null)?.aiRecall;
+    if (!recall) return;
+    setText(recall.question || '');
+    setResult(null);
+    setStreamText('');
+    setError(recall.image && !recall.question ? '历史记录只保存题目文字，不保存图片；请重新上传题目图片后再发送。' : null);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
 
   const chooseImage = async (file: File | undefined) => {
     if (!file) return;
@@ -83,6 +96,27 @@ export function CloudAiPage() {
         onDelta: delta => setStreamText(current => (current + delta).slice(-12000))
       });
       setResult(response);
+      const answerText = response.solution?.answer || response.raw.slice(0, 300);
+      addHistory({
+        workspace: 'ai',
+        inputLatex: text.trim() || '题目图片',
+        inputPlain: text.trim() || '题目图片',
+        label: '=',
+        exactLatex: response.solution?.answerLatex ?? '',
+        exactPlain: answerText,
+        angleMode,
+        kind: 'expression',
+        ai: {
+          provider: aiProviderLabel(ai),
+          model: ai.model,
+          question: text.trim(),
+          image: !!image,
+          title: response.solution?.title,
+          approach: response.solution?.approach,
+          answer: answerText,
+          answerLatex: response.solution?.answerLatex
+        }
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 请求没有完成。');
     } finally {

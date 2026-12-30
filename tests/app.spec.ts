@@ -282,6 +282,13 @@ test.describe('LeCal core workspaces', () => {
     expect(capturedBody.messages[1].content).toContain('x²-5x+6=0');
     expect(capturedHeaders.authorization).toBe('Bearer test-key');
     expect(JSON.stringify(capturedBody)).not.toContain('test-key');
+
+    await page.getByRole('button', { name: '历史记录', exact: true }).click();
+    await page.getByRole('tab', { name: '云端 AI', exact: true }).click();
+    const aiHistory = page.locator('.history-item').first();
+    await expect(aiHistory).toContainText('一元二次方程');
+    await expect(aiHistory).toContainText('x₁=2，x₂=3');
+    await expect(aiHistory).toContainText('mock-vision');
   });
 
   test('programmer calculator converts bases, masks word size and evaluates bitwise ops', async ({ page }) => {
@@ -441,5 +448,72 @@ test.describe('LeCal core workspaces', () => {
     await page.locator('.prog-history-item').first().click();
     await expect(page.getByRole('button', { name: /以 HEX 为输入进制/ })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 F' })).toBeVisible();
+  });
+
+  test('calculator memory popover works with MS, M+, M−, MR and MC', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+    const openMemory = async () => { await page.locator('.status-chip--memory').click(); await expect(page.getByRole('dialog', { name: '内存' })).toBeVisible(); };
+    await press('全部清除');
+    await press('5');
+    await press('等于');
+    await expect(page.locator('.result-panel__value')).toContainText('5', { timeout: 8000 });
+    await openMemory();
+    await page.getByRole('button', { name: 'MS', exact: true }).click();
+    await expect(page.locator('.status-chip--memory')).toContainText('5');
+    await press('全部清除');
+    await press('3');
+    await press('等于');
+    await openMemory();
+    await page.getByRole('button', { name: 'M+', exact: true }).click();
+    await expect(page.locator('.status-chip--memory')).toContainText('8');
+    await openMemory();
+    await page.getByRole('button', { name: 'M−', exact: true }).click();
+    await expect(page.locator('.status-chip--memory')).toContainText('5');
+    await openMemory();
+    await page.getByRole('button', { name: 'MC', exact: true }).click();
+    await press('全部清除');
+    await press('7');
+    await press('等于');
+    await openMemory();
+    await page.getByRole('button', { name: 'M−', exact: true }).click();
+    await expect(page.locator('.status-chip--memory')).toContainText('-7');
+    await press('全部清除');
+    await openMemory();
+    await page.getByRole('button', { name: 'MR', exact: true }).click();
+    await expect.poll(async () => page.locator('math-field').first().evaluate((el: any) => el.value)).toContain('-7');
+  });
+
+  test('graph page supports the on-screen math keypad and focus', async ({ page }) => {
+    await page.goto('/#/graph');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '添加曲线', exact: true }).click();
+    await expect(page.locator('.graph-expr')).toHaveCount(3);
+    const lastField = page.locator('.graph-expr math-field').last();
+    await lastField.click();
+    await page.getByRole('button', { name: '7', exact: true }).click();
+    await expect.poll(async () => lastField.evaluate((el: any) => el.value)).toContain('7');
+    await page.getByRole('button', { name: '键盘输入', exact: true }).click();
+    await expect.poll(async () => page.evaluate(() => document.activeElement?.tagName)).toBe('MATH-FIELD');
+  });
+
+  test('history drawer includes programmer entries and restores them', async ({ page }) => {
+    await page.goto('/#/programmer');
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+    await press('5');
+    await press('加');
+    await press('3');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 8' })).toBeVisible();
+    await press('全部清除');
+    await page.getByRole('button', { name: '历史记录', exact: true }).click();
+    await page.getByRole('tab', { name: '程序员', exact: true }).click();
+    const item = page.locator('.history-item').first();
+    await expect(item).toContainText('5 + 3');
+    await expect(item).toContainText('8');
+    await item.getByRole('button', { name: '回填', exact: true }).click();
+    await expect(page).toHaveURL(/#\/programmer$/);
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 8' })).toBeVisible();
   });
 });

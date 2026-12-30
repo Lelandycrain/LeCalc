@@ -21,8 +21,8 @@ const MODE_OPTIONS: Array<{ id: 'basic' | 'scientific'; label: string }> = [
 
 function parseFiniteNumber(plain: string | null | undefined): number | null {
   if (!plain) return null;
-  if (/i|∞|[a-zA-Z]/.test(plain)) return null;
-  const normalized = plain.replace(/,/g, '').replace(/×10\^/g, 'e').replace(/−/g, '-');
+  const normalized = plain.replace(/,/g, '').replace(/×10\^/g, 'e').replace(/−/g, '-').replace(/\s+/g, '');
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) return null;
   const value = Number(normalized);
   return Number.isFinite(value) ? value : null;
 }
@@ -141,13 +141,33 @@ export function CalculatePage() {
   };
 
   const currentMemoryNumber = () => parseFiniteNumber(memoryPlain);
+  const currentResultValue = () => result ? parseFiniteNumber(result.approxPlain ?? result.exactPlain) : null;
+
+  const storeCurrentResult = () => {
+    if (!result) {
+      showToast('先求值，再存入内存');
+      return false;
+    }
+    const value = currentResultValue();
+    if (value === null) {
+      showToast('内存只保存有限实数；复数或符号结果不能存入');
+      return false;
+    }
+    setMemory(result.approxPlain ?? result.exactPlain, result.approxLatex ?? result.exactLatex);
+    setMemoryOpen(false);
+    return true;
+  };
+
+  const memoryStore = () => {
+    if (storeCurrentResult()) showToast('已存入内存');
+  };
 
   const memoryAdd = (sign: 1 | -1) => {
     if (!result) {
-      showToast('先求值，再把结果存入内存');
+      showToast('先求值，再使用 M+ / M−');
       return;
     }
-    const value = parseFiniteNumber(result.approxPlain ?? result.exactPlain);
+    const value = currentResultValue();
     if (value === null) {
       showToast('内存只保存有限实数；复数或符号结果不能做 M+ / M−');
       return;
@@ -160,8 +180,11 @@ export function CalculatePage() {
       }
       const next = existing + sign * value;
       setMemory(String(next), String(next));
-    } else {
+    } else if (sign === 1) {
       setMemory(result.approxPlain ?? result.exactPlain, result.approxLatex ?? result.exactLatex);
+    } else {
+      const negative = String(-value);
+      setMemory(negative, negative);
     }
     setMemoryOpen(false);
     showToast(sign === 1 ? '已加入内存' : '已从内存减去');
@@ -226,10 +249,11 @@ export function CalculatePage() {
                     <strong>{usedMemory ? displayExponent(memoryPlain ?? '') : '0'}</strong>
                   </div>
                   <div className="memory-popover__grid">
-                    <button type="button" className="mini-button" onClick={() => { clearMemory(); setMemoryOpen(false); showToast('内存已清空'); }}>MC</button>
-                    <button type="button" className="mini-button" onClick={memoryRecall}>MR</button>
+                    <button type="button" className="mini-button" disabled={!usedMemory} onClick={() => { clearMemory(); setMemoryOpen(false); showToast('内存已清空'); }}>MC</button>
+                    <button type="button" className="mini-button" disabled={!usedMemory} onClick={memoryRecall}>MR</button>
                     <button type="button" className="mini-button" onClick={() => memoryAdd(1)}>M+</button>
                     <button type="button" className="mini-button" onClick={() => memoryAdd(-1)}>M−</button>
+                    <button type="button" className="mini-button" onClick={memoryStore}>MS</button>
                   </div>
                 </div>
               )}
@@ -250,7 +274,7 @@ export function CalculatePage() {
           <MathField
             value={calcLatex}
             onChange={changeInput}
-            placeholder="输入算式，或说“三加五乘以二”"
+            placeholder="输入算式，或使用下方键盘"
             ariaLabel="数学表达式"
             onSubmit={evaluate}
           />

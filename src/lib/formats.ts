@@ -60,10 +60,14 @@ function escapeMarkdownTableCell(text: string): string {
 }
 
 export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDelimiter): string {
-  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图' };
+  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
   const lines = ['# LeCal 计算记录', '', '| 时间 | 来源 | 表达式 | 结果 |', '| --- | --- | --- | --- |'];
   for (const entry of entries) {
     const when = new Date(entry.createdAt).toLocaleString('zh-CN', { hour12: false });
+    if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
+      lines.push('| ' + [when, sourceName[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(entry.inputPlain), escapeMarkdownTableCell(entry.label + ' ' + entry.exactPlain)].join(' | ') + ' |');
+      continue;
+    }
     const useApprox = !!entry.preferApprox && !!entry.approxLatex;
     const resultLatex = useApprox ? entry.approxLatex! : entry.exactLatex;
     const label = useApprox && entry.label === '≈' ? '\\approx' : '=';
@@ -76,6 +80,9 @@ export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDeli
 
 export function historyLatex(entries: HistoryEntry[]): string {
   const rows = entries.map(entry => {
+    if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
+      return '\\text{' + escapeLatexText(entry.inputPlain) + '} &=' + ' \\text{' + escapeLatexText(entry.exactPlain) + '}';
+    }
     const useApprox = !!entry.preferApprox && !!entry.approxLatex;
     const resultLatex = useApprox ? entry.approxLatex! : entry.exactLatex;
     const label = useApprox && entry.label === '≈' ? '\\approx' : '=';
@@ -85,7 +92,7 @@ export function historyLatex(entries: HistoryEntry[]): string {
 }
 
 export function historyPlain(entries: HistoryEntry[]): string {
-  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图' };
+  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
   return entries.map(entry => {
     const useApprox = !!entry.preferApprox && !!entry.approxPlain;
     return '[' + (sourceName[entry.workspace] ?? entry.workspace) + '] ' + entry.inputPlain + ' ' + entry.label + ' ' + (useApprox ? entry.approxPlain : entry.exactPlain);

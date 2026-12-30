@@ -101,22 +101,12 @@ export interface ProgrammerMemoryEntry {
   value: string;
 }
 
-export interface ProgrammerHistoryEntry {
-  id: string;
-  expression: string;
-  value: string;
-  base: NumBase;
-  width: BitWidth;
-  createdAt: number;
-}
-
 export interface ProgrammerState {
   inputBase: NumBase;
   width: BitWidth;
   shiftMode: ShiftMode;
   carry: 0 | 1;
   memory: ProgrammerMemoryEntry[];
-  history: ProgrammerHistoryEntry[];
 }
 
 export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
@@ -124,8 +114,7 @@ export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
   width: 64,
   shiftMode: 'arithmetic',
   carry: 0,
-  memory: [],
-  history: []
+  memory: []
 };
 
 export interface PersistedState {
@@ -160,6 +149,7 @@ export interface AppState extends PersistedState {
   addHistory: (entry: Omit<HistoryEntry, 'id' | 'createdAt'>) => void;
   removeHistory: (id: string) => void;
   clearHistory: () => void;
+  clearHistoryWorkspace: (workspace: HistoryEntry['workspace']) => void;
   setSolveLatex: (latex: string) => void;
   setSolveResult: (result: MathSuccess | null) => void;
   setSolveComplex: (value: boolean) => void;
@@ -305,6 +295,7 @@ export const useAppStore = create<AppState>()(
       })),
       removeHistory: (id) => set(state => ({ history: state.history.filter(e => e.id !== id) })),
       clearHistory: () => set({ history: [] }),
+      clearHistoryWorkspace: (workspace) => set(state => ({ history: state.history.filter(entry => entry.workspace !== workspace) })),
       setSolveLatex: (latex) => set(state => ({ solve: { ...state.solve, latex, result: null } })),
       setSolveResult: (result) => set(state => ({ solve: { ...state.solve, result } })),
       setSolveComplex: (complex) => set(state => ({ solve: { ...state.solve, complex }, settings: { ...state.settings, solverComplex: complex } })),

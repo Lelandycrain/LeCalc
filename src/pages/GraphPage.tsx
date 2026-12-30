@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Download, Eye, EyeOff, LineChart, Maximize, Plus, RotateCcw, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { MathField } from '../input/MathField';
+import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { sampleGraph } from '../math/client';
@@ -61,6 +62,7 @@ export function GraphPage() {
   const sideRef = useRef<HTMLElement>(null);
   const requestSeq = useRef(0);
   const [curves, setCurves] = useState<SampledCurve[]>([]);
+  const [graphSecond, setGraphSecond] = useState(false);
   const [loading, setLoading] = useState(false);
   const [traceMode, setTraceMode] = useState(false);
   const [size, setSize] = useState<Size>({ width: 760, height: 480 });
@@ -509,7 +511,7 @@ export function GraphPage() {
                       </button>
                     </div>
                   </div>
-                  <MathField compact allowSoftKeyboard autoRegister={false} value={expr.latex} onChange={latex => updateGraphExpression(expr.id, { latex })} placeholder="y = x^2" ariaLabel={'曲线 ' + (index + 1) + ' 的表达式'} />
+                  <MathField compact allowSoftKeyboard value={expr.latex} onChange={latex => updateGraphExpression(expr.id, { latex })} placeholder="y = x^2" ariaLabel={'曲线 ' + (index + 1) + ' 的表达式'} />
                   {errorsById.get(expr.id) && <p className="graph-expr__error">{errorsById.get(expr.id)}</p>}
                 </div>
               );
@@ -528,7 +530,13 @@ export function GraphPage() {
           <button type="button" className="button button--secondary button--full" onClick={() => addExpression()}>
             <Plus size={16} /> 添加曲线
           </button>
-          <p className="graph-side__hint">支持 <code>y=f(x)</code>、直接输入表达式，以及 <code>F(x,y)=0</code> 的隐式关系。</p>
+          <p className="graph-side__hint">支持 <code>y=f(x)</code>、直接输入表达式，以及 <code>F(x,y)=0</code> 的隐式关系。先点一条曲线表达式，再用下方键盘输入。</p>
+          <MathKeypad
+            submitKind="equals"
+            showRelations
+            second={graphSecond}
+            onToggleSecond={() => setGraphSecond(value => !value)}
+          />
         </aside>
 
         <section className="graph-panel card" aria-label="坐标图">
