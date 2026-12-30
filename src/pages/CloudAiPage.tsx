@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { Modal } from '../components/Modal';
 import { SolutionThinking } from '../components/SolutionThinking';
 import { AiSettingsSection } from '../components/AiSettingsSection';
-import { askAi, aiIsConfigured, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
+import { askAiStream, aiIsConfigured, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
 import { prepareAiImage, type PreparedAiImage } from '../lib/aiImage';
 import type { SolutionGuide } from '../math/solutionGuide';
 import { useAppStore } from '../store/appStore';
@@ -33,6 +33,8 @@ export function CloudAiPage() {
   const [result, setResult] = useState<AiResult | null>(null);
   const [resultSource, setResultSource] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [streamText, setStreamText] = useState('');
+  const abortRef = useRef<AbortController | null>(null);
   const configured = aiIsConfigured(ai);
   const solution = result?.solution ?? null;
   const guide = solution ? guideFromSolution(solution) : null;
@@ -71,16 +73,26 @@ export function CloudAiPage() {
     setBusy(true);
     setError(null);
     setResult(null);
+    setStreamText('');
     setResultSource(aiProviderLabel(ai) + ' · ' + ai.model);
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const response = await askAi(ai, { text, imageDataUrl: image?.dataUrl });
+      const response = await askAiStream(ai, { text, imageDataUrl: image?.dataUrl }, {
+        signal: controller.signal,
+        onDelta: delta => setStreamText(current => (current + delta).slice(-12000))
+      });
       setResult(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'AI 请求没有完成。');
     } finally {
       setBusy(false);
+      abortRef.current = null;
+      setStreamText('');
     }
   };
+
+  const stop = () => abortRef.current?.abort();
 
   let targetHost = ai.baseUrl;
   try { targetHost = new URL(ai.baseUrl).host; } catch { /* keep the entered value */ }
@@ -146,10 +158,22 @@ export function CloudAiPage() {
           <div className="ai-send-row">
             <button type="button" className="button button--primary ai-send-button" disabled={busy || !configured || !hasInput} onClick={requestConfirmation}>
               {busy ? <LoaderCircle size={17} className="is-spinning" /> : <Send size={17} />}
-              {busy ? 'AI 正在思考…' : '让 AI 讲这道题'}
+              {busy ? 'AI 正在输出…' : '让 AI 讲这道题'}
             </button>
-            {busy && <span className="ai-send-status">正在请求 {aiProviderLabel(ai)}，可能需要几十秒。</span>}
+            {busy && (
+              <button type="button" className="button button--secondary ai-stop-button" onClick={stop}>
+                <Square size={14} /> 停止生成
+              </button>
+            )}
+            {busy && <span className="ai-send-status">{streamText ? '正在接收 ' + aiProviderLabel(ai) + ' 的流式回复…' : '正在请求 ' + aiProviderLabel(ai) + '，可能需要几十秒。'}</span>}
           </div>
+
+          {busy && streamText && (
+            <div className="ai-stream-preview" aria-live="polite">
+              <div className="ai-stream-preview__head"><LoaderCircle size={14} className="is-spinning" /> AI 正在输出…完成后再整理成结构化卡片</div>
+              <pre>{streamText}</pre>
+            </div>
+          )}
 
           {error && (
             <div className="error-banner" role="alert">

@@ -1,11 +1,22 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-29（第四轮：v1.3）。
+更新时间：2026-12-30（第五轮：v1.4）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
-## 本轮已完成（2026-12-29）
+## 本轮已完成（2026-12-30）
+
+### v1.4 第五轮（移除语音、补齐程序员/云端 AI/扫描）
+
+- **彻底移除语音输入**（按用户决定）：删除 `VoicePanel.tsx`、`speech.ts`、`asr.worker.ts`、`speechAudio.ts`、`speechParser.ts` 及对应测试；删除 `public/models/whisper-base`（77.5 MB）、`scripts/download-whisper.ps1`、`docs/screenshots/voice-panel.png`；移除 `@huggingface/transformers` 依赖；从 `AndroidManifest.xml` 移除 `RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`；输入工具栏不再有语音按钮。离线模型包变为 2 个（扫描、手写）；Android 资产中已删除残留的 `whisper-base`。
+- **程序员计算器进一步对齐 Windows**：记忆改为多槽列表（MS 保存新条目、M+/M− 修改最新一条、MR 读取最新一条、MC 清空全部；点击记忆值打开列表，可逐条读取/删除）；新增计算历史（按“=”后记录，可点击回填、清空）；新增“左移 1 位 / 右移 1 位”即时单步移位；N/O 快捷键分别对应 NAND/NOR；进制、字长、移位模式、进位、记忆和历史通过 `src/store/appStore.ts` 的 `programmer` 状态持久化（刷新页面保留）。
+- **云端 AI 增强**：`src/lib/aiSolver.ts` 新增 `testAiConnection()`（仅发送“请回复 OK”，不发送题目）、SSE 流式输出 `askAiStream()`（OpenAI 兼容 / Anthropic / Gemini）、HTTP 401/402/403/404/429/5xx 与超时/CORS 友好提示；`AiSettingsSection` 新增“测试连接”与常用模型建议（可编辑输入）；`CloudAiPage` 支持流式预览与“停止生成”。
+- **扫描增强**：`detectFormulaRegions` 在横向行切分基础上按纵向墨迹间隙拆出并排分栏；新增四角透视校正（`ScanQuad`、`isConvexQuad`、`quadBounds`、`warpQuadPixels` 单应性变换+双线性采样）；`ScanPanel` 新增“四角透视 / 透视裁剪并识别”模式，可拖动四个角，先校正为矩形再交给 OCR。
+- **README/文档/截图**：README 功能表、离线模型、安卓构建、权限、验证状态与待办同步；全部截图重拍（移除语音面板截图，程序页新增历史/逐位/多槽记忆等展示）；`docs/RELEASE.md`、`docs/PRIVACY.md`、`public/models/NOTICE.md`、`REMAINING_TASKS.md` 同步更新。NOTICE 增加 CoMER 作者与许可联系方式（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
+- **版本**：`versionCode 5`、`versionName 1.4`、`package.json` 1.4.0；侧栏/设置 `LeCal v1.4`。
+- **单元/端到端**：69 项单元测试（10 个文件）与 13 项 Playwright 测试全部通过；离线脚本复测通过（2 个模型包、断网计算 14、OCR `x + 1 = 2`）。
+- **Android 本地构建**：`LeCal-1.4.apk` 170,341,109 字节（约 162.4 MiB），AAB 170,864,946 字节（约 162.9 MiB），模型条目 12 个（仅 `comer`、`pix2text-mfr-1.5`），权限只剩 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER…），签名 CN=LeCal。v1.3 的 222.6 MB 降到 170.3 MB。
 
 ### v1.3 第四轮（对齐 Windows 程序员计算器）
 
@@ -50,15 +61,25 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P0 | 安卓实体设备 / 新 WebView 回归 | 模拟器（Android 9 / WebView Chrome 104）上已验证基本 UI、返回键、`f(x)`、`log_b`、OCR（识别出 `x + 1 = 2`）和 Whisper 单次识别；但**反复/重负载 WASM 推理曾导致渲染进程 native crash（SIGTRAP）**，最终 APK 稳定性、手写 WebView、相机权限弹窗与真实麦克风权限弹窗需要在真机或新 WebView 复测。若真机也复现，需进一步降低模型内存或替换运行时。 |
-| P0 | CoMER 权重再分发许可 | 仍无明确答复；GitHub Pages 已公开提供包含该权重的 Web 资源，再分发风险仍在。公开发布前取得书面许可或替换为许可明确的模型；Pix2Text（MIT）/Whisper（Apache-2.0）保留许可与版权文本。 |
-| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.3 已发布：[Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3) 附件 `LeCal-1.3.apk`（222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`）；模型全部内置，APK/AAB 约 223 MB。 |
-| P1 | 真实语音与手写验收 | Web 分段语音需要真实语音人工验收；已用 Windows SAPI 合成语音在 Chrome 假麦克风中验证：greedy 转写经同音字纠正后“2的6次方”“x的平方减5x加6等于0”与分式均可解析；beam search 引入新错字（“减五”→“簡物”）已回退。静音检测、音量归一化与 Android WebView 内的模型加载未在真机验证（v1.2 已把模型重新内置，不再有远端模型下载）；Android 手写在 WebView 中尚未实测；麦克风权限弹窗在当前模拟器上未能复现（权限自动为已授予）。 |
-| P2 | 模型级流式、扫描增强 | 当前 Web 语音是约 5 秒分段准实时，不是模型级流式；扫描自动拆分只按横向墨迹投影，并排/透视/手写照片仍需手动裁剪。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.3 标签 run 52494643252 全步骤成功并发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)（`LeCal-1.3.apk` 222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`）。`pnpm cap:sync` 不再剥离模型，CI 会把三套模型全部打进 APK/AAB。 |
-| P1 | 云端 AI 真实验证 | 已实现 BYOK（OpenAI 兼容 / Anthropic / Gemini）、图片与文字输入、发送前逐次确认；只用本地模拟接口验证了请求格式与确认流程，未用真实厂商 Key 联调。需确认各厂商浏览器 CORS、图片模型与计费；若 CORS 受限需提供兼容中转地址。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。 |
+| P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。 |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 待发布后补齐 Release/tag run；本地 APK 170,341,109 字节（约 162.4 MiB），仅内置扫描/手写模型。 |
+| P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性需复测。 |
+| P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 待发布后补充 tag run；`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）。 |
+| P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.4 第五轮
+
+- `pnpm typecheck`、`pnpm test`：69 项全部通过（10 个测试文件）；新增 AI 流式/测试连接/401 映射 5 项、扫描并排分栏/透视 4 项；移除语音测试后测试文件从 12 个变为 10 个。
+- Playwright：13 项全部通过（新增“程序员多槽记忆/历史/偏好刷新保留、记忆列表读取与即时单步移位”；扫描用例增加四角透视控件检查；移除语音面板断言；设置中的离线模型包数量从 3 改为 2）。
+- 离线回归（`scripts/check-offline.mjs`）：`PACK_ROWS 2`、两个模型包下载成功；断网重算 `14`；断网 OCR 识别 `x + 1 = 2`；`ERRORS []`。
+- 截图：全部截图按 v1.4 重拍，语音面板截图删除；程序员页新增历史卡片、逐位移位行与多槽记忆界面。
+- 云端 AI：用户已反馈真实厂商验证 OK；本轮的流式/测试连接/错误提示由 mock 单元测试和本地端到端测试覆盖。
+- Android 本地构建：先中止了一次误带旧 `whisper-base` 的构建，手动删除 `android/app/src/main/assets/public/models/whisper-base` 与 `android/app/build/intermediates/assets` 后重建成功。`LeCal-1.4.apk` 170,341,109 字节（约 162.4 MiB），`app-release.aab` 170,864,946 字节（约 162.9 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 5 / versionName 1.4、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- 待发布：推送 `v1.4` 标签后补充 CI run、Release 附件大小与 SHA-256、线上站点验证。
 
 ### v1.3 第四轮
 
@@ -104,6 +125,6 @@
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm cap:sync`（包含全部离线模型，约 223 MB）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.3-debug.apk`）。自动发版：推送 `v1.3` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
+- 安卓：`pnpm build` → `pnpm cap:sync`（同步扫描、手写模型；确认 assets 中没有旧 `whisper-base`）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.4-debug.apk`）。自动发版：推送 `v1.4` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
 - 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

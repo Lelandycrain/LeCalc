@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, HardDriveDownload, LoaderCircle, Mic, PenLine, ScanLine, Trash2 } from 'lucide-react';
+import { Check, Download, HardDriveDownload, LoaderCircle, PenLine, ScanLine, Trash2 } from 'lucide-react';
 import { isNative } from '../lib/platform';
 import {
   clearPack,
@@ -20,7 +20,7 @@ interface PackRow {
   error?: string | null;
 }
 
-const PACK_ICONS: Record<string, typeof Mic> = { speech: Mic, scan: ScanLine, handwriting: PenLine };
+const PACK_ICONS: Record<string, typeof ScanLine> = { scan: ScanLine, handwriting: PenLine };
 
 export function ModelPacksSection() {
   const native = isNative();
@@ -96,10 +96,10 @@ export function ModelPacksSection() {
       <section className="settings-section">
         <h3><HardDriveDownload size={17} /> 离线模型</h3>
         <div className="info-tile">
-          <Mic size={18} />
+          <HardDriveDownload size={18} />
           <div>
             <strong>Android 版已内置全部模型</strong>
-            <p>语音（Whisper）、公式扫描（Pix2Text）和手写（CoMER）模型都随 APK 打包，不需要联网下载或额外设置。</p>
+            <p>公式扫描（Pix2Text）和手写（CoMER）模型都随 APK 打包，不需要联网下载或额外设置。</p>
           </div>
         </div>
       </section>
@@ -109,8 +109,8 @@ export function ModelPacksSection() {
   return (
     <section className="settings-section">
       <h3><HardDriveDownload size={17} /> 离线模型</h3>
-      <p className="settings-section__hint">Web 版默认只预缓存应用壳与数学引擎。语音、扫描和手写模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。</p>
-      {error && <div className="voice-error" role="alert">{error}</div>}
+      <p className="settings-section__hint">Web 版默认只预缓存应用壳与数学引擎。扫描和手写模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。</p>
+      {error && <div className="panel-error" role="alert">{error}</div>}
       {loading ? (
         <p className="settings-section__hint"><LoaderCircle size={14} className="is-spinning" /> 正在读取本地离线模型状态…</p>
       ) : (

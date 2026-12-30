@@ -27,7 +27,6 @@ const before = await page.evaluate(async () => {
     details.push({
       name,
       count: keys.length,
-      hasWhisper: keys.some(req => req.url.includes('/models/whisper-base/config.json')),
       hasComer: keys.some(req => req.url.includes('/models/comer/encoder_int8.onnx')),
       hasOcr: keys.some(req => req.url.includes('/models/pix2text-mfr-1.5/encoder_model.onnx')),
       hasManifest: keys.some(req => req.url.includes('/model-manifest.json'))
@@ -37,13 +36,14 @@ const before = await page.evaluate(async () => {
 });
 console.log('CACHES_BEFORE', JSON.stringify(before));
 
-// Download all three model packs from Settings, exactly as a user would.
+// Download all model packs from Settings, exactly as a user would.
 await page.getByRole('button', { name: '设置', exact: true }).first().click();
 await page.waitForSelector('.model-pack');
 console.log('PACK_ROWS', await page.locator('.model-pack').count());
-for (let step = 0; step < 3; step++) {
+const packCount = await page.locator('.model-pack').count();
+for (let step = 0; step < packCount; step++) {
   const complete = await page.locator('.model-pack.is-complete').count();
-  if (complete >= 3) break;
+  if (complete >= packCount) break;
   const button = page.locator('.model-pack:not(.is-complete) button.tool-button--primary').first();
   await button.click();
   const expected = complete + 1;
@@ -64,7 +64,6 @@ const after = await page.evaluate(async () => {
   const urls = keys.map(req => req.url);
   return {
     count: keys.length,
-    whisper: urls.some(u => u.includes('/models/whisper-base/onnx/encoder_model_quantized.onnx')),
     ocr: urls.some(u => u.includes('/models/pix2text-mfr-1.5/encoder_model.onnx')),
     comer: urls.some(u => u.includes('/models/comer/encoder_int8.onnx')),
     ort: urls.some(u => u.includes('/ort/ort-wasm-simd-threaded.wasm'))

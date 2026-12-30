@@ -1017,32 +1017,13 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .panel-preview .math-formula--block { overflow-x: auto; padding: 8px 0 4px; }
 .panel-preview .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .local-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: var(--radius-pill); background: var(--teal-soft); color: var(--teal); font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
-.voice-lead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
-.voice-lead p { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.65; }
+.panel-lead { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.panel-lead p { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.65; }
 .latex-paste-wrap { position: relative; }
 .latex-paste-input { display: block; width: 100%; min-height: 150px; resize: vertical; padding: 12px 13px 44px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.65; outline: none; }
 .latex-paste-input:focus { border-color: var(--accent-ring); box-shadow: 0 0 0 3px var(--accent-ring); }
 .latex-paste-reader { position: absolute; right: 9px; bottom: 9px; min-height: 30px; padding: 5px 9px; background: var(--surface-2); }
-.voice-recorder { margin-top: 13px; padding: 15px 16px; border: 1px solid var(--line-soft); border-radius: 20px; background: var(--surface-2); }
-.voice-recorder__main { display: flex; align-items: center; gap: 16px; }
-.voice-mic { display: inline-grid; place-items: center; width: 70px; height: 70px; flex: 0 0 auto; border: 0; border-radius: 50%; background: var(--equals-bg); color: var(--equals-fg); box-shadow: var(--equals-shadow); transition: transform 0.15s var(--ease-spring), filter 0.16s; }
-.voice-mic:hover { filter: brightness(1.05); }
-.voice-mic:active { transform: scale(0.95); }
-.voice-mic.is-recording { animation: mic-pulse 1.45s ease-out infinite; background: #c4452c; color: #fff7f0; }
-.voice-mic.is-busy { opacity: 0.8; }
-.voice-recorder__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
-.voice-recorder__copy strong { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
-.voice-recorder__copy small { color: var(--muted); font-size: 0.73rem; line-height: 1.55; }
-.voice-bars { display: flex; align-items: center; gap: 3px; height: 18px; margin-top: 4px; }
-.voice-bars span { width: 3px; height: 4px; border-radius: 3px; background: var(--accent-deep); opacity: 0.22; transform-origin: center; }
-.voice-bars.is-active span { animation: voice-bar 0.85s ease-in-out infinite alternate; opacity: 0.8; }
-.voice-error { margin-top: 11px; padding: 9px 11px; border-radius: 11px; background: var(--danger-soft); color: var(--danger); font-size: 0.77rem; line-height: 1.65; }
-.voice-transcript { margin-top: 13px; }
-.voice-transcript > label { display: block; margin-bottom: 6px; color: var(--ink-2); font-size: 0.77rem; font-weight: 600; }
-.voice-preview { margin-top: 11px; }
-.voice-examples { margin-top: 13px; }
-.voice-examples__title { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--muted); font-size: 0.72rem; }
-.voice-examples__title svg { color: var(--accent-deep); }
+.panel-error { margin-top: 11px; padding: 9px 11px; border-radius: 11px; background: var(--danger-soft); color: var(--danger); font-size: 0.77rem; line-height: 1.65; }
 .handwriting-canvas-wrap { position: relative; margin-top: 12px; aspect-ratio: 12 / 5; border: 1px solid var(--line-soft); border-radius: 19px; overflow: hidden; background: #fbf7ef; box-shadow: inset 0 2px 7px rgba(64, 44, 18, 0.08); }
 .handwriting-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .handwriting-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; color: #9c8970; font-family: var(--font-notes); font-size: 0.98rem; pointer-events: none; text-align: center; }
@@ -1060,6 +1041,11 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .scan-image__empty strong { color: var(--ink-2); font-family: var(--font-notes); font-size: 1.08rem; font-weight: 400; }
 .scan-image__empty span { max-width: 32ch; font-size: 0.76rem; line-height: 1.65; }
 .scan-image__clear { position: absolute; top: 8px; right: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.scan-quad { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.scan-quad__shape { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
+.scan-quad__handle { fill: var(--surface); stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; cursor: grab; touch-action: none; }
+.scan-quad__handle:active { cursor: grabbing; fill: var(--accent); }
+.tool-button.is-active { background: var(--accent-soft); color: var(--accent-deep); border-color: transparent; }
 .scan-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--accent-deep); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 .scan-loading > div { display: flex; flex-direction: column; gap: 2px; }
 .scan-loading strong { color: var(--ink); font-size: 0.83rem; font-weight: 600; }
@@ -1069,17 +1055,13 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .scan-preview .katex-display { margin: 0; }
 .scan-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 12px; }
 .scan-tools__hint { flex: 1 1 210px; color: var(--muted-2); font-size: 0.72rem; line-height: 1.55; }
-@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 rgba(196, 69, 44, 0.36), var(--equals-shadow); } 70% { box-shadow: 0 0 0 16px rgba(196, 69, 44, 0), var(--equals-shadow); } 100% { box-shadow: 0 0 0 0 rgba(196, 69, 44, 0), var(--equals-shadow); } }
-@keyframes voice-bar { from { height: 4px; } to { height: 17px; } }
 
 @media (max-width: 760px) {
   .scan-body { grid-template-columns: minmax(0, 1fr); }
   .scan-image { aspect-ratio: 16 / 9; min-height: 190px; }
   .scan-preview { min-height: 170px; }
   .handwriting-canvas-wrap { aspect-ratio: 2 / 1; }
-  .voice-recorder__main { gap: 12px; }
-  .voice-mic { width: 60px; height: 60px; }
-  .voice-lead p { flex-basis: 100%; }
+  .panel-lead p { flex-basis: 100%; }
   .panel-preview .katex { font-size: 1em; }
 }
 @media (max-width: 640px) {
@@ -1096,7 +1078,6 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .note-toolbar__input-tools .input-tool { width: 32px; height: 32px; padding: 0; justify-content: center; }
   .graph-side__tools .input-tools--compact .input-tool__label { display: none; }
   .graph-side__tools .input-tools--compact .input-tool { width: 33px; height: 33px; padding: 0; justify-content: center; }
-  .voice-mic { width: 56px; height: 56px; }
 }
 
 @media (min-width: 1024px) {

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { ClipboardPaste, Keyboard, Mic, PenLine, ScanLine, SquareFunction } from 'lucide-react';
+import { ClipboardPaste, Keyboard, PenLine, ScanLine, SquareFunction } from 'lucide-react';
 import { getActiveMathEditor } from './mathEditorBus';
-import { VoicePanel } from './VoicePanel';
 import { HandwritingPanel } from './HandwritingPanel';
 import { ScanPanel } from './ScanPanel';
 import { LatexPanel } from './LatexPanel';
@@ -9,7 +8,7 @@ import { FunctionPanel } from './FunctionPanel';
 import { useToastStore } from '../store/toastStore';
 import { useAppStore } from '../store/appStore';
 
-type Tool = 'voice' | 'handwriting' | 'scan' | 'latex' | 'functions' | null;
+type Tool = 'handwriting' | 'scan' | 'latex' | 'functions' | null;
 
 interface MathInputToolsProps {
   compact?: boolean;
@@ -62,9 +61,6 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
         <button type="button" className="input-tool" onClick={() => requireEditor('scan')} title="拍照或选择图片识别公式（本地模型）" aria-label="扫描输入">
           <ScanLine size={16} /><span className="input-tool__label">扫描</span>
         </button>
-        <button type="button" className="input-tool" onClick={() => requireEditor('voice')} title="语音说公式（本地 Whisper）" aria-label="语音输入">
-          <Mic size={16} /><span className="input-tool__label">语音</span>
-        </button>
         <button type="button" className="input-tool" onClick={() => requireEditor('latex')} title="粘贴 LaTeX 或 Markdown 公式" aria-label="粘贴 LaTeX">
           <ClipboardPaste size={16} /><span className="input-tool__label">LaTeX</span>
         </button>
@@ -72,7 +68,6 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
           <SquareFunction size={16} /><span className="input-tool__label">函数{functionCount > 0 ? ' ' + functionCount : ''}</span>
         </button>
       </div>
-      {tool === 'voice' && <VoicePanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'handwriting' && <HandwritingPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}

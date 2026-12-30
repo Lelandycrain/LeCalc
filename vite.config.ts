@@ -9,7 +9,6 @@ interface ManifestFile { path: string; bytes: number }
 interface ManifestPack { id: string; title: string; description: string; directories: string[]; files: ManifestFile[]; bytes: number }
 
 const MODEL_PACK_INFO = [
-  { id: 'speech', title: '语音转写', description: 'Whisper base：把中文口述转成文字，再由语音解析器变成公式。', directories: ['models/whisper-base'] },
   { id: 'scan', title: '公式扫描', description: 'Pix2Text MFR 1.5：把印刷体公式图片识别为 LaTeX。', directories: ['models/pix2text-mfr-1.5'] },
   { id: 'handwriting', title: '手写识别', description: 'CoMER / ink-on：把手写笔画识别为公式；ONNX Runtime 已随应用预缓存。', directories: ['models/comer'] }
 ];
@@ -111,7 +110,7 @@ export default defineConfig({
     })
   ],
   optimizeDeps: {
-    include: ['pix2text-mfr-web', 'ink-on/core', '@huggingface/transformers']
+    include: ['pix2text-mfr-web', 'ink-on/core']
   },
   server: { host: '127.0.0.1', port: 5173 },
   preview: { host: '127.0.0.1', port: 4173 },

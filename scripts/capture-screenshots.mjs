@@ -24,12 +24,6 @@ async function pressCalc(page) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/share-sheet.png' });
   await page.locator('.share-sheet .modal__close').click();
-  await page.getByRole('button', { name: '语音输入' }).click();
-  await page.getByRole('button', { name: '三加五乘以二', exact: true }).click();
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: 'docs/screenshots/voice-panel.png' });
-  await page.locator('.modal__close').click();
-
   await page.goto('http://127.0.0.1:4173/#/ai', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /一元二次方程/ }).first().click();
   await page.getByRole('button', { name: '开始解答', exact: true }).click();

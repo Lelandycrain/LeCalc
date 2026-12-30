@@ -7,7 +7,7 @@ import { useToastStore } from '../store/toastStore';
 import { newId } from '../store/appStore';
 import { normalizeRecognizedLatex } from './latexText';
 import { MODEL_CACHE_NAME } from '../lib/modelPacks';
-import { clampRect, detectFormulaRegions, FULL_IMAGE, type ScanRect } from './scanCrop';
+import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from './scanCrop';
 
 let recognizerPromise: Promise<any> | null = null;
 let recognizerInstance: any = null;
@@ -53,7 +53,11 @@ interface ScanRegion {
   latex: string;
   status: 'pending' | 'recognizing' | 'done' | 'error';
   error?: string;
+  /** Pre-warped perspective crop; rect regions crop from the original image instead. */
+  file?: File;
 }
+
+const QUAD_CORNERS: Array<keyof ScanQuad> = ['topLeft', 'topRight', 'bottomRight', 'bottomLeft'];
 
 interface ScanPanelProps {
   open: boolean;
@@ -92,6 +96,37 @@ async function cropToFile(image: HTMLImageElement, rect: ScanRect): Promise<File
   return new File([blob], 'lecal-scan-crop.png', { type: 'image/png' });
 }
 
+async function warpQuadToFile(image: HTMLImageElement, quad: ScanQuad): Promise<File> {
+  if (!isConvexQuad(quad)) throw new Error('四个角需要围成凸四边形，请调整四角后再试。');
+  const naturalWidth = image.naturalWidth;
+  const naturalHeight = image.naturalHeight;
+  const scale = Math.min(1, MAX_CROP_SIDE / Math.max(naturalWidth, naturalHeight));
+  const sourceWidth = Math.max(1, Math.round(naturalWidth * scale));
+  const sourceHeight = Math.max(1, Math.round(naturalHeight * scale));
+  const sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = sourceWidth;
+  sourceCanvas.height = sourceHeight;
+  const sourceCtx = sourceCanvas.getContext('2d', { willReadFrequently: true });
+  if (!sourceCtx) throw new Error('浏览器无法创建透视裁剪画布');
+  sourceCtx.fillStyle = '#ffffff';
+  sourceCtx.fillRect(0, 0, sourceWidth, sourceHeight);
+  sourceCtx.drawImage(image, 0, 0, sourceWidth, sourceHeight);
+  const sourcePixels = sourceCtx.getImageData(0, 0, sourceWidth, sourceHeight);
+  const warped = warpQuadPixels(sourcePixels.data, sourceWidth, sourceHeight, quad, MAX_CROP_SIDE);
+  if (!warped) throw new Error('透视裁剪没有成功，请调整四角后重试。');
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = warped.width;
+  outCanvas.height = warped.height;
+  const outCtx = outCanvas.getContext('2d');
+  if (!outCtx) throw new Error('浏览器无法创建透视输出画布');
+  const outPixels = outCtx.createImageData(warped.width, warped.height);
+  outPixels.data.set(warped.data);
+  outCtx.putImageData(outPixels, 0, 0);
+  const blob = await new Promise<Blob | null>(resolve => outCanvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('透视裁剪结果无法生成');
+  return new File([blob], 'lecal-scan-perspective.png', { type: 'image/png' });
+}
+
 async function readDetectionPixels(image: HTMLImageElement): Promise<ScanRect[] | null> {
   const scale = Math.min(1, DETECT_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
   const width = Math.max(1, Math.round(image.naturalWidth * scale));
@@ -115,9 +150,12 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
   const imageRef = useRef<LoadedImage | null>(null);
   const loadSeqRef = useRef(0);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number } | null>(null);
+  const quadDragRef = useRef<{ pointerId: number; corner: keyof ScanQuad } | null>(null);
   const [image, setImage] = useState<LoadedImage | null>(null);
   const [regions, setRegions] = useState<ScanRegion[]>([]);
   const [selection, setSelection] = useState<ScanRect | null>(null);
+  const [quadMode, setQuadMode] = useState(false);
+  const [quad, setQuad] = useState<ScanQuad>(defaultQuad());
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'recognizing'>('idle');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -135,6 +173,8 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     setImage(prev => { if (prev) URL.revokeObjectURL(prev.url); return null; });
     setRegions([]);
     setSelection(null);
+    setQuadMode(false);
+    setQuad(defaultQuad());
     setActiveRegionId(null);
     setError(null);
     setPhase('idle');
@@ -179,6 +219,8 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     imgRef.current = loader;
     setRegions([]);
     setSelection(null);
+    setQuadMode(false);
+    setQuad(defaultQuad());
     setActiveRegionId(null);
     setError(null);
     setPhase('idle');
@@ -206,7 +248,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       let done = 0;
       for (const target of targets) {
         try {
-          const cropped = await cropToFile(currentImage, target.rect);
+          const cropped = target.file ?? await cropToFile(currentImage, target.rect);
           const result = await recognizer.recognize(cropped, { maxNewTokens: 320 });
           const text = normalizeRecognizedLatex(result.text || '');
           if (!text) {
@@ -266,7 +308,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     try {
       const rects = await readDetectionPixels(imgRef.current);
       if (!rects || rects.length === 0) {
-        setError('没有自动检测到分开的公式行。可以直接拖拽框选一条公式，再点“识别选区”。');
+        setError('没有自动检测到分开的公式或分栏。可以直接拖拽框选一条公式，或开启“四角透视”调整后识别。');
         return;
       }
       const targets: ScanRegion[] = rects.map(rect => ({ id: newId('region'), rect, latex: '', status: 'pending' }));
@@ -296,12 +338,14 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     setImage(prev => { if (prev) URL.revokeObjectURL(prev.url); return null; });
     setRegions([]);
     setSelection(null);
+    setQuadMode(false);
+    setQuad(defaultQuad());
     setActiveRegionId(null);
     setError(null);
     setProgress(null);
   };
 
-  const pointerPosition = (event: React.PointerEvent<HTMLDivElement>) => {
+  const pointerPosition = (event: React.PointerEvent<Element>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
       x: Math.min(1, Math.max(0, (event.clientX - rect.left) / Math.max(1, rect.width))),
@@ -310,7 +354,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
   };
 
   const startSelection = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (busy || !image) return;
+    if (busy || !image || quadMode) return;
     event.preventDefault();
     const point = pointerPosition(event);
     dragRef.current = { pointerId: event.pointerId, startX: point.x, startY: point.y };
@@ -342,6 +386,47 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       height: Math.abs(point.y - drag.startY)
     });
     setSelection(rect.width >= 0.02 && rect.height >= 0.02 ? rect : null);
+  };
+
+  const startQuadDrag = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (busy || !image || !quadMode) return;
+    const corner = (event.target as Element).getAttribute('data-corner') as keyof ScanQuad | null;
+    if (!corner) return;
+    event.preventDefault();
+    event.stopPropagation();
+    quadDragRef.current = { pointerId: event.pointerId, corner };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* optional */ }
+  };
+
+  const moveQuad = (event: React.PointerEvent<SVGSVGElement>) => {
+    const drag = quadDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const point = pointerPosition(event);
+    setQuad(current => ({ ...current, [drag.corner]: point }));
+  };
+
+  const endQuad = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (quadDragRef.current?.pointerId === event.pointerId) quadDragRef.current = null;
+  };
+
+  const recognizePerspective = async () => {
+    const currentImage = imgRef.current;
+    if (!image || busy || !currentImage) return;
+    if (!isConvexQuad(quad)) {
+      setError('四个角需要围成凸四边形，请拖动四角调整。');
+      return;
+    }
+    setError(null);
+    try {
+      const file = await warpQuadToFile(currentImage, quad);
+      const target: ScanRegion = { id: newId('region'), rect: quadBounds(quad), latex: '', status: 'pending', file };
+      setRegions(prev => [...prev, target]);
+      setActiveRegionId(target.id);
+      setSelection(null);
+      void recognizeBatch([target]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '透视裁剪没有完成。');
+    }
   };
 
   const insertTarget = activeRegionId
@@ -383,8 +468,8 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         </>
       )}
     >
-      <div className="voice-lead">
-        <p>拍下或导入一张包含公式的图片，由本机的 Pix2Text 模型转成 LaTeX。可以识别整张图、拖动框选裁剪区域，或自动拆出多行公式再逐条识别。图片和结果都不会上传。</p>
+      <div className="panel-lead">
+        <p>拍下或导入一张包含公式的图片，由本机的 Pix2Text 模型转成 LaTeX。可以识别整张图、拖动框选、自动拆出多行或并排公式，或用四角透视把拍歪的纸面拉正后识别。图片和结果都不会上传。</p>
         <span className="local-badge"><span className="status-pill__dot" /> Pix2Text MFR · ONNX · 本地</span>
       </div>
 
@@ -393,7 +478,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         <button type="button" className="button button--secondary" onClick={() => galleryRef.current?.click()} disabled={busy}><ImagePlus size={17} /> 从相册 / 文件选择</button>
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
         <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
-        <span className="scan-actions__tip">图片里有多条公式时，用“自动拆分并识别”或手动框选。选区框得越贴近一条公式，识别越稳。</span>
+        <span className="scan-actions__tip">图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。</span>
       </div>
 
       <div className="scan-body">
@@ -414,7 +499,31 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
                     <span className="scan-region__label">{index + 1}</span>
                   </div>
                 ))}
-                {selection && <div className="scan-selection" style={regionStyle(selection)} />}
+                {!quadMode && selection && <div className="scan-selection" style={regionStyle(selection)} />}
+                {quadMode && (
+                  <svg
+                    className="scan-quad"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="none"
+                    aria-label="拖动四角调整透视裁剪范围"
+                    onPointerDown={startQuadDrag}
+                    onPointerMove={moveQuad}
+                    onPointerUp={endQuad}
+                    onPointerCancel={endQuad}
+                  >
+                    <polygon className="scan-quad__shape" points={QUAD_CORNERS.map(corner => (quad[corner].x * 100) + ',' + (quad[corner].y * 100)).join(' ')} />
+                    {QUAD_CORNERS.map(corner => (
+                      <circle
+                        key={corner}
+                        data-corner={corner}
+                        className="scan-quad__handle"
+                        cx={quad[corner].x * 100}
+                        cy={quad[corner].y * 100}
+                        r={2.4}
+                      />
+                    ))}
+                  </svg>
+                )}
               </div>
               <button type="button" className="icon-button icon-button--small scan-image__clear" aria-label="移除图片" title="移除图片" onClick={clearImage} disabled={busy}><Trash2 size={16} /></button>
             </div>
@@ -464,7 +573,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
                     </div>
                   </div>
                   {region.status === 'error' ? (
-                    <p className="voice-error scan-result__error">{region.error}</p>
+                    <p className="panel-error scan-result__error">{region.error}</p>
                   ) : (
                     <>
                       {region.latex ? (
@@ -491,7 +600,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         </div>
       </div>
 
-      {error && <div className="voice-error" role="alert">{error}</div>}
+      {error && <div className="panel-error" role="alert">{error}</div>}
       <div className="scan-tools">
         <button type="button" className="tool-button tool-button--primary" onClick={recognizeFullImage} disabled={!image || busy}>
           {phase === 'idle' ? <ScanLine size={15} /> : <LoaderCircle size={15} className="is-spinning" />} 识别整张图
@@ -502,9 +611,17 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         <button type="button" className="tool-button" onClick={recognizeSelection} disabled={!image || !selection || busy}>
           <Wand2 size={15} /> 识别选区
         </button>
+        <button type="button" className={'tool-button' + (quadMode ? ' is-active' : '')} aria-pressed={quadMode} onClick={() => setQuadMode(value => !value)} disabled={!image || busy}>
+          <SplitSquareHorizontal size={15} /> {quadMode ? '退出四角透视' : '四角透视'}
+        </button>
+        {quadMode && (
+          <button type="button" className="tool-button tool-button--primary" onClick={() => void recognizePerspective()} disabled={!image || busy}>
+            <Wand2 size={15} /> 透视裁剪并识别
+          </button>
+        )}
         <span className="scan-tools__hint">识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式；手写请用“手写”输入。</span>
       </div>
-      <div className="panel-tip">自动拆分依据墨迹投影找出横向公式行，适合多行题式；如果公式并排、背景复杂或拍歪了，请手动拖拽框选。选区会自动放大并裁剪后再识别。</div>
+      <div className="panel-tip">自动拆分依据墨迹投影找出横向公式行，并在宽的水平间隔处拆出并排分栏；背景复杂时可手动拖拽框选，拍歪时用“四角透视”拖四角并做透视校正。选区会自动放大并裁剪后再识别；透视裁剪后的图片也会先校正为矩形再识别。</div>
     </Modal>
   );
 }

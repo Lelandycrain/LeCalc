@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampRect, detectFormulaRegions, FULL_IMAGE } from './scanCrop';
+import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels } from './scanCrop';
 
 function makeImage(width: number, height: number, background = 250, ink = 20) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -56,6 +56,47 @@ describe('scan crop helpers', () => {
     fill(data, width, 40, 30, 160, 34, 10);
     fill(data, width, 40, 36, 160, 47, 10);
     expect(detectFormulaRegions(data, width, height)).toHaveLength(1);
+  });
+
+  it('splits side-by-side formulas in the same row into separate regions', () => {
+    const width = 240, height = 100;
+    const data = makeImage(width, height);
+    fill(data, width, 20, 30, 105, 48, 20);
+    fill(data, width, 150, 30, 225, 48, 20);
+    const regions = detectFormulaRegions(data, width, height);
+    expect(regions).toHaveLength(2);
+    expect(regions[0].x).toBeLessThan(regions[1].x);
+    expect(regions[0].x + regions[0].width).toBeLessThan(regions[1].x + 0.05);
+    expect(Math.abs(regions[0].y - regions[1].y)).toBeLessThan(0.05);
+  });
+
+  it('keeps a single formula with ordinary spaces in one region', () => {
+    const width = 240, height = 100;
+    const data = makeImage(width, height);
+    fill(data, width, 20, 30, 55, 48, 20);
+    fill(data, width, 61, 30, 96, 48, 20);
+    fill(data, width, 102, 30, 137, 48, 20);
+    expect(detectFormulaRegions(data, width, height)).toHaveLength(1);
+  });
+
+  it('validates and bounds perspective quads', () => {
+    const quad = defaultQuad();
+    expect(isConvexQuad(quad)).toBe(true);
+    expect(quadBounds(quad).width).toBeCloseTo(0.92);
+    expect(isConvexQuad({ topLeft: { x: 0.2, y: 0.2 }, topRight: { x: 0.8, y: 0.8 }, bottomRight: { x: 0.8, y: 0.2 }, bottomLeft: { x: 0.2, y: 0.8 } })).toBe(false);
+  });
+
+  it('warps a perspective quad into a rectangular image', () => {
+    const width = 200, height = 100;
+    const data = makeImage(width, height);
+    fill(data, width, 80, 35, 121, 66, 10);
+    const quad = { topLeft: { x: 0.2, y: 0.2 }, topRight: { x: 0.8, y: 0.2 }, bottomRight: { x: 0.8, y: 0.8 }, bottomLeft: { x: 0.2, y: 0.8 } };
+    const result = warpQuadPixels(data, width, height, quad, 1000);
+    expect(result?.width).toBe(120);
+    expect(result?.height).toBe(60);
+    const center = (30 * 120 + 60) * 4;
+    expect(result!.data[center]).toBeLessThan(80);
+    expect(warpQuadPixels(data, width, height, { ...quad, topRight: quad.bottomLeft }, 1000)).toBeNull();
   });
 
   it('clamps crop rectangles to the image and keeps the full image constant', () => {

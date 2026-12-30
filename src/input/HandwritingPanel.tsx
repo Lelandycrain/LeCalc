@@ -161,7 +161,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
         </>
       )}
     >
-      <div className="voice-lead">
+      <div className="panel-lead">
         <p>把公式写在下面的横线纸上，像在草稿本上一样。手写识别由本机的 CoMER 小模型完成，不需要上传图片或文字。</p>
         <span className="local-badge"><span className="status-pill__dot" /> CoMER · ONNX · 本地</span>
       </div>
@@ -187,7 +187,7 @@ export function HandwritingPanel({ open, onClose, onInsert }: HandwritingPanelPr
           {phase === 'idle' ? <Wand2 size={15} /> : <LoaderCircle size={15} className="is-spinning" />} {phase === 'idle' ? '识别手写' : '识别中…'}
         </button>
       </div>
-      {error && <div className="voice-error" role="alert">{error}</div>}
+      {error && <div className="panel-error" role="alert">{error}</div>}
       <div className="panel-preview handwriting-preview">
         <div className="panel-preview__label">识别结果（可编辑）</div>
         {latex ? (

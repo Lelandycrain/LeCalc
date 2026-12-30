@@ -57,12 +57,6 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.latex-paste-wrap + .panel-preview .math-formula')).toBeVisible();
     await page.getByRole('button', { name: /插入公式/ }).click();
     await expect.poll(async () => page.locator('math-field').first().evaluate(el => el.value)).toContain('\\frac{1}{3}');
-    await page.getByRole('button', { name: '语音输入' }).click();
-    await page.getByRole('button', { name: '三加五乘以二', exact: true }).click();
-    await expect(page.locator('.voice-preview .math-formula')).toContainText('5');
-    await expect(page.locator('.voice-preview .panel-preview__code')).toContainText('3+5');
-    await page.getByRole('button', { name: /插入公式/ }).click();
-    await expect.poll(async () => page.locator('math-field').first().evaluate(el => el.value)).toContain('3+5');
   });
 
   test('custom functions and arbitrary-base logarithms work from the UI', async ({ page }) => {
@@ -113,12 +107,17 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.getByRole('button', { name: '识别选区' })).toBeEnabled();
     await expect(page.getByRole('button', { name: '自动拆分并识别' })).toBeEnabled();
     await expect(page.locator('.scan-preview')).toContainText('已框选一个区域');
+    await page.getByRole('button', { name: '四角透视', exact: true }).click();
+    await expect(page.locator('.scan-quad__handle')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: '透视裁剪并识别', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '退出四角透视', exact: true }).click();
+    await expect(page.locator('.scan-quad__handle')).toHaveCount(0);
   });
 
   test('settings lists offline model packs and can download a pack', async ({ page }) => {
     await page.goto('/#/calc');
     await page.getByRole('button', { name: '设置', exact: true }).first().click();
-    await expect(page.locator('.model-pack')).toHaveCount(3);
+    await expect(page.locator('.model-pack')).toHaveCount(2);
     const handwriting = page.locator('.model-pack').filter({ hasText: '手写识别' });
     await expect(handwriting).toBeVisible();
     await expect(handwriting).toContainText('尚未下载');
@@ -401,5 +400,46 @@ test.describe('LeCal core workspaces', () => {
     await expect(page.locator('.prog-memory__value')).toHaveText('0');
     await press('清除记忆');
     await expect(page.locator('.prog-memory__value')).toHaveText('空');
+  });
+
+  test('programmer calculator keeps multiple memories, history and preferences across reload', async ({ page }) => {
+    await page.goto('/#/programmer');
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+    const typeHex = async (digits: string) => { for (const digit of digits) await press(digit === 'F' ? '十六进制数字 F' : digit); };
+    await press('字长 BYTE（8 位）');
+    await page.getByRole('button', { name: /以 HEX 为输入进制/ }).click();
+    await typeHex('FF');
+    await press('按位与');
+    await typeHex('F');
+    await press('等于');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 F' })).toBeVisible();
+    const historyItem = page.locator('.prog-history-item').first();
+    await expect(historyItem).toContainText('FF AND F');
+    await press('存入记忆');
+    await press('全部清除');
+    await typeHex('10');
+    await press('存入记忆');
+    await expect(page.getByRole('button', { name: '打开记忆列表，共 2 条' })).toBeVisible();
+    await page.getByLabel('移位模式').selectOption('rotateCarry');
+    await page.waitForTimeout(400);
+    await page.reload();
+    await expect(page.getByRole('button', { name: /以 HEX 为输入进制/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '字长 BYTE（8 位）', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('移位模式')).toHaveValue('rotateCarry');
+    await expect(page.getByRole('button', { name: '打开记忆列表，共 2 条' })).toBeVisible();
+    await expect(page.locator('.prog-history-item')).toHaveCount(1);
+    await page.getByRole('button', { name: '打开记忆列表，共 2 条' }).click();
+    await expect(page.locator('.prog-memory-item')).toHaveCount(2);
+    await page.getByRole('button', { name: '读取记忆值 10' }).click();
+    await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 16' })).toBeVisible();
+    await page.getByLabel('移位模式').selectOption('arithmetic');
+    await press('左移一位');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 20' })).toBeVisible();
+    await press('全部清除');
+    await page.getByLabel('移位模式').selectOption('logical');
+    await page.getByRole('button', { name: /以 DEC 为输入进制/ }).click();
+    await page.locator('.prog-history-item').first().click();
+    await expect(page.getByRole('button', { name: /以 HEX 为输入进制/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: '以 HEX 为输入进制，当前值 F' })).toBeVisible();
   });
 });

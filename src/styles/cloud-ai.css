@@ -13,6 +13,20 @@
 .ai-clear-key { align-self: flex-start; min-height: 28px; padding: 3px 8px; font-size: 0.7rem; }
 .ai-hint { margin: 1px 0 0; color: var(--muted-2); font-size: 0.69rem; line-height: 1.65; }
 .cloud-ai-main { display: flex; flex-direction: column; gap: 13px; }
+.ai-model-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: -2px; }
+.ai-model-chips__label { color: var(--muted-2); font-size: 0.65rem; }
+.ai-model-chip { min-height: 26px; padding: 3px 8px; font-family: var(--font-mono); font-size: 0.65rem; background: var(--surface-2); color: var(--muted); }
+.ai-model-chip.chip--active { background: var(--accent-soft); color: var(--accent-deep); }
+.ai-test-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ai-test-hint { flex: 1 1 160px; color: var(--muted-2); font-size: 0.67rem; line-height: 1.5; }
+.ai-test-result { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border-radius: 10px; font-size: 0.71rem; line-height: 1.55; overflow-wrap: anywhere; }
+.ai-test-result.is-ok { background: var(--success-soft); color: var(--success); }
+.ai-test-result.is-error { background: var(--danger-soft); color: var(--danger); }
+.ai-test-result svg { flex: 0 0 auto; margin-top: 2px; }
+.ai-stop-button { min-height: 38px; padding: 7px 14px; }
+.ai-stream-preview { margin-top: 4px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface-2); }
+.ai-stream-preview__head { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.72rem; }
+.ai-stream-preview pre { max-height: 260px; margin: 9px 0 0; overflow: auto; color: var(--ink-2); font-family: var(--font-mono); font-size: 0.72rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ai-consent-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line-soft)); border-radius: 15px; background: var(--surface-2); color: var(--muted); font-size: 0.76rem; line-height: 1.65; }
 .ai-consent-note > svg { flex: 0 0 auto; margin-top: 2px; color: var(--accent-deep); }
 .ai-consent-note strong { display: block; color: var(--ink); font-size: 0.82rem; }

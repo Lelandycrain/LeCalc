@@ -4,6 +4,7 @@ import { openDB } from 'idb';
 import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math/types';
 import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
+import type { BitWidth, NumBase, ShiftMode } from '../lib/programmer';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -95,6 +96,38 @@ export interface SolveState {
   variable: string;
 }
 
+export interface ProgrammerMemoryEntry {
+  id: string;
+  value: string;
+}
+
+export interface ProgrammerHistoryEntry {
+  id: string;
+  expression: string;
+  value: string;
+  base: NumBase;
+  width: BitWidth;
+  createdAt: number;
+}
+
+export interface ProgrammerState {
+  inputBase: NumBase;
+  width: BitWidth;
+  shiftMode: ShiftMode;
+  carry: 0 | 1;
+  memory: ProgrammerMemoryEntry[];
+  history: ProgrammerHistoryEntry[];
+}
+
+export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
+  inputBase: 10,
+  width: 64,
+  shiftMode: 'arithmetic',
+  carry: 0,
+  memory: [],
+  history: []
+};
+
 export interface PersistedState {
   settings: Settings;
   calcLatex: string;
@@ -111,6 +144,7 @@ export interface PersistedState {
   history: HistoryEntry[];
   functions: StoredUserFunction[];
   ai: AiSettings;
+  programmer: ProgrammerState;
 }
 
 export interface AppState extends PersistedState {
@@ -131,6 +165,7 @@ export interface AppState extends PersistedState {
   setSolveComplex: (value: boolean) => void;
   setSolveVariable: (value: string) => void;
   updateAi: (patch: Partial<AiSettings>) => void;
+  updateProgrammer: (patch: Partial<ProgrammerState>) => void;
   addGraphExpression: (latex: string) => string;
   updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
   removeGraphExpression: (id: string) => void;
@@ -254,6 +289,7 @@ export const useAppStore = create<AppState>()(
       history: [],
       functions: [],
       ai: DEFAULT_AI_SETTINGS,
+      programmer: DEFAULT_PROGRAMMER_STATE,
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -274,6 +310,7 @@ export const useAppStore = create<AppState>()(
       setSolveComplex: (complex) => set(state => ({ solve: { ...state.solve, complex }, settings: { ...state.settings, solverComplex: complex } })),
       setSolveVariable: (variable) => set(state => ({ solve: { ...state.solve, variable } })),
       updateAi: (patch) => set(state => ({ ai: { ...state.ai, ...patch } })),
+      updateProgrammer: (patch) => set(state => ({ programmer: { ...state.programmer, ...patch } })),
       addGraphExpression: (latex) => {
         const state = get();
         const id = newId('graph');
@@ -395,7 +432,8 @@ export const useAppStore = create<AppState>()(
         activePageId: state.activePageId,
         history: state.history,
         functions: state.functions,
-        ai: state.ai
+        ai: state.ai,
+        programmer: state.programmer
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
@@ -410,6 +448,7 @@ export const useAppStore = create<AppState>()(
           settings: { ...current.settings, ...(p.settings ?? {}) },
           solve: { ...current.solve, ...(p.solve ?? {}) },
           ai: { ...current.ai, ...(p.ai ?? {}) },
+          programmer: { ...current.programmer, ...(p.programmer ?? {}) },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

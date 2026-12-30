@@ -1,7 +1,7 @@
 {
   "name": "lecal",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "scripts": {
@@ -31,7 +31,6 @@
     "@cortex-js/compute-engine": "0.238.0",
     "@fontsource-variable/noto-sans-sc": "6.0.0",
     "@fontsource/lxgw-wenkai": "6.0.0",
-    "@huggingface/transformers": "4.3.2",
     "html-to-image": "^2.3.27",
     "idb": "8.0.4",
     "ink-on": "0.1.0",
