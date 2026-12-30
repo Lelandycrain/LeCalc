@@ -19,7 +19,7 @@
 3. **真机验收**：用户反馈 v1.3 真机验收基本 OK；v1.4 移除语音、新增扫描四角透视/并排分栏、程序员多槽记忆/历史与云端 AI 流式输出，这些新功能尚需在真机上复测。v1.5 修复计算内存浮层并新增 MS、统一历史（程序员/云端 AI）与绘图屏幕键盘，也待真机回归；v1.6 的绘图全曲线追踪、独立键盘固定区块与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数下标/上标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认。
 4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
 5. **应用商店政策（当前不适用）**：若未来上架，需复核第三方模型许可、权限用途与数据安全表。
-6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型：Release APK 163,511,312 字节（约 155.9 MiB）；v1.6 仍为两套模型：Release APK 163,512,104 字节（约 155.9 MiB）；v1.7 仍为两套模型：Release APK 163,512,288 字节（约 155.9 MiB）；v1.8 仍为两套模型（Release APK 数据见下方验证记录），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
+6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型：Release APK 163,511,312 字节（约 155.9 MiB）；v1.6 仍为两套模型：Release APK 163,512,104 字节（约 155.9 MiB）；v1.7 仍为两套模型：Release APK 163,512,288 字节（约 155.9 MiB）；v1.8 仍为两套模型：Release APK 163,512,328 字节（约 155.9 MiB），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
 
 ## 生成上传密钥（只需一次）
 
@@ -63,6 +63,7 @@
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 - 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.8 && git push origin v1.8` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
+- v1.8 验证：`v1.8` 标签 run 52681014318 全步骤成功，发布 [Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8)；附件 `LeCal-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`。本地清理生成 assets 后重建为 163,512,340 字节（仅差 12 字节）；Pages 部署成功，线上主 JS 含 `LeCal v1.8` 与 `graph-keypad`。
 - v1.7 验证：`v1.7` 标签 run 52677193498 全步骤成功，发布 [Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7)；附件 `LeCal-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`。本地清理生成 assets 后重建为 163,512,296 字节（仅差 8 字节）；Pages 部署成功，线上主 JS 含 `LeCal v1.7`、`graph-trace` 与 `graph-keypad`。
 - v1.6 验证：`v1.6` 标签 run 52673446838 全步骤成功，发布 [Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6)；附件 `LeCal-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`。本地清理生成 assets 后重建为 163,512,116 字节（仅差 12 字节）；Pages 部署成功，线上主 JS 含 `LeCal v1.6`、`graph-trace` 与 `graph-keypad`。
 - v1.5 验证：`v1.5` 标签 run 52668078014 全步骤成功，发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)；附件 `LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`。本地清理生成 assets 后重建为 163,511,000 字节（仅差 312 字节）；Pages 部署成功，线上主 JS 含 `LeCal v1.5`、`/programmer` 与“云端 AI”历史。
