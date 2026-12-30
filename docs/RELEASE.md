@@ -19,7 +19,7 @@
 3. **真机验收**：用户反馈 v1.3 真机验收基本 OK；v1.4 移除语音、新增扫描四角透视/并排分栏、程序员多槽记忆/历史与云端 AI 流式输出，这些新功能尚需在真机上复测。v1.5 修复计算内存浮层并新增 MS、统一历史（程序员/云端 AI）与绘图屏幕键盘，也待真机回归。
 4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
 5. **应用商店政策（当前不适用）**：若未来上架，需复核第三方模型许可、权限用途与数据安全表。
-6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型与约 156 MiB 体积（Release APK 数据见下方验证记录），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
+6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型：Release APK 163,511,312 字节（约 155.9 MiB），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
 
 ## 生成上传密钥（只需一次）
 
@@ -63,6 +63,7 @@
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
 - 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.5 && git push origin v1.5` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCal/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
+- v1.5 验证：`v1.5` 标签 run 52668078014 全步骤成功，发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)；附件 `LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`。本地清理生成 assets 后重建为 163,511,000 字节（仅差 312 字节）；Pages 部署成功，线上主 JS 含 `LeCal v1.5`、`/programmer` 与“云端 AI”历史。
 - v1.4 验证：`v1.4` 标签 run 52660994657 全步骤成功，发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)；附件 `LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`。CI 干净构建 163,509,528 字节；本地清理生成 assets 后重建为 163,509,536 字节（仅差 8 字节）。清理前本地曾出现 170,341,109 字节（旧 Web 资源残留）；以 Release 附件及 SHA-256 为准。
 - v1.3 验证：`v1.3` 标签 run 52494643252 全步骤成功，发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)；附件 `LeCal-1.3.apk` 222,651,349 字节，SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`。本地 APK 222,651,361 字节，与 CI 略有差异（构建环境差异），以 Release 附件及其 SHA-256 为准。
 - v1.2 验证：`v1.2` 标签 run 52486961927 全步骤成功；CI 重建的 APK 为 222,649,769 字节，与本地 222,649,781 字节略有差异（构建环境差异），以 Release 附件和其 SHA-256 为准。
