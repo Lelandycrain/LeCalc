@@ -5,6 +5,8 @@ import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { formatNumber, displayExponent, groupForDisplay } from '../math/format';
 import { wrapMath } from '../lib/formats';
+import { ConvertToolPanel } from '../components/ConvertToolPanel';
+import type { CustomToolId } from '../lib/convertTools';
 
 type UnitKind = 'linear' | 'temperature' | 'currency';
 
@@ -123,11 +125,41 @@ function parseNumber(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+interface ConvertToolDef {
+  id: string;
+  label: string;
+  glyph: string;
+  custom?: CustomToolId;
+}
+
+const CONVERT_TOOLS: ConvertToolDef[] = [
+  { id: 'currency', label: '汇率转换', glyph: '¥' },
+  { id: 'length', label: '长度转换', glyph: '↔' },
+  { id: 'mass', label: '重量转换', glyph: '⚖' },
+  { id: 'area', label: '面积转换', glyph: '▭' },
+  { id: 'tax', label: '个税计算', glyph: '税', custom: 'tax' },
+  { id: 'mortgage', label: '房贷计算', glyph: '房', custom: 'mortgage' },
+  { id: 'kinship', label: '称呼计算', glyph: '亲', custom: 'kinship' },
+  { id: 'uppercase', label: '大写数字', glyph: '伍', custom: 'uppercase' },
+  { id: 'time', label: '时间转换', glyph: '◷' },
+  { id: 'volume', label: '体积转换', glyph: '▣' },
+  { id: 'base', label: '进制转换', glyph: '01', custom: 'base' },
+  { id: 'temperature', label: '温度转换', glyph: '°' },
+  { id: 'speed', label: '速度转换', glyph: '➜' },
+  { id: 'bmi', label: 'BMI计算', glyph: 'BMI', custom: 'bmi' },
+  { id: 'angle', label: '角度转换', glyph: '∠' },
+  { id: 'data', label: '数据量转换', glyph: '▤' },
+  { id: 'pressure', label: '压强转换', glyph: '◉' },
+  { id: 'energy', label: '能量转换', glyph: '⚡' },
+  { id: 'power', label: '功率转换', glyph: '⏦' }
+];
+
 export function ConvertPage() {
   const settings = useAppStore(state => state.settings);
   const openShare = useAppStore(state => state.openShare);
   const showToast = useToastStore(state => state.showToast);
   const [categoryId, setCategoryId] = useState('length');
+  const [customTool, setCustomTool] = useState<CustomToolId | null>(null);
   const [fromId, setFromId] = useState('m');
   const [toId, setToId] = useState('cm');
   const [rawValue, setRawValue] = useState('1');
@@ -152,6 +184,8 @@ export function ConvertPage() {
   const [manualRate, setManualRate] = useState('');
   const [showManual, setShowManual] = useState(false);
   const category = ALL_CATEGORIES.find(item => item.id === categoryId) ?? ALL_CATEGORIES[0];
+  const activeTool = CONVERT_TOOLS.find(tool => tool.id === (customTool ?? categoryId)) ?? CONVERT_TOOLS[1];
+  const isCustomTool = customTool !== null;
 
   const loadRates = async () => {
     setRatesLoading(true);
@@ -185,6 +219,12 @@ export function ConvertPage() {
     setToId(next.units[1]?.id ?? next.units[0].id);
     setShowManual(false);
     setManualRate('');
+  };
+
+  const selectTool = (tool: ConvertToolDef) => {
+    if (tool.custom) { setCustomTool(tool.custom); return; }
+    setCustomTool(null);
+    selectCategory(tool.id);
   };
 
   const fromUnit = category.units.find(unit => unit.id === fromId) ?? category.units[0];
@@ -254,8 +294,6 @@ export function ConvertPage() {
     });
   };
 
-  const categoryIcons: Record<string, string> = { length: '↔', mass: '⚖', temperature: '°', area: '▭', volume: '▣', time: '◷', speed: '➜', angle: '∠', data: '▤', pressure: '◉', energy: '⚡', power: '⏦', currency: '¤' };
-
   return (
     <div className="page page--convert">
       <header className="page-header">
@@ -265,112 +303,124 @@ export function ConvertPage() {
           <p className="page-subtitle">单位、温度与货币，在同一张安静的换算纸上完成。</p>
         </div>
         <div className="page-header__status">
-          <span className="status-pill"><span className="status-pill__dot" /> {category.name}</span>
+          <span className="status-pill"><span className="status-pill__dot" /> {activeTool.label}</span>
           <span className="status-pill">离线可用</span>
         </div>
       </header>
 
-      <div className="convert-layout">
+      <div className={'convert-layout' + (isCustomTool ? ' convert-layout--single' : '')}>
         <section className="convert-card card">
-          <div className="convert-categories" role="tablist" aria-label="换算类别">
-            {ALL_CATEGORIES.map(item => (
-              <button key={item.id} type="button" role="tab" aria-selected={category.id === item.id} className={'chip convert-category ' + (category.id === item.id ? 'chip--active' : '')} onClick={() => selectCategory(item.id)}>
-                <span className="convert-category__glyph" aria-hidden="true">{categoryIcons[item.id]}</span>{item.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="convert-form">
-            <div className="convert-field">
-              <label htmlFor="convert-value">数值</label>
-              <div className={'convert-input-wrap ' + (value === null && rawValue.trim() ? 'is-invalid' : '')}>
-                <input id="convert-value" className="convert-input" value={rawValue} onChange={event => setRawValue(event.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} placeholder="输入数值" aria-describedby="convert-value-hint" />
-                <span className="convert-unit-tag">{fromUnit.symbol}</span>
-              </div>
-              {value === null && rawValue.trim() !== '' && <p id="convert-value-hint" className="field-error">请输入有效的有限数字</p>}
-            </div>
-            <div className="convert-field">
-              <label htmlFor="convert-from">从</label>
-              <select id="convert-from" className="select convert-select" value={fromUnit.id} onChange={event => setFromId(event.target.value)}>
-                {category.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}（{unit.symbol}）</option>)}
-              </select>
-            </div>
-            <button type="button" className="swap-button" aria-label="交换单位" title="交换单位" onClick={swap}><ArrowLeftRight size={19} /></button>
-            <div className="convert-field">
-              <label htmlFor="convert-to">到</label>
-              <select id="convert-to" className="select convert-select" value={toUnit.id} onChange={event => setToId(event.target.value)}>
-                {category.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}（{unit.symbol}）</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="convert-result" aria-live="polite">
-            <div className="convert-result__eyebrow">结果</div>
-            {converted !== null && formatted ? (
-              <>
-                <div className="convert-result__value">
-                  <span className="convert-result__equals">=</span>
-                  <span className="convert-result__number">{displayValue}</span>
-                  <span className="convert-result__unit">{toUnit.symbol}</span>
-                </div>
-                <p className="convert-result__sub">{toUnit.name} · 由 {fromUnit.name} 换算</p>
-                <div className="convert-result__actions">
-                  <CopyMenu options={copyOptions} compact />
-                  <button type="button" className="tool-button tool-button--primary" onClick={share}><Share2 size={15} /> 分享</button>
-                </div>
-              </>
-            ) : (
-              <p className="convert-result__placeholder">{rawValue.trim() ? '换一个有效的数值吧。' : '输入数值，结果会即时出现。'}</p>
-            )}
-          </div>
-
-          {category.kind === 'currency' && (
-            <div className="currency-panel">
-              <div className="currency-panel__head">
-                <div>
-                  <strong>货币汇率</strong>
-                  <p>{rateMeta.source} · {rateMeta.date}{rateMeta.stale ? '（离线或缓存）' : ''}</p>
-                </div>
-                <button type="button" className="tool-button" onClick={() => void loadRates()} disabled={ratesLoading}>
-                  <RefreshCw size={14} className={ratesLoading ? 'is-spinning' : ''} /> {ratesLoading ? '更新中' : '更新汇率'}
+          <div className="convert-tools" role="tablist" aria-label="换算与计算工具">
+            {CONVERT_TOOLS.map(item => {
+              const active = activeTool.id === item.id;
+              return (
+                <button key={item.id} type="button" role="tab" aria-selected={active} className={'convert-tool' + (active ? ' is-active' : '')} onClick={() => selectTool(item)}>
+                  <span className="convert-tool__glyph" aria-hidden="true">{item.glyph}</span>
+                  <span>{item.label}</span>
                 </button>
-              </div>
-              <button type="button" className="text-button" onClick={() => setShowManual(value => !value)}>{showManual ? '收起手动汇率' : '离线时可手动输入汇率'}</button>
-              {showManual && (
-                <div className="manual-rate">
-                  <label htmlFor="manual-rate-input">1 EUR =</label>
-                  <input id="manual-rate-input" className="text-input" inputMode="decimal" value={manualRate} onChange={event => setManualRate(event.target.value)} placeholder={'例如 7.8（' + toUnit.id + '）'} />
-                  <span>{toUnit.id}</span>
-                  <button type="button" className="button button--secondary" onClick={applyManualRate}>应用</button>
+              );
+            })}
+          </div>
+
+          {customTool ? (
+            <ConvertToolPanel tool={customTool} />
+          ) : (
+            <>
+            <div className="convert-form">
+              <div className="convert-field">
+                <label htmlFor="convert-value">数值</label>
+                <div className={'convert-input-wrap ' + (value === null && rawValue.trim() ? 'is-invalid' : '')}>
+                  <input id="convert-value" className="convert-input" value={rawValue} onChange={event => setRawValue(event.target.value)} inputMode="decimal" autoComplete="off" spellCheck={false} placeholder="输入数值" aria-describedby="convert-value-hint" />
+                  <span className="convert-unit-tag">{fromUnit.symbol}</span>
                 </div>
-              )}
-              <p className="currency-panel__hint"><WifiOff size={13} /> 没有网络时仍可使用随包基准或最近缓存；更新汇率需要联网。</p>
+                {value === null && rawValue.trim() !== '' && <p id="convert-value-hint" className="field-error">请输入有效的有限数字</p>}
+              </div>
+              <div className="convert-field">
+                <label htmlFor="convert-from">从</label>
+                <select id="convert-from" className="select convert-select" value={fromUnit.id} onChange={event => setFromId(event.target.value)}>
+                  {category.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}（{unit.symbol}）</option>)}
+                </select>
+              </div>
+              <button type="button" className="swap-button" aria-label="交换单位" title="交换单位" onClick={swap}><ArrowLeftRight size={19} /></button>
+              <div className="convert-field">
+                <label htmlFor="convert-to">到</label>
+                <select id="convert-to" className="select convert-select" value={toUnit.id} onChange={event => setToId(event.target.value)}>
+                  {category.units.map(unit => <option key={unit.id} value={unit.id}>{unit.name}（{unit.symbol}）</option>)}
+                </select>
+              </div>
             </div>
+
+            <div className="convert-result" aria-live="polite">
+              <div className="convert-result__eyebrow">结果</div>
+              {converted !== null && formatted ? (
+                <>
+                  <div className="convert-result__value">
+                    <span className="convert-result__equals">=</span>
+                    <span className="convert-result__number">{displayValue}</span>
+                    <span className="convert-result__unit">{toUnit.symbol}</span>
+                  </div>
+                  <p className="convert-result__sub">{toUnit.name} · 由 {fromUnit.name} 换算</p>
+                  <div className="convert-result__actions">
+                    <CopyMenu options={copyOptions} compact />
+                    <button type="button" className="tool-button tool-button--primary" onClick={share}><Share2 size={15} /> 分享</button>
+                  </div>
+                </>
+              ) : (
+                <p className="convert-result__placeholder">{rawValue.trim() ? '换一个有效的数值吧。' : '输入数值，结果会即时出现。'}</p>
+              )}
+            </div>
+
+            {category.kind === 'currency' && (
+              <div className="currency-panel">
+                <div className="currency-panel__head">
+                  <div>
+                    <strong>货币汇率</strong>
+                    <p>{rateMeta.source} · {rateMeta.date}{rateMeta.stale ? '（离线或缓存）' : ''}</p>
+                  </div>
+                  <button type="button" className="tool-button" onClick={() => void loadRates()} disabled={ratesLoading}>
+                    <RefreshCw size={14} className={ratesLoading ? 'is-spinning' : ''} /> {ratesLoading ? '更新中' : '更新汇率'}
+                  </button>
+                </div>
+                <button type="button" className="text-button" onClick={() => setShowManual(value => !value)}>{showManual ? '收起手动汇率' : '离线时可手动输入汇率'}</button>
+                {showManual && (
+                  <div className="manual-rate">
+                    <label htmlFor="manual-rate-input">1 EUR =</label>
+                    <input id="manual-rate-input" className="text-input" inputMode="decimal" value={manualRate} onChange={event => setManualRate(event.target.value)} placeholder={'例如 7.8（' + toUnit.id + '）'} />
+                    <span>{toUnit.id}</span>
+                    <button type="button" className="button button--secondary" onClick={applyManualRate}>应用</button>
+                  </div>
+                )}
+                <p className="currency-panel__hint"><WifiOff size={13} /> 没有网络时仍可使用随包基准或最近缓存；更新汇率需要联网。</p>
+              </div>
+            )}
+            </>
           )}
         </section>
 
-        <aside className="convert-side">
-          <section className="card convert-fact">
-            <p className="eyebrow">QUICK FACT</p>
-            <h2>同一件事，换一种尺度</h2>
-            <p className="convert-fact__formula">
-              {valueNumber && formatted ? (
-                <span>{valueNumber.plain} {fromUnit.symbol} <span className="convert-fact__arrow">→</span> {formatted.plain} {toUnit.symbol}</span>
-              ) : '输入一个数值开始换算'}
-            </p>
-            <ul>
-              <li>长度、面积、体积等使用精确比例因子。</li>
-              <li>温度换算保留偏移量，0 °C 正好是 32 °F。</li>
-              <li>数据量同时提供十进制（KB/MB）和二进制（KiB/MiB）。</li>
-              <li>结果可以复制为 Markdown / LaTeX，也可以做成分享卡片。</li>
-            </ul>
-            <div className="convert-fact__tip"><Check size={14} /><span>换算不会被记录进历史，避免把临时比较堆进计算记录。</span></div>
-          </section>
-          <section className="card convert-spark">
-            <p className="eyebrow">PAPER TOOLS</p>
-            <p>单位是尺度，不是答案。换算之后，还可以把结果复制到计算、笔记或分享给同学。</p>
-          </section>
-        </aside>
+        {!customTool && (
+          <aside className="convert-side">
+            <section className="card convert-fact">
+              <p className="eyebrow">QUICK FACT</p>
+              <h2>同一件事，换一种尺度</h2>
+              <p className="convert-fact__formula">
+                {valueNumber && formatted ? (
+                  <span>{valueNumber.plain} {fromUnit.symbol} <span className="convert-fact__arrow">→</span> {formatted.plain} {toUnit.symbol}</span>
+                ) : '输入一个数值开始换算'}
+              </p>
+              <ul>
+                <li>长度、面积、体积等使用精确比例因子。</li>
+                <li>温度换算保留偏移量，0 °C 正好是 32 °F。</li>
+                <li>数据量同时提供十进制（KB/MB）和二进制（KiB/MiB）。</li>
+                <li>结果可以复制为 Markdown / LaTeX，也可以做成分享卡片。</li>
+              </ul>
+              <div className="convert-fact__tip"><Check size={14} /><span>换算不会被记录进历史，避免把临时比较堆进计算记录。</span></div>
+            </section>
+            <section className="card convert-spark">
+              <p className="eyebrow">PAPER TOOLS</p>
+              <p>单位是尺度，不是答案。换算之后，还可以把结果复制到计算、笔记或分享给同学。</p>
+            </section>
+          </aside>
+        )}
       </div>
     </div>
   );

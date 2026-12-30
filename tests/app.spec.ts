@@ -611,8 +611,19 @@ test.describe('LeCal core workspaces', () => {
       const card = document.querySelector(target);
       return !!card && card.getBoundingClientRect().bottom >= window.innerHeight - 16;
     }, selector);
+    const fillsWidth = async (selector: string) => page.evaluate((target) => {
+      const card = document.querySelector(target);
+      const pageEl = document.querySelector('.page');
+      return !!card && !!pageEl && Math.abs(card.getBoundingClientRect().width - pageEl.getBoundingClientRect().width) <= 1;
+    }, selector);
     expect(await fits()).toBe(true);
     expect(await fills('.calculator-card')).toBe(true);
+    expect(await fillsWidth('.calculator-card')).toBe(true);
+    expect(await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('.calculator-card .keypad .key')];
+      const labels = buttons.map(button => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '');
+      return labels.indexOf('小数点') === labels.indexOf('0') + 1;
+    })).toBe(true);
 
     await page.getByRole('button', { name: '打开菜单', exact: true }).click();
     const menu = page.getByRole('dialog');
@@ -634,10 +645,14 @@ test.describe('LeCal core workspaces', () => {
       await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
       expect(await fits(), 'calc ' + size.width + 'x' + size.height).toBe(true);
       expect(await fills('.calculator-card'), 'calc fill ' + size.width + 'x' + size.height).toBe(true);
+      expect(await fillsWidth('.calculator-card'), 'calc width ' + size.width + 'x' + size.height).toBe(true);
       await page.goto('/#/programmer');
       await expect(page.locator('.prog-keypad-wrap')).toBeVisible();
       expect(await fits(), 'programmer ' + size.width + 'x' + size.height).toBe(true);
       expect(await fills('.programmer-card'), 'programmer fill ' + size.width + 'x' + size.height).toBe(true);
+      expect(await fillsWidth('.programmer-card'), 'programmer width ' + size.width + 'x' + size.height).toBe(true);
+      await page.getByRole('button', { name: /以 HEX 为输入进制/ }).click();
+      expect(await fillsWidth('.programmer-card'), 'programmer HEX width ' + size.width + 'x' + size.height).toBe(true);
     }
 
     await page.getByRole('button', { name: '打开程序员工具', exact: true }).click();
@@ -647,6 +662,47 @@ test.describe('LeCal core workspaces', () => {
     await expect(tools).toContainText('运算约定');
     await page.keyboard.press('Escape');
     await expect(page.locator('.programmer-side')).toBeHidden();
+  });
+
+  test('copy format menu stays on screen above the keypad', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    for (const label of ['1', '小数点', '5', '加上', '2', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('.result-panel__value').first()).toContainText('3.5', { timeout: 8000 });
+    await page.getByRole('button', { name: '选择复制格式', exact: true }).click();
+    const popover = page.locator('.copy-menu__popover');
+    await expect(popover).toBeVisible();
+    const box = await popover.boundingBox();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+    await popover.getByRole('menuitem', { name: /纯文本/ }).click();
+    await expect(popover).toHaveCount(0);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('3.5');
+  });
+
+  test('convert page provides tax, mortgage, kinship, uppercase, BMI and base tools', async ({ page }) => {
+    await page.goto('/#/convert');
+    await expect(page.locator('.convert-tool')).toHaveCount(19);
+    const pick = async (name: string) => {
+      await page.getByRole('tab', { name, exact: true }).click();
+      const panel = page.locator('.convert-tool-panel');
+      await expect(panel).toBeVisible();
+      return panel;
+    };
+    await expect(await pick('大写数字')).toContainText('壹仟贰佰叁拾肆元伍角陆分');
+    await expect(await pick('个税计算')).toContainText('1,590.00');
+    await expect(await pick('房贷计算')).toContainText('4,774.15');
+    await expect(await pick('称呼计算')).toContainText('伯父');
+    const bmi = await pick('BMI计算');
+    await expect(bmi).toContainText('22.5');
+    await expect(bmi).toContainText('正常');
+    await expect(await pick('进制转换')).toContainText('11111111');
+    await page.getByRole('tab', { name: '长度转换', exact: true }).click();
+    await expect(page.locator('#convert-value')).toHaveValue('1');
+    await page.locator('#convert-to').selectOption('cm');
+    await expect(page.locator('.convert-result__number')).toContainText('100');
   });
 
   test('web handwriting panel uses a larger canvas', async ({ page }) => {

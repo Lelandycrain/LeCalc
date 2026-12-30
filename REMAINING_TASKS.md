@@ -1,11 +1,28 @@
 # LeCal 剩余任务与发布准备
 
-更新时间：2026-12-30（第十一轮：v1.10）。
+更新时间：2026-12-30（第十二轮：v1.11）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
 
 ## 本轮已完成（2026-12-30）
+
+### v1.11 第十二轮（程序员铺满、小数点、复制菜单、换算工具补全）
+
+- **程序员页右侧空白根因**：`.programmer-layout` 基础样式带 `align-items: start`；改成纵向 flex 后，该属性让 `.programmer-card` 按内容宽度（320px）收缩而不是铺满整行。修复为在 ≤1023px 下给 `.programmer-layout` 设置 `align-items: stretch`，并给 `.programmer-card` `align-self: stretch; width: 100%`。实测 393×854 与 360×800 下 DEC/HEX 卡片宽度都等于页面宽度（365/332 CSS px），不再有右侧空白。结论：**可以自适应尺寸**，之前是 flex 对齐属性导致，不是屏幕尺寸限制。
+- **小数点位置**：计算键盘“小数点”与“逗号”交换位置，小数点现在紧跟在 `0` 后面（底行 `0 . a/b =`），逗号移到上一行 `1 2 3 , +`；aria-label 保持不变。
+- **复制格式菜单**：根因有两处——① `.calc-result` 在 `.calculator-card > *` 的 z-index:1 堆叠上下文中，`.copy-menu__popover` 的 z-index:32 被后方 `.keypad-wrap` 盖住，点不到；② popover 使用 `right: 0`，而复制按钮在结果左侧，手机上 274px 宽菜单向左延伸到屏幕外（x=-168）。修复：`.calculator-card > .calc-result { z-index: 25; }` 使其高于键盘；`.copy-menu__popover` 改为 `left: 0; right: auto; width: min(274px, calc(100vw - 24px))`。e2e 验证 390×844 下菜单在屏幕内且“纯文本”项可点击、可读剪贴板。
+- **换算页功能补全**：新增 `src/lib/convertTools.ts` 与 `ConvertToolPanel.tsx`，换算页顶部改为 19 个工具卡片网格（3 列手机 / 5 列桌面），保留原有 13 类单位换算，并新增：
+  - **个税计算**：税前月薪、五险一金/月、专项附加扣除/月；按年度综合所得税率表（3%–45%，速算扣除数）平均到月估算，输出每月个税、税后月收入、全年个税、年应纳税所得额、适用税率与实际税负；起征点 5000 元/月，未考虑年终奖等。
+  - **房贷计算**：贷款金额（万元）、年利率、年限、等额本息/等额本金；输出月供或首月/末月月供、每月递减、总利息、还款总额、还款月数。
+  - **称呼计算**：关系链输入（支持“爸爸的哥哥”、别名与快捷示例），解析为基础的父/母/兄弟姐妹/子女/配偶步骤，查常见称谓表（伯父、叔叔、姑妈、舅舅、姨妈、堂/表兄弟姐妹、侄子/外甥、公婆/岳父母、姑父/舅妈/姨父、嫂子/姐夫/弟媳/妹夫、儿媳/女婿、孙辈等）；未收录关系给出提示与关系链，不编造称谓；地区叫法不同有说明。
+  - **大写数字**：输入金额，转为人民币财务大写（如 1234.56 → 壹仟贰佰叁拾肆元伍角陆分），处理零、万/亿分组、角分与“整”，最多 12 位整数和 2 位小数。
+  - **BMI 计算**：身高/体重，按中国成人标准（<18.5 偏瘦、18.5–23.9 正常、24–27.9 超重、≥28 肥胖）给出 BMI、分类与健康体重范围。
+  - **进制转换**：2/8/10/16 任意输入，BigInt 精确转换并同时输出四种进制；支持负数、0b/0o/0x 前缀与最多 128 位，仅整数。
+  - 选择生活工具时隐藏旧单位说明侧栏（`.convert-layout--single`），单位换算仍保留原复制/分享与汇率面板。
+- **测试**：新增 `src/lib/convertTools.test.ts` 6 项（大写数字、BMI、进制、个税、房贷、称呼）；Playwright 新增 2 项（复制菜单在屏幕内可点击、换算页 19 个工具与六类计算器），mobile 用例新增键盘宽度铺满、DEC/HEX 宽度、小数点紧跟 0 的断言；总数 84 单元 / 22 e2e。
+- **版本**：`versionCode 12`、`versionName 1.11`、`package.json` 1.11.0；侧栏/设置/菜单 `LeCal v1.11`。
+- **截图/文档**：全部截图按 v1.11 重拍（含换算工具网格）；README、`docs/RELEASE.md`、`public/models/NOTICE.md`、`REMAINING_TASKS.md` 更新。
 
 ### v1.10 第十一轮（移除基础/科学切换、手机键盘自适应撑满）
 
@@ -129,7 +146,7 @@
 
 | 优先级 | 任务 | 说明 |
 | --- | --- | --- |
-| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认。 |
+| P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
 | — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。v1.8 已发布：[Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8) 附件 `LeCal-1.8.apk`（163,512,328 字节，约 155.9 MiB，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`），CI run 52681014318 全步骤成功；仅内置扫描/手写模型。v1.9 已发布：[Release v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9) 附件 `LeCal-1.9.apk`（163,513,132 字节，约 155.9 MiB，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`），CI run 52691603034 全步骤成功；仅内置扫描/手写模型。v1.10 已发布：[Release v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10) 附件 `LeCal-1.10.apk`（163,513,000 字节，约 155.9 MiB，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`），CI run 52697945607 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测。 |
@@ -138,6 +155,16 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.11 第十二轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：84 项全部通过（12 个测试文件）；新增 `convertTools.test.ts` 6 项。
+- Playwright：22 项全部通过；新增复制菜单/换算工具 2 项，mobile 用例增加宽度与小数点顺序断言。
+- 手工验证：393×854 下程序员 HEX 模式卡片 x=14、宽度 365、右边界 379（页面宽 365，无右侧空白）；复制菜单在 390×844 下左边界 ≥0、可点击并复制；换算页 19 个工具；大写数字/个税/房贷/称呼/BMI/进制默认示例结果均正确。
+- 截图：全部按 v1.11 重拍（换算页展示 19 个工具网格；手机计算/程序员页撑满全屏并改用小数点位置）。
+- Android 本地构建：清理生成 assets 后重建 `LeCal-1.11.apk` 163,519,332 字节（约 155.9 MiB），`app-release.aab` 164,042,943 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 12 / versionName 1.11、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.11` 标签后补充。
 
 ### v1.10 第十一轮
 

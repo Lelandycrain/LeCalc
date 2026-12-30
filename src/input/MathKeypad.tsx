@@ -321,11 +321,11 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
         {keyButton('minus', '−', '减去', 'key key--operator', () => press(() => insertAtActive('-')))}
 
         {['1', '2', '3'].map(n => keyButton('n' + n, n, n, baseKey, () => press(() => insertAtActive(n))))}
-        {keyButton('dot', '.', '小数点', baseKey, () => press(() => insertAtActive('.')))}
+        {keyButton('comma', ',', '逗号', baseKey, () => press(() => insertAtActive(',')))}
         {keyButton('plus', '+', '加上', 'key key--operator', () => press(() => insertAtActive('+')))}
 
         {keyButton('zero', '0', '0', baseKey, () => press(() => insertAtActive('0')))}
-        {keyButton('comma', ',', '逗号', baseKey, () => press(() => insertAtActive(',')))}
+        {keyButton('dot', '.', '小数点', baseKey, () => press(() => insertAtActive('.')))}
         {keyButton('fraction', 'a/b', '分式', 'key key--operator', () => press(() => insertAtActive('\\frac{\\placeholder{}}{\\placeholder{}}', true)))}
         {keyButton('submit', submitKind === 'solve' ? '求解' : '=', submitKind === 'solve' ? '求解' : '等于', 'key key--equals', () => press(submit), 2)}
       </div>
