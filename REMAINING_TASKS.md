@@ -350,7 +350,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 英文界面：统计页与核心校验文案新增约 108 条词典项（含动态错误、页签、回归/分布选项与参数标签），并由切换 English 的回归测试实际验证。
 - Android 本地 clean 构建：`LeCalc-1.22.apk` 147,638,275 字节（SHA-256 `0BDE01ACD130B287776442740C7C8939FC5B26625C219AA9785B30D24008478F`）；AAB 148,153,971 字节（SHA-256 `1C7EAC2A6E77B9C9043692909C96B79226682A565F4E92055DAE34015E2C636A`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 23 / versionName 1.22；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.21 本地 APK 增加 11,480 字节。
-- CI/Release：待推送 `v1.22` 标签后补充。
+- CI/Release：`v1.22` 标签（commit `d9e0692`）run 52992920921 全步骤成功，发布 [Release v1.22](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.22)，附件 `LeCalc-1.22.apk` 147,638,267 字节，SHA-256 `FE52D78E1E21D1677BBC8CA0EDE8EE87B76B6BAF351311C4F8FB6724B2C2C45C`（本地 147,638,275 字节，差 8 字节）；Pages run 52992909892 成功，线上主 JS `assets/index-BhwWyToK.js` 含 `LeCalc v1.22`、统计/回归/概率分布。
 
 ### v1.21 第二十二轮
 
