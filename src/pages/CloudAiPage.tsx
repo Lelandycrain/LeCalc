@@ -39,6 +39,7 @@ export function CloudAiPage() {
   const [streamText, setStreamText] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const configured = aiIsConfigured(ai);
+  const needsOnlyKey = !configured && !!ai.baseUrl.trim() && !!ai.model.trim();
   const solution = result?.solution ?? null;
   const guide = solution ? guideFromSolution(solution) : null;
   const hasInput = !!text.trim() || !!image;
@@ -184,7 +185,7 @@ export function CloudAiPage() {
           {!configured && (
             <div className="ai-config-warning" role="status">
               <AlertCircle size={16} />
-              <span>还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写服务商、模型 ID 和你的 API Key 后即可使用。</span>
+              <span>{needsOnlyKey ? '还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写 API Key 后即可使用。' : '还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写服务商、模型 ID 和你的 API Key 后即可使用。'}</span>
             </div>
           )}
 

@@ -5,7 +5,7 @@ import { MathFormula } from '../components/MathFormula';
 import { assetUrl } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 import { newId } from '../store/appStore';
-import { normalizeRecognizedLatex } from './latexText';
+import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex } from './latexText';
 import { MODEL_CACHE_NAME } from '../lib/modelPacks';
 import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from './scanCrop';
 
@@ -53,6 +53,8 @@ interface ScanRegion {
   latex: string;
   status: 'pending' | 'recognizing' | 'done' | 'error';
   error?: string;
+  /** Set when the OCR result looks structurally suspicious; the user should check it. */
+  warning?: string;
   /** Pre-warped perspective crop; rect regions crop from the original image instead. */
   file?: File;
 }
@@ -67,6 +69,7 @@ interface ScanPanelProps {
 
 const MAX_CROP_SIDE = 1600;
 const DETECT_SIDE = 520;
+const OCR_WARNING = '识别结果可能有误，请对照原图核对，可直接修改 LaTeX 或点“重试”。';
 
 function percent(value: number): string {
   return (Math.min(1, Math.max(0, value)) * 100).toFixed(3) + '%';
@@ -125,6 +128,85 @@ async function warpQuadToFile(image: HTMLImageElement, quad: ScanQuad): Promise<
   const blob = await new Promise<Blob | null>(resolve => outCanvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('透视裁剪结果无法生成');
   return new File([blob], 'lecalc-scan-perspective.png', { type: 'image/png' });
+}
+
+/**
+ * Second-pass input for uncertain OCR results: normalize exposure and
+ * contrast on a grayscale copy. This keeps the same geometry while making
+ * faint glyphs and limits easier for the small MFR model to read.
+ */
+async function enhanceScanFile(file: File): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('scan image load failed'));
+      image.src = url;
+    });
+    const scale = Math.min(1, MAX_CROP_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('scan contrast canvas unavailable');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(image, 0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height);
+    const data = pixels.data;
+    const luminance = new Uint8Array(width * height);
+    const histogram = new Array<number>(256).fill(0);
+    for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
+      const value = Math.round(0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]);
+      luminance[i] = value;
+      histogram[value]++;
+    }
+    const percentile = (fraction: number) => {
+      let cumulative = 0;
+      for (let value = 0; value < 256; value++) {
+        cumulative += histogram[value];
+        if (cumulative >= luminance.length * fraction) return value;
+      }
+      return 255;
+    };
+    const low = percentile(0.005);
+    const high = percentile(0.995);
+    const range = Math.max(1, high - low);
+    for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
+      const value = Math.max(0, Math.min(255, Math.round(((luminance[i] - low) * 255) / range)));
+      data[p] = value;
+      data[p + 1] = value;
+      data[p + 2] = value;
+      data[p + 3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('scan contrast image unavailable');
+    return new File([blob], 'lecalc-scan-contrast.png', { type: 'image/png' });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Run the local MFR model, retrying the same geometry with normalized contrast
+ * only when the first result looks truncated or structurally suspicious.
+ */
+async function recognizeScanFile(recognizer: any, file: File): Promise<{ text: string; uncertain: boolean }> {
+  const first = normalizeRecognizedLatex((await recognizer.recognize(file, { maxNewTokens: 320 })).text || '');
+  if (!first || !isUncertainRecognizedLatex(first)) return { text: first, uncertain: false };
+  let second = '';
+  try {
+    const enhanced = await enhanceScanFile(file);
+    second = normalizeRecognizedLatex((await recognizer.recognize(enhanced, { maxNewTokens: 320 })).text || '');
+  } catch {
+    // Keep the first candidate; the user can still retry or edit the LaTeX.
+  }
+  const text = chooseBetterRecognizedLatex(first, second);
+  return { text, uncertain: isUncertainRecognizedLatex(text) };
 }
 
 async function readDetectionPixels(image: HTMLImageElement): Promise<ScanRect[] | null> {
@@ -241,7 +323,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     setPhase('loading');
     setProgress({ done: 0, total: targets.length });
     const ids = new Set(targets.map(target => target.id));
-    setRegions(prev => prev.map(region => ids.has(region.id) ? { ...region, status: 'recognizing', error: undefined } : region));
+    setRegions(prev => prev.map(region => ids.has(region.id) ? { ...region, status: 'recognizing', error: undefined, warning: undefined } : region));
     try {
       const recognizer = await getOcrRecognizer();
       setPhase('recognizing');
@@ -249,17 +331,16 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       for (const target of targets) {
         try {
           const cropped = target.file ?? await cropToFile(currentImage, target.rect);
-          const result = await recognizer.recognize(cropped, { maxNewTokens: 320 });
-          const text = normalizeRecognizedLatex(result.text || '');
+          const { text, uncertain } = await recognizeScanFile(recognizer, cropped);
           if (!text) {
-            setRegions(prev => prev.map(region => region.id === target.id ? { ...region, status: 'error', error: '没有从选区里读出公式。请把选区框得更贴近公式，或换一张更清晰的图片。' } : region));
+            setRegions(prev => prev.map(region => region.id === target.id ? { ...region, status: 'error', error: '没有从选区里读出公式。请把选区框得更贴近公式，或换一张更清晰的图片。', warning: undefined } : region));
           } else {
-            setRegions(prev => prev.map(region => region.id === target.id ? { ...region, latex: text, status: 'done', error: undefined } : region));
+            setRegions(prev => prev.map(region => region.id === target.id ? { ...region, latex: text, status: 'done', error: undefined, warning: uncertain ? OCR_WARNING : undefined } : region));
             setActiveRegionId(target.id);
           }
         } catch (err) {
           const message = err instanceof Error ? err.message.slice(0, 140) : '未知原因';
-          setRegions(prev => prev.map(region => region.id === target.id ? { ...region, status: 'error', error: '这个选区识别没有完成：' + message } : region));
+          setRegions(prev => prev.map(region => region.id === target.id ? { ...region, status: 'error', error: '这个选区识别没有完成：' + message, warning: undefined } : region));
         }
         done++;
         setProgress({ done, total: targets.length });
@@ -328,7 +409,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
   };
 
   const setRegionLatex = (id: string, latex: string) => {
-    setRegions(prev => prev.map(region => region.id === id ? { ...region, latex } : region));
+    setRegions(prev => prev.map(region => region.id === id ? { ...region, latex, warning: undefined } : region));
   };
 
   const clearImage = () => {
@@ -566,12 +647,15 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
                       {region.status === 'done' && region.latex.trim() && (
                         <button type="button" className="tool-button tool-button--primary tool-button--mini" onClick={event => { event.stopPropagation(); insert(region); }}><Wand2 size={13} /> 插入</button>
                       )}
-                      {region.status === 'error' && (
+                      {(region.status === 'error' || (region.status === 'done' && region.latex.trim())) && (
                         <button type="button" className="tool-button tool-button--mini" onClick={event => { event.stopPropagation(); void recognizeBatch([region]); }} disabled={busy}>重试</button>
                       )}
                       <button type="button" className="icon-button icon-button--small icon-button--danger" aria-label={'移除选区 ' + (index + 1)} title="移除选区" onClick={event => { event.stopPropagation(); removeRegion(region.id); }} disabled={busy}><Trash2 size={14} /></button>
                     </div>
                   </div>
+                  {region.status !== 'error' && region.warning && (
+                    <p className="scan-result__warning" role="status">{region.warning}</p>
+                  )}
                   {region.status === 'error' ? (
                     <p className="panel-error scan-result__error">{region.error}</p>
                   ) : (

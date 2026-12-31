@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
-import { normalizeRecognizedLatex } from '../input/latexText';
+import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex, recognizedLatexQuality } from '../input/latexText';
 import type { HistoryEntry, MathSuccess } from '../math/types';
 import type { NotePage } from '../store/appStore';
 
@@ -74,5 +74,25 @@ describe('copy and export formats', () => {
     expect(normalizeRecognizedLatex('\\mathrm { x + 1 = 2 }')).toBe('x + 1 = 2');
     expect(normalizeRecognizedLatex('x ^ { 2 } + 1')).toBe('x^{2} + 1');
     expect(normalizeRecognizedLatex('\\frac{\\mathrm{a}}{2}')).toBe('\\frac{\\mathrm{a}}{2}');
+  });
+  it('unwraps single-row aligned/array OCR output but keeps real matrices', () => {
+    expect(normalizeRecognizedLatex('\\begin{aligned} { \\boxed { \\int _ { 0}^{1} d x } } \\\\ \\hline {} \\\\ \\end{aligned}'))
+      .toBe('\\int _ { 0}^{1} d x');
+    expect(normalizeRecognizedLatex('\\begin{array} { c } { \\int _ { 0}^{1} d x } \\\\ { \\hspace { 2 c m}} \\\\ \\end{array}'))
+      .toBe('\\int _ { 0}^{1} d x');
+    const matrix = '\\begin{array}{cc} a & b \\\\ c & d \\end{array}';
+    expect(normalizeRecognizedLatex(matrix)).toContain('\\begin{array}{cc}');
+    expect(normalizeRecognizedLatex(matrix)).toContain('c & d');
+  });
+  it('flags suspicious OCR output and prefers a clean retry candidate', () => {
+    const good = '\\int _ { 0}^{1} d x \\int _ { 0}^{( 1 - x ) / 2} d y \\int _ { 0}^{1 - x - 2 y} z \\, d z';
+    const bad = '\\int _ { 10}^{1} d \\theta = \\int _ { 10}^{( 2 - \\theta ) / 2} d \\theta d \\theta \\int _ { 10}^{1} d \\theta = - 2 \\theta =';
+    expect(recognizedLatexQuality(good)).toBe(100);
+    expect(recognizedLatexQuality('x=2')).toBe(100);
+    expect(recognizedLatexQuality(bad)).toBeLessThan(100);
+    expect(isUncertainRecognizedLatex(bad)).toBe(true);
+    expect(isUncertainRecognizedLatex('\\frac{1}{}')).toBe(true);
+    expect(chooseBetterRecognizedLatex(bad, good)).toBe(good);
+    expect(chooseBetterRecognizedLatex(good, bad)).toBe(good);
   });
 });

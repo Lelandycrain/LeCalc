@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { askAi, askAiStream, parseAiSolution, testAiConnection, type AiSettings } from './aiSolver';
+import { AI_PROVIDER_PRESETS, DEFAULT_AI_SETTINGS, askAi, askAiStream, parseAiSolution, testAiConnection, type AiSettings } from './aiSolver';
 
 const base: AiSettings = { provider: 'custom', protocol: 'openai', baseUrl: 'https://example.test/v1', model: 'vision-model', apiKey: 'sk-test' };
 const reply = { title: '一元二次方程', approach: '用求根公式。', steps: [{ title: '计算判别式', detail: '先算 Δ。' }], answer: 'x = 2 或 x = 3', answerLatex: 'x=2,\\ x=3', caveats: [] };
@@ -32,6 +32,26 @@ function mockStream(chunks: string[]) {
 }
 
 afterEach(() => { vi.unstubAllGlobals(); });
+
+describe('AI provider presets', () => {
+  it('ships the DeepSeek fields from the setup screenshot, leaving only the key empty', () => {
+    const deepseek = AI_PROVIDER_PRESETS.find(preset => preset.id === 'deepseek');
+    expect(deepseek).toMatchObject({
+      label: 'DeepSeek',
+      protocol: 'openai',
+      baseUrl: 'https://api.deepseek.com',
+      defaultModel: 'deepseek-flash',
+      models: ['deepseek-chat', 'deepseek-reasoner']
+    });
+    expect(DEFAULT_AI_SETTINGS).toEqual({
+      provider: 'deepseek',
+      protocol: 'openai',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-flash',
+      apiKey: ''
+    });
+  });
+});
 
 describe('cloud AI client', () => {
   it('repairs single-backslash LaTeX in JSON replies and strips math delimiters', () => {

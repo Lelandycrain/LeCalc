@@ -836,4 +836,25 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.side-rail').getByRole('link', { name: /计算/ }).first()).toBeVisible();
   });
 
+  test('cloud AI ships the DeepSeek preset and only needs an API key', async ({ page }) => {
+    await page.goto('/#/cloud-ai');
+    await expect(page.getByLabel('服务商预设')).toHaveValue('deepseek');
+    await expect(page.getByLabel('接口协议')).toHaveValue('openai');
+    await expect(page.getByLabel('接口地址')).toHaveValue('https://api.deepseek.com');
+    await expect(page.getByLabel('模型 ID')).toHaveValue('deepseek-flash');
+    await expect(page.locator('.ai-model-chip')).toHaveText(['deepseek-chat', 'deepseek-reasoner']);
+    await expect(page.locator('.ai-ready')).toContainText('尚未配置');
+    await expect(page.locator('.ai-ready')).toContainText('填写 API Key');
+
+    // Switching away and back restores the preset model instead of leaving it blank.
+    await page.getByLabel('服务商预设').selectOption('custom');
+    await expect(page.getByLabel('模型 ID')).toHaveValue('');
+    await page.getByLabel('服务商预设').selectOption('deepseek');
+    await expect(page.getByLabel('接口地址')).toHaveValue('https://api.deepseek.com');
+    await expect(page.getByLabel('模型 ID')).toHaveValue('deepseek-flash');
+
+    await page.getByLabel('API Key').fill('sk-test');
+    await expect(page.locator('.ai-ready')).toContainText('已配置：DeepSeek · deepseek-flash');
+  });
+
 });

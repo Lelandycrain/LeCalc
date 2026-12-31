@@ -1,11 +1,25 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2026-12-31（第十六轮：v1.15 积分、分享、适配、英文与自动化）。
+更新时间：2026-12-31（第十七轮：v1.16 AI 预设、OCR 识别可靠性与分享接口评估）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2026-12-31）
+
+### v1.16 第十七轮（AI 默认预设、OCR 识别可靠性与分享接口评估）
+
+- **用户反馈**：上一条回复的文档链接打不开（路径中的斜杠/盘符格式问题）；AI 配置除 Key 外应预设为截图所示；扫描公式仍可能识别出错（截图中把三重积分识别成 θ/10 的乱码）；希望分享增加微信、朋友圈、QQ、链接等，先说推荐并等待确认。
+- **文档链接**：上一条回复使用了 `/E:/...` 形式，Windows 绝对路径应以盘符开头或使用 `file:///E:/...`。本轮最终回复改用标准 `file:///` URI（空格百分号编码）并提供文件卡片；仓库内 README 的相对链接未改动。
+- **AI 预设**：DeepSeek 预设的接口地址改为 `https://api.deepseek.com`，新增 `defaultModel: deepseek-flash`，并让 `DEFAULT_AI_SETTINGS` 直接使用同一预设；常用模型仍为 `deepseek-chat`、`deepseek-reasoner`。切换预设时 DeepSeek 自动回填模型；`apiKey` 仍为空并只存本机。`PERSIST_VERSION` 升到 3：只有仍为旧版未改动默认（provider=deepseek、protocol=openai、baseUrl=`https://api.deepseek.com/v1`、model 为空）的状态会迁移为新的 baseUrl/model，保留已有 Key，不改动用户主动选择的模型。
+- **OCR 可靠性**：用截图预览区域提取公式图片并在桌面 Chrome 跑真实 Pix2Text MFR；原始、紧裁、缩放到 2400px、低对比度+模糊、轻微旋转、方形留白等 10 种输入均正确识别出原三重积分（其中方形留白返回 `aligned/array` 包装，确认需要清理包装）。因此截图中的失败未能在本机复现，不能宣称是确定性 bug；它说明模型在部分设备/输入下会不稳定。
+- **OCR 改进**：`normalizeRecognizedLatex` 清理单行 `aligned/array`（含 `boxed`、`hline`、空 `hspace` 行）包装，真实多行矩阵保留；新增 `recognizedLatexQuality`、`isUncertainRecognizedLatex`、`chooseBetterRecognizedLatex` 检测截断/悬空运算符/空组/环境残留等可疑结构。首次结果可疑时，用同一裁剪的灰度+百分位对比度增强图自动再识别一次并选择质量更高的候选；仍可疑则在结果下方显示核对警告（中英文），已识别结果也可按“重试”。OCR 仍是辅助输入，复杂/低质量图片不保证 100% 正确，界面保留手工修改 LaTeX。
+- **OCR 本地验证**：真实推理中 raw 与 core-square 输出都被清理为干净的三重积分 LaTeX；ink-square（留白+紧裁）输出 `\frac{积分}{}` 空分母，属于可疑结果，验证了质量判断路径；对应 UI 警告/重试将在最终浏览器回归中检查。
+- **分享接口评估（仅建议，未改代码）**：Android 原生系统分享已能列出微信、微博、钉钉、DeepSeek 等已安装应用（Capacitor Share + FileProvider），这是通用且无需审核的路径；微信/朋友圈/QQ 的直达按钮需接入对应开放平台 SDK、AppID 和签名/应用审核（朋友圈只能通过微信 SDK，Web 端还需公众号 JS-SDK 与后端签名）。建议保留系统分享为主，优先加“复制链接/复制文本”，如确有 AppID 再考虑微信/朋友圈/QQ 直达；不建议硬编码豆包、智谱清言、DeepSeek、问小爱、滴答清单等非通用分享目标。等待用户确认后再实施。
+- **版本**：`versionCode 17`、`versionName 1.16`、`package.json` 1.16.0；页脚与关于文字更新为 LeCalc v1.16；英文 About 增加 v1.16 条目。
+- **测试**：单元 93 项（13 文件，新增 AI 预设默认、旧 AI 默认迁移、OCR 包装清理/质量选择等）；Playwright 新增 DeepSeek 默认预设 UI 用例；端到端 27 项 × 2 轮、中文/English 各 126 项布局、离线全部通过；最终 `verify:all --rounds=2` 通过（base 端口 23836）；README 截图已按 v1.16 复拍；Android 构建与 CI 待补。
+- **Android 本地构建**：clean 重建 `LeCalc-1.16.apk` 163,569,824 字节（约 156.0 MiB，SHA-256 `00DE06F8DF911E5F2FC113A82F3E152E260A56F7D9308E9BC8B116327FF9821B`）；`app-release.aab` 164,093,435 字节（约 156.5 MiB，SHA-256 `FA57965EC0F14B36B200594DFA14E5890CD9AAB160720228197B6B5EE5A4C854`）；模型 12 项，签名/包名/版本/应用名/权限核验通过。
+- **CI/Release**：待在最终验证与 Android 构建后推送 `v1.16` 标签并补充。
 
 ### v1.15 第十六轮（三重积分、分享图片加速、多尺寸、英文、自动化验证与多机协作）
 
@@ -211,6 +225,18 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.16 第十七轮
+
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（独立预览服务器、端口 23836 的本次运行）。
+- `pnpm typecheck`、`pnpm test`、`pnpm build`：全部通过；单元测试 93 项（13 文件）。
+- Playwright：27 项 × 2 轮全部通过；新增 DeepSeek 默认预设用例（接口地址 `https://api.deepseek.com`、模型 `deepseek-flash`、常用模型 `deepseek-chat`/`deepseek-reasoner`、切换预设回填模型、只填 API Key 即显示已配置），现有云端 AI 确认发送/历史用例继续通过。
+- OCR：用截图的公式区域构造 10 种输入（原始、紧裁、2400px 放大、低对比度+模糊、轻微旋转、方形留白等），真实 Pix2Text MFR 均正确识别出原三重积分；`aligned/array/boxed` 包装均被清理为干净 LaTeX；`ink-square` 的空分母结果被质量判断标为可疑并触发增强重试分支。截图中的具体乱码未在桌面 Chrome 复现；OCR 仍为辅助输入，最终以人工核对/编辑为准。
+- 响应式：中文、English 各 18 个视口 × 7 个工作区 = 各 126 项（共 252 项）全部通过，无横向溢出、无过小按键、导航模式正确。
+- 离线：`check-offline.mjs` 全部 PASS——真实 Service Worker 预缓存、下载 2 个模型包、断网重载；计算 14、OCR `x + 1 = 2`、手写模型推理、程序员 12 AND 10、求解 x²−4=0、绘图、笔记、换算 2 m→200 cm 均正常；云端 AI 设置页可打开；无 pageerror。
+- 截图：README 截图已按 v1.16 重新拍摄；云端 AI 截图显示 DeepSeek / OpenAI 兼容 / `https://api.deepseek.com` / `deepseek-flash` / 常用模型 `deepseek-chat`、`deepseek-reasoner`，提示“填写 API Key 后即可使用”；所有截图仍为浅色、按侧栏标签顺序。
+- Android 本地构建：最终 Web 构建 + `cap sync` 后 clean 生成 `LeCalc-1.16.apk` 163,569,824 字节（约 156.0 MiB，SHA-256 `00DE06F8DF911E5F2FC113A82F3E152E260A56F7D9308E9BC8B116327FF9821B`）；`app-release.aab` 164,093,435 字节（约 156.5 MiB，SHA-256 `FA57965EC0F14B36B200594DFA14E5890CD9AAB160720228197B6B5EE5A4C854`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 通过（沿用原上传密钥）；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 17 / versionName 1.16，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI/Release：待推送 `v1.16` 标签后补充。
 
 ### v1.15 第十六轮
 

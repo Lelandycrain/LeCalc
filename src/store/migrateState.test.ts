@@ -21,7 +21,7 @@ function legacyState(overrides: { angleMode?: 'DEG' | 'RAD'; digits?: number; so
 
 describe('workspace defaults migration', () => {
   it('moves old default settings to RAD, 14 digits and complex roots', () => {
-    expect(PERSIST_VERSION).toBe(2);
+    expect(PERSIST_VERSION).toBe(3);
     const migrated = migratePersistedState(legacyState());
     expect(migrated.settings).toMatchObject({ angleMode: 'RAD', digits: 14, solverComplex: true });
     expect(migrated.solve?.complex).toBe(true);
@@ -36,5 +36,38 @@ describe('workspace defaults migration', () => {
     expect(migratePersistedState(alreadyRad)).toBe(alreadyRad);
     const complexOn = legacyState({ solverComplex: true });
     expect(migratePersistedState(complexOn)).toBe(complexOn);
+  });
+
+  it('upgrades untouched v1.15 DeepSeek defaults while keeping the saved key', () => {
+    const state = {
+      ai: {
+        provider: 'deepseek',
+        protocol: 'openai' as const,
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: '',
+        apiKey: 'sk-keep'
+      }
+    };
+    const migrated = migratePersistedState(state);
+    expect(migrated.ai).toEqual({
+      provider: 'deepseek',
+      protocol: 'openai',
+      baseUrl: 'https://api.deepseek.com',
+      model: 'deepseek-flash',
+      apiKey: 'sk-keep'
+    });
+  });
+
+  it('preserves deliberate AI provider settings', () => {
+    const state = {
+      ai: {
+        provider: 'deepseek',
+        protocol: 'openai' as const,
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: 'deepseek-chat',
+        apiKey: 'sk-keep'
+      }
+    };
+    expect(migratePersistedState(state)).toBe(state);
   });
 });

@@ -11,6 +11,7 @@ export function AiSettingsSection({ compact = false }: AiSettingsSectionProps) {
   const ai = useAppStore(state => state.ai);
   const updateAi = useAppStore(state => state.updateAi);
   const configured = aiIsConfigured(ai);
+  const needsOnlyKey = !configured && !!ai.baseUrl.trim() && !!ai.model.trim();
   const modelListId = useId();
   const preset = AI_PROVIDER_PRESETS.find(item => item.id === ai.provider);
   const modelSuggestions = preset?.models ?? [];
@@ -25,7 +26,9 @@ export function AiSettingsSection({ compact = false }: AiSettingsSectionProps) {
       provider: next.id,
       protocol: next.protocol,
       baseUrl: next.baseUrl || ai.baseUrl,
-      model: sameProvider ? ai.model : '',
+      // A provider preset should leave only the API key to fill in when we
+      // know a sensible default. DeepSeek's default mirrors the mobile setup.
+      model: sameProvider ? ai.model : (next.defaultModel ?? ''),
       apiKey: sameProvider ? ai.apiKey : ''
     });
     setTestStatus(null);
@@ -96,7 +99,7 @@ export function AiSettingsSection({ compact = false }: AiSettingsSectionProps) {
       </div>
       <div className={'ai-ready ' + (configured ? 'is-ready' : '')} role="status">
         {configured ? <Check size={14} /> : <KeyRound size={14} />}
-        <span>{configured ? '已配置：' + aiProviderLabel(ai) + ' · ' + ai.model : '尚未配置：填写接口地址、模型和 API Key 后即可使用'}</span>
+        <span>{configured ? '已配置：' + aiProviderLabel(ai) + ' · ' + ai.model : needsOnlyKey ? '尚未配置：填写 API Key 后即可使用' : '尚未配置：填写接口地址、模型和 API Key 后即可使用'}</span>
       </div>
       <div className="ai-test-row">
         <button type="button" className="tool-button" onClick={() => void runTest()} disabled={!configured || testing}>
