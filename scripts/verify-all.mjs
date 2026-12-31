@@ -91,9 +91,9 @@ function runPnpm(label, args) {
   return record(label, spawnSync(command, [...prefix, ...args], { cwd: root, env, stdio: 'inherit' }));
 }
 
-function runNode(label, scriptPath, args = []) {
+function runNode(label, scriptPath, args = [], extraEnv = {}) {
   console.log('\n=== ' + label + ' ===');
-  return record(label, spawnSync(process.execPath, [scriptPath, ...args], { cwd: root, env, stdio: 'inherit' }));
+  return record(label, spawnSync(process.execPath, [scriptPath, ...args], { cwd: root, env: { ...env, ...extraEnv }, stdio: 'inherit' }));
 }
 
 try {
@@ -112,7 +112,9 @@ try {
       throw new Error('Playwright functional round ' + round + ' failed');
     }
   }
-  if (!runNode('responsive layout matrix', path.join(root, 'scripts', 'check-layouts.mjs'))) throw new Error('layout checks failed');
+  const layouts = path.join(root, 'scripts', 'check-layouts.mjs');
+  if (!runNode('responsive layout matrix (Chinese)', layouts)) throw new Error('Chinese layout checks failed');
+  if (!runNode('responsive layout matrix (English)', layouts, [], { CHECK_LANGUAGE: 'en' })) throw new Error('English layout checks failed');
   if (!skipOffline) {
     if (!runNode('offline PWA and local model checks', path.join(root, 'scripts', 'check-offline.mjs'))) throw new Error('offline checks failed');
   } else {

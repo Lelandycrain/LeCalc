@@ -1428,3 +1428,20 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .page--programmer .programmer-card > * { grid-column: 1; min-width: 0; }
   .page--programmer .programmer-card > .prog-keypad-wrap { grid-column: 2; grid-row: 1 / span 20; align-self: start; margin-top: 0; }
 }
+
+/* v1.15: English labels are longer than the Chinese originals. On narrow
+   phones hide the topbar wordmark (keeping the logo) and give the nav more
+   room; hide the programmer input-mode chip so its top row cannot overflow
+   the card. Chinese keeps the wordmark because it fits. */
+@media (max-width: 420px) {
+  html[lang='en'] .topbar .brand__text { display: none; }
+  html[lang='en'] .topbar__brand .brand { gap: 0; }
+  html[lang='en'] .topbar .nav-link { padding-left: 8px; padding-right: 8px; }
+  .page--programmer .prog-topline .status-chip { display: none; }
+}
+@media (max-width: 350px) {
+  .topbar .brand__text { display: none; }
+  .topbar__brand .brand { gap: 0; }
+  .topbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .topbar .nav-link { padding-left: 6px; padding-right: 6px; gap: 4px; font-size: 0.72rem; }
+}

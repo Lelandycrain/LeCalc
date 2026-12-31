@@ -1,8 +1,10 @@
 import { chromium } from '@playwright/test';
 
 const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
+const language = process.env.CHECK_LANGUAGE === 'en' ? 'en' : 'zh';
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', headless: true });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'light', serviceWorkers: 'block' });
+if (language === 'en') await context.addInitScript(() => { try { localStorage.setItem('lecalc-language', 'en'); } catch { /* ignore */ } });
 const page = await context.newPage();
 const pageErrors = [];
 page.on('pageerror', error => pageErrors.push(error.message.slice(0, 200)));
@@ -37,6 +39,8 @@ for (const [device, width, height] of devices) {
       const content = document.querySelector('.workspace-content');
       const card = document.querySelector('.calculator-card, .programmer-card');
       const rect = card?.getBoundingClientRect();
+      const topbarNav = document.querySelector('.topbar__nav');
+      const progTopRow = document.querySelector('.prog-topline');
       const offenders = [];
       for (const el of document.querySelectorAll('body *')) {
         const style = getComputedStyle(el);
@@ -56,11 +60,15 @@ for (const [device, width, height] of devices) {
         cardBottom: rect ? Math.round(rect.bottom) : null,
         keyHeight: Math.round((document.querySelector('.programmer-card .prog-key, .page .key')?.getBoundingClientRect().height) || 0),
         offenders: offenders.slice(0, 3),
+        navOverflow: topbarNav ? topbarNav.scrollWidth - topbarNav.clientWidth : 0,
+        progTopOverflow: progTopRow ? progTopRow.scrollWidth - progTopRow.clientWidth : 0,
       };
     });
     checks += 1;
     const fail = (message) => failures.push({ device, route, width, height, message });
     if (m.docX > 1 || m.offenders.length) fail('horizontal overflow: ' + JSON.stringify({ docX: m.docX, offenders: m.offenders }));
+    if (m.navOverflow > 1) fail('topbar navigation overflows its column by ' + m.navOverflow + 'px');
+    if (m.progTopOverflow > 1) fail('programmer top row overflows its card by ' + m.progTopOverflow + 'px');
     if (m.keyHeight && m.keyHeight < 30) fail('touch key shorter than 30px: ' + m.keyHeight);
     const mobilePortrait = width <= 767;
     if (mobilePortrait && (route === 'calc' || route === 'programmer') && m.contentScroll > 1) fail('one-screen mobile layout overflows by ' + m.contentScroll + 'px');
@@ -76,11 +84,11 @@ for (const [device, width, height] of devices) {
 }
 
 if (pageErrors.length) failures.push({ device: 'all', route: 'pageerror', message: pageErrors.slice(0, 3) });
-console.log('LAYOUT_CHECKS', checks, 'DEVICES', devices.length, 'FAILURES', failures.length);
+console.log('LAYOUT_CHECKS', checks, 'DEVICES', devices.length, 'LANGUAGE', language, 'FAILURES', failures.length);
 if (failures.length) {
   console.log(JSON.stringify(failures, null, 2));
   process.exitCode = 1;
 } else {
-  console.log('PASS: 18 viewports x 7 workspaces, no horizontal overflow, no undersized keys, expected navigation mode.');
+  console.log('PASS: 18 viewports x 7 workspaces (' + language + '), no horizontal overflow, no undersized keys, expected navigation mode.');
 }
 await browser.close();
