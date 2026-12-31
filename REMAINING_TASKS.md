@@ -432,7 +432,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 截图：使用 v1.31 构建重拍全部 17 张；复数工具截图显示新增的极坐标形式/共轭/倒数行，侧栏页脚版本号为 v1.31。
 - Android 本地 clean 构建：`LeCalc-1.31.apk` 147,663,091 字节（SHA-256 `3E0F668D7C698970A949F8CEC00E521DD9627D5BC38443CBF4B6D4A9B70F2FD1`）；AAB 148,178,773 字节（SHA-256 `7EF8B83E0EF487D93C4CBD2B7AF06EE6A627B700B3F36C860FDEEB8408796CE0`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 32 / versionName 1.31；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.30 本地 APK 增加 2,072 字节。
-- CI/Release：待推送 `v1.31` 标签后补充。
+- CI/Release：`v1.31` 标签（commit `0bdcc93`）run 53054169847 全步骤成功，发布 [Release v1.31](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.31)，附件 `LeCalc-1.31.apk` 147,663,083 字节，SHA-256 `9A4CD25D492AA86B2F80A3224F0A4E4F74A92AF2B53B8930DC8BD6F2A8013409`（本地 147,663,091 字节，差 8 字节）；Pages run 53054159907 成功，线上主 JS `assets/index-Bb7--9Fa.js` 含 `LeCalc v1.31`。
 
 ### v1.30 第三十一轮
 
