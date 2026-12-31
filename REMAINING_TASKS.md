@@ -18,7 +18,7 @@
 - **版本/截图**：`versionCode 15`、`versionName 1.14`、`package.json` 1.14.0；版本页脚 LeCalc v1.14；全部截图按 v1.14 重拍（已确认计算页显示 LeCalc 与 v1.14）。
 - **Android 本地构建**：先清理生成 assets 并 `cap:sync`，后 `gradlew clean :app:assembleRelease :app:bundleRelease` 成功。`LeCalc-1.14.apk` 163,520,024 字节（约 155.9 MiB，SHA-256 `FEAE9BFC1B416AE99140BE47A84A613AA7301B49869166066B29AB96DD0642B6`）；`app-release.aab` 164,043,644 字节（SHA-256 `E2314C3B3744BF478A8759EBB1449812AC4794EF24B9D1FD5CAB995FC5E06886`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 15 / versionName 1.14，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
 - **CI/Release**：`v1.14` 标签 run 52879585525 全步骤成功并发布 [Release v1.14](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.14)；附件 `LeCalc-1.14.apk` 163,520,016 字节（约 155.9 MiB），SHA-256 `A2BC82AD2F5BEFA3CBB0D702548B6849526D4C2C3A6E76BC6D8B61AD2FF3588E`（本地 163,520,024 字节，仅差 8 字节）。Pages 部署成功（commit `01807d0`）；线上主 JS `assets/index-BgtoBTde.js` 验证含 `LeCalc v1.14` 与“换算与计算工具”；旧在线地址不再提供页面（404）。
-- **工作区/本地目录**：待最后将项目文件夹、DSH 工作区标题与环境路径改为 LeCalc。
+- **工作区/本地目录**：已将工程内容整体迁入 `E:\workspace\DeepSeek harness workspace\LeCalc`，并更新 DSH `workspace.json` 中的工作区标题和环境 path 为 LeCalc。当前 DSH 进程仍持有旧名称空目录的句柄并重新创建了它；重启 DSH 后当前会话使用 LeCalc，旧空目录即可删除。
 
 ### v1.13 第十四轮（修复全屏手写识别变差：笔迹坐标等比映射）
 
@@ -209,7 +209,7 @@
 - Android 真机：新包名独立应用尚未在实体设备上实测；旧包名应用与数据保留但不会自动迁移。Web 旧数据迁移已由 Playwright 覆盖。
 - CI 与发布：`v1.14` 标签 run 52879585525 全步骤成功并发布 [Release v1.14](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.14)；附件 `LeCalc-1.14.apk` 163,520,016 字节（本地 163,520,024 字节，仅差 8 字节），SHA-256 `A2BC82AD2F5BEFA3CBB0D702548B6849526D4C2C3A6E76BC6D8B61AD2FF3588E`。Pages 部署成功（commit `01807d0`）；线上主 JS `assets/index-BgtoBTde.js` 验证含 `LeCalc v1.14` 与“换算与计算工具”；旧在线地址返回 404，书签与 PWA 需要改用新地址。
 
-- 工作区/本地目录：待最后改名。
+- 工作区/本地目录：工程内容已迁入 LeCalc，DSH workspace.json 标题与环境 path 已改为 LeCalc；旧名称空目录被当前 DSH 进程占用，重启 DSH 后可删除。
 
 ### v1.13 第十四轮
 
