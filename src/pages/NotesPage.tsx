@@ -16,6 +16,7 @@ import { notesLatex, notesMarkdown } from '../lib/formats';
 import { copyText, downloadBlob, shareFile } from '../lib/platform';
 import { useAppStore, newId, type NoteBlock, type NotePage } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
+import { getLanguage } from '../i18n/language';
 import { formatTimestamp } from '../lib/formats';
 
 function clonePage(page: NotePage): NotePage {
@@ -204,7 +205,7 @@ export function NotesPage() {
   };
 
   const createPage = () => {
-    createNotePage('新笔记');
+    createNotePage();
     showToast('已新建页面');
   };
 
@@ -305,7 +306,7 @@ export function NotesPage() {
                 <button type="button" className="notes-page-item__main" onClick={() => setActivePage(item.id)}>
                   <span className="notes-page-item__icon"><BookOpen size={16} /></span>
                   <span className="notes-page-item__text">
-                    <strong>{item.title || '未命名笔记'}</strong>
+                    <strong>{item.title || (getLanguage() === 'en' ? 'Untitled note' : '未命名笔记')}</strong>
                     <small>{item.blocks.length} 个块 · {formatTimestamp(item.updatedAt).split(' ').slice(-1)[0]}</small>
                   </span>
                 </button>

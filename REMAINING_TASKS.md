@@ -1,11 +1,26 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2026-12-31（第十五轮：v1.14 全面更名 LeCalc）。
+更新时间：2026-12-31（第十六轮：v1.15 积分、分享、适配、英文与自动化）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2026-12-31）
+
+### v1.15 第十六轮（三重积分、分享图片加速、多尺寸、英文、自动化验证与多机协作）
+
+- **用户反馈**：README 截图顺序/颜色不统一；网页分享图片慢；`∫₀¹ dx ∫₀^((1-x)/2) dy ∫₀^(1-x-2y) z dz` 得 `1/4(1-x)(-x-2y+1)^2`；希望 DSH 自动多轮验证、离线实测、多尺寸/横屏/平板适配、英文版和多电脑 Git 协作。
+- **三重积分根因与修复**：MathLive 把“积分号后立即写微分”的 `∫ dx ∫ dy ∫ z dz` 解析成三个 Integrate 的 Multiply（`z` 积分有被积函数，`x/y` 积分为空），Nerdamer 只把它当乘积化简。新增 `src/math/iteratedIntegrals.ts`：识别 Multiply 内 ≥2 个 Integrate、至多一个非空被积函数、按源码中微分出现顺序排序，并重建嵌套 Integrate MathJSON；纯乘积（所有积分都有被积函数）不处理。`parseInput` 在解析后接入规范化。UI 与数学库均验证原式得 `1/48` / 约 `0.0208333333`；标准嵌套记号仍正确；普通积分乘积仍为乘积。
+- **分享图片性能**：瓶颈是 html-to-image 为整个分享卡片嵌入 Noto Sans SC、LXGW WenKai 等字体（约 8.5 秒）。修复：`.share-card` 内界面字体改用系统字体、仅保留公式所需 KaTeX 字体嵌入；去掉 `cacheBust:true`；默认倍率 1.5，保留 1.25 与 skipFonts 回退。实测冷启动约 8.6s → 1.2–2.0s（不同次运行），公式渲染清晰且无缺字。
+- **README 截图规范**：截图脚本按侧栏标签顺序捕获：计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算；桌面与手机全部强制 `colorScheme: light`/浅色主题；新增 `cloud-ai.png`、`calc-mobile.png`（浅色 390×844），删除原来的手机深色截图；分享弹窗等待实际图片生成后截图；README 图库按同一顺序排列。
+- **多尺寸适配**：桌面/平板侧栏断点从 1024 改为 `min-width:768px 和 min-height:600px`；手机一屏布局限定 `max-width:767px` 或横屏高度 ≤599px；768–1023px 侧栏宽 208px；横屏手机使用紧凑顶栏并允许页面滚动；≥640px 宽横屏手机的计算器改为左输入/结果、右键盘，程序员页改为左控制区、右键盘；所有按键保持至少约 32–40px 高。`scripts/check-layouts.mjs` 覆盖 18 种视口 × 7 个工作区=126 项，全部无横向溢出/无过小按键/导航模式正确。
+- **英文界面**：新增 `src/i18n/language.ts`（localStorage 语言偏好）、`src/i18n/dom.ts`（英文时安装 MutationObserver 文本/属性翻译层，按词典翻译可见文案、提示和 aria-label/title/placeholder；用户内容容器和 `textarea`/公式/代码跳过）。`src/i18n/en.json` 由多批翻译合并，共 1656 条。设置页新增“语言（Language）”中文/English 切换并刷新页面；英文模式下新建笔记默认标题/示例文本为英文；用户已有笔记、公式和 AI 内容不被自动翻译。英文模式测试：2+3×4=14、侧栏/设置切换、A11y 标签、扫描/手写/LaTeX/函数面板无中文残留（关于 LeCalc 的版本段落外的默认 UI 残留为 0）。
+- **自动化验证（DSH 子进程）**：新增 `scripts/verify-all.mjs` 与 `package.json` 的 `verify:all`，自动寻找空闲端口、启动隔离 Vite preview，依次以子进程运行 typecheck、unit、build、N 轮完整 Playwright、`check-layouts`、`check-offline`（约 128MB 模型下载）。`playwright.config.ts` 支持 `BASE_URL` 用于隔离端口。`check-offline.mjs` 扩展为：真实注册 Service Worker、下载两包模型、断网重载、验证计算/OCR/手写推理/程序员/求解/绘图/笔记/换算/云端 AI 设置页；求解断言兼容 Unicode 负号。
+- **多机协作**：新增 `docs/MULTI_DEVICE.md`（新电脑克隆、每日 pull/push、分支/PR、冲突、发布密钥不入库、生成目录不共享）和 README 链接；新增 `.github/workflows/ci.yml` 对 Pull Request/手动触发运行 typecheck/unit/build。`playwright.config.ts` 的 webServer 在外部 BASE_URL 下不再启动。
+- **版本/截图**：`versionCode 16`、`versionName 1.15`、`package.json` 1.15.0；页面/设置页脚为 LeCalc v1.15；全部 README 截图按 v1.15、浅色、标签页顺序重拍。
+- **测试**：单元 88 项（13 文件）；端到端 26 项 × 2 轮（新增三重积分 UI 与英文切换）；布局矩阵 126 项全部通过；扩展离线测试全部 PASS。
+- **Android 本地构建**：clean 重建 `LeCalc-1.15.apk` 163,568,208 字节（约 156.0 MiB，SHA-256 `D8B5947EB430B51D50A79E5311CD71AB16BCDB1A3179EF002214CB812575FA6E`）；`app-release.aab` 164,091,823 字节（约 156.5 MiB，SHA-256 `EEFE2AEB44EB718151932824421ED6385C656551192DF4922D3E1E751E394BE0`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过（沿用原上传密钥）；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 16 / versionName 1.15，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- **CI/Release**：待推送 `v1.15` 标签后补充。
 
 ### v1.14 第十五轮（全工程更名 LeCalc：源码、包名、发布物、仓库与工作区）
 
@@ -196,6 +211,19 @@
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.15 第十六轮
+
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（独立预览服务器、端口 11975 的本次运行）。
+- `pnpm typecheck`、`pnpm test`、`pnpm build`：全部通过；单元 88 项（13 文件）。
+- Playwright：26 项 × 2 轮全部通过；新增三重积分 UI 用例（提前微分记号求值为 1/48 / 0.020833）和英文切换往返用例（English → 计算 2+3×4=14 → 中文）。
+- 分享图片：旧方案实测冷启动约 8.5s（首次 8.6s）；新方案约 1.2–2.0s（多次测量）；手工检查生成的 PNG 公式完整、无缺字，保存/分享回退用例继续通过。
+- 响应式：`scripts/check-layouts.mjs` 18 个视口 × 7 个工作区共 126 项检查通过；iPad 768×1024 为侧栏，844×390 横屏为紧凑顶栏且计算器双栏基本一屏显示，程序员页双栏并只需约 121px 滚动；手机竖屏计算/程序员仍无页面级纵向滚动。
+- 离线：`scripts/check-offline.mjs` 全部 PASS——真实 Service Worker 预缓存、下载 2 个模型包、断网重载；计算 14、OCR `x + 1 = 2`、手写模型推理、程序员 12 AND 10、求解 x²−4=0、绘图、笔记、换算 2 m→200 cm 均正常；云端 AI 设置页可打开；无 pageerror。
+- 英文：设置切换后标题/语言属性/侧栏/键盘/设置/扫描/手写/LaTeX/函数面板均无中文残留（默认界面和面板扫描的残留数 0）；英文模式新建笔记标题和示例文本为英文；用户已有中文笔记仍保持中文（旧笔记标题在切换后按用户内容保留）。
+- 截图：README 图库按侧栏标签顺序（计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算，手机端浅色截图殿后）排列，全部浅色主题；新增 `docs/screenshots/cloud-ai.png`、`docs/screenshots/calc-mobile.png`，删除 `calc-mobile-dark.png`。
+- Android 本地构建：待本轮 clean 构建完成后补充。
+- CI/Release：待推送 `v1.15` 标签后补充。
 
 ### v1.14 第十五轮
 

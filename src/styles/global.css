@@ -623,7 +623,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .share-preview__text { margin: 0; padding: 14px; border-radius: 13px; background: var(--surface); color: var(--ink-2); font-size: 0.79rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .share-note { margin: 11px 2px 0; color: var(--muted); font-size: 0.74rem; line-height: 1.55; }
 .share-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
-.share-card { width: 100%; min-height: 255px; display: flex; flex-direction: column; padding: 24px 26px 18px; border: 1px solid #e6daca; border-radius: 22px; background: #fbf6ed; color: #18212b; box-shadow: 0 16px 36px -24px rgba(72, 45, 16, 0.35); font-family: var(--font-ui); }
+.share-card { --font-ui: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; --font-notes: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; --font-math: 'Cambria Math', 'STIX Two Math', serif; width: 100%; min-height: 255px; display: flex; flex-direction: column; padding: 24px 26px 18px; border: 1px solid #e6daca; border-radius: 22px; background: #fbf6ed; color: #18212b; box-shadow: 0 16px 36px -24px rgba(72, 45, 16, 0.35); font-family: var(--font-ui); }
 .share-card__header { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #806f5a; font-size: 0.68rem; letter-spacing: 0.04em; }
 .share-card__header .brand { color: #b34113; }
 .share-card__header .brand__mark { width: 30px; height: 30px; }
@@ -647,7 +647,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .math-fallback { font-family: var(--font-mono); }
 
 /* ---------- responsive and motion ---------- */
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
   .topbar { grid-template-columns: minmax(0, 1fr) auto; }
   .workspace-content { padding-left: 14px; padding-right: 14px; padding-top: 20px; }
   .page-header { align-items: flex-start; flex-direction: column; gap: 15px; margin-bottom: 18px; }
@@ -689,7 +689,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) and (min-height: 600px) {
   .side-rail {
     display: flex;
     flex-direction: column;
@@ -971,7 +971,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .notes-page-item.is-active { background: var(--surface-2); }
   .notes-side__hint { display: none; }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
   .solver-side, .convert-side { grid-template-columns: minmax(0, 1fr); }
   .solver-options__hint { flex-basis: 100%; margin-left: 0; order: 5; }
   .page-header__status { justify-content: flex-start; }
@@ -1108,7 +1108,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .graph-side__tools .input-tools--compact .input-tool { width: 33px; height: 33px; padding: 0; justify-content: center; }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) and (min-height: 600px) {
   .app-frame { background: linear-gradient(to right, var(--rail-bg) 238px, transparent 238px); }
 }
 
@@ -1235,7 +1235,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .handwriting-modal--full .handwriting-preview { flex: 0 0 auto; margin-top: 6px; max-height: 30vh; overflow-y: auto; }
 .handwriting-modal--full .handwriting-preview--empty { display: none; }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px), (max-height: 599px) and (max-width: 1023px) {
   .app-frame { height: 100dvh; overflow: hidden; }
   .app-body { height: 100dvh; min-height: 0; overflow: hidden; }
   .workspace-content { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
@@ -1253,7 +1253,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .page--calc .calculator-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 720px; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
   .page--calc .calculator-card { padding: 8px 10px; border-radius: 20px; }
   .page--calc .calc-topline { margin-bottom: 4px; }
   .page--calc .calc-stage { padding: 0 2px 6px; }
@@ -1298,7 +1298,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .prog-tools-body { display: flex; flex-direction: column; gap: 12px; }
 .prog-tools-body .programmer-side__hint { margin-top: 4px; }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px), (max-height: 599px) and (max-width: 1023px) {
   /* Let the calculator and programmer cards occupy the full remaining viewport height. */
   .workspace-content > .page.page--calc,
   .workspace-content > .page.page--programmer { flex: 1 1 auto; min-height: 0; }
@@ -1343,7 +1343,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 @media (min-width: 720px) {
   .convert-tools { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
-@media (max-width: 720px) {
+@media (max-width: 720px), (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
   .convert-tools { gap: 7px; margin-bottom: 12px; }
   .convert-tool { min-height: 66px; padding: 8px 4px; font-size: 0.72rem; }
   .convert-tool__glyph { width: 28px; height: 28px; border-radius: 9px; font-size: 0.86rem; }
@@ -1355,3 +1355,76 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 
 /* ---------- v1.12: share image preview ---------- */
 .share-card-image { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; border-radius: 22px; box-shadow: 0 18px 40px -26px rgba(40, 30, 16, 0.5); }
+
+/* ---------- tablet and landscape-phone responsiveness ---------- */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 600px) {
+  .side-rail { flex-basis: 208px; width: 208px; padding: 24px 12px 18px; gap: 20px; }
+  .app-frame { background: linear-gradient(to right, var(--rail-bg) 208px, transparent 208px); }
+  .workspace-content { padding: 28px 22px 52px; }
+  .side-rail .brand__mark { width: 40px; height: 40px; }
+  .side-rail .brand__name { font-size: 1.35rem; }
+  .side-rail .brand__tagline { font-size: 0.62rem; }
+  .rail-nav .nav-link { padding: 9px 9px; gap: 8px; }
+  .rail-nav .nav-link small { display: none; }
+  .rail-note { margin-top: 8px; }
+}
+
+/* Short landscape phones (for example 844x390) have plenty of width but not
+   enough height for a side rail or a one-screen keypad. Keep the compact
+   topbar and let the page scroll with readable key heights. */
+@media (orientation: landscape) and (max-height: 599px) and (max-width: 1023px) {
+  .app-frame, .app-body { height: auto; min-height: 100dvh; overflow: visible; }
+  .workspace-content { display: block; overflow-y: visible; padding: 8px 14px 24px; }
+  .workspace-content > .page.page--calc, .workspace-content > .page.page--programmer { flex: 0 0 auto; min-height: 0; }
+  .page--calc, .page--programmer { display: block; min-height: 0; }
+  .page--calc .page-header, .page--programmer .page-header { display: none; }
+  .page--calc .calculator-card, .page--programmer .programmer-card { flex: 0 0 auto; overflow: visible; width: 100%; max-width: 980px; margin-left: auto; margin-right: auto; }
+  .page--calc .keypad-wrap, .page--calc .keypad, .page--programmer .prog-keypad-wrap, .page--programmer .prog-keys { flex: 0 0 auto; grid-auto-rows: auto; }
+  .page--calc .calc-hint, .page--calc .calc-footnote, .page--programmer .programmer-footnote { display: none; }
+  .topbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; gap: 4px; }
+  .topbar .brand__mark { width: 32px; height: 32px; }
+  .topbar .brand__name { font-size: 1.15rem; }
+  .topbar .brand__tagline { display: none; }
+}
+
+/* Landscape phones wide enough for two columns: keep the input/result on the
+   left and the keypad on the right so the keys are visible without scrolling
+   through the whole card. */
+@media (orientation: landscape) and (max-height: 599px) and (min-width: 640px) and (max-width: 1023px) {
+  .page--calc .calculator-card {
+    display: grid;
+    grid-template-columns: minmax(230px, 0.9fr) minmax(330px, 1.25fr);
+    grid-template-areas:
+      "topline keypad"
+      "stage keypad"
+      "result keypad"
+      "hint keypad";
+    column-gap: 14px;
+    align-items: start;
+    max-width: 1000px;
+    padding: 10px 14px;
+  }
+  .page--calc .calc-topline { grid-area: topline; margin-bottom: 4px; }
+  .page--calc .calc-stage { grid-area: stage; min-width: 0; }
+  .page--calc .calc-result, .page--calc .error-banner { grid-area: result; margin-top: 6px; }
+  .page--calc .calc-hint { grid-area: hint; margin-top: 6px; }
+  .page--calc .keypad-wrap { grid-area: keypad; margin-top: 0; }
+  .page--calc .keypad { gap: 4px; }
+  .page--calc .key { min-height: clamp(32px, 9vh, 42px); border-radius: 12px; }
+  .page--calc .sci-key { min-height: 30px; }
+  .page--calc .science-deck { margin-bottom: 6px; padding: 5px 6px; border-radius: 14px; }
+  .page--calc .science-tabs { margin-bottom: 4px; }
+  .page--calc .science-tab, .page--calc .second-toggle { min-height: 24px; padding: 2px 7px; font-size: 0.66rem; }
+  /* The programmer card has many control rows; keep them in a narrow left
+     column and let the keypad use the available right-hand space. */
+  .page--programmer .programmer-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(320px, 1.15fr);
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: start;
+    padding: 10px 14px;
+  }
+  .page--programmer .programmer-card > * { grid-column: 1; min-width: 0; }
+  .page--programmer .programmer-card > .prog-keypad-wrap { grid-column: 2; grid-row: 1 / span 20; align-self: start; margin-top: 0; }
+}

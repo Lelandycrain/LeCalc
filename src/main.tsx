@@ -11,6 +11,9 @@ import './styles/smart.css';
 import './styles/cloud-ai.css';
 import './styles/programmer.css';
 import App from './app/App';
+import { initLanguage } from './i18n/dom';
+
+initLanguage();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

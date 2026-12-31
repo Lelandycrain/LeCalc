@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const baseURL = process.env.BASE_URL || 'http://127.0.0.1:4173';
+
 export default defineConfig({
   testDir: './tests',
   timeout: 45000,
@@ -8,7 +10,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL,
     channel: process.env.PW_CHANNEL || 'chrome',
     headless: true,
     viewport: { width: 1280, height: 950 },
@@ -16,7 +18,7 @@ export default defineConfig({
     serviceWorkers: 'block',
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] }
   },
-  webServer: {
+  webServer: process.env.BASE_URL ? undefined : {
     command: 'pnpm preview -- --port 4173',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: true,

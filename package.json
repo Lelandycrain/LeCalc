@@ -1,7 +1,7 @@
 {
   "name": "lecalc",
   "private": true,
-  "version": "1.14.0",
+  "version": "1.15.0",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "scripts": {
@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "verify:all": "node scripts/verify-all.mjs",
     "cap:sync": "cap sync android",
     "android:build": "cd android && gradlew.bat :app:assembleDebug"
   },

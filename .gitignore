@@ -6,6 +6,7 @@ dev-dist
 *.tsbuildinfo
 .DS_Store
 test-results
+.tmp-*
 playwright-report
 blob-report
 android/.gradle

@@ -1,9 +1,10 @@
-import { Check, Cloud, Info, LockKeyhole, Palette, SlidersHorizontal, WifiOff } from 'lucide-react';
+import { Check, Cloud, Info, Languages, LockKeyhole, Palette, SlidersHorizontal, WifiOff } from 'lucide-react';
 import { Modal } from './Modal';
 import { ModelPacksSection } from './ModelPacksSection';
 import { AiSettingsSection } from './AiSettingsSection';
 import { useAppStore, type CopyFormat, type ThemeSetting } from '../store/appStore';
 import type { AngleMode } from '../math/types';
+import { getLanguage, setLanguage } from '../i18n/language';
 
 interface SettingsModalProps {
   open: boolean;
@@ -35,6 +36,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const settings = useAppStore(state => state.settings);
   const updateSettings = useAppStore(state => state.updateSettings);
   const setSolveComplex = useAppStore(state => state.setSolveComplex);
+  const language = getLanguage();
+  const switchLanguage = (next: 'zh' | 'en') => {
+    if (next === language) return;
+    setLanguage(next);
+    // A reload re-creates module-level labels and lets the DOM translation layer
+    // re-render the whole interface in the selected language.
+    window.location.reload();
+  };
 
   return (
     <Modal open={open} onClose={onClose} title="设置" size="md" footer={<button type="button" className="button button--primary" onClick={onClose}>完成</button>}>
@@ -44,6 +53,17 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           {THEMES.map(theme => (
             <button key={theme.id} type="button" className={'segmented__item ' + (settings.theme === theme.id ? 'is-active' : '')} aria-pressed={settings.theme === theme.id} onClick={() => updateSettings({ theme: theme.id })}>
               {settings.theme === theme.id && <Check size={14} />} {theme.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h3><Languages size={17} /> 语言</h3>
+        <div className="segmented segmented--full" role="group" aria-label="语言">
+          {(['zh', 'en'] as const).map(item => (
+            <button key={item} type="button" className={'segmented__item ' + (language === item ? 'is-active' : '')} aria-pressed={language === item} onClick={() => switchLanguage(item)}>
+              {language === item && <Check size={14} />} {item === 'zh' ? '中文' : 'English'}
             </button>
           ))}
         </div>
@@ -114,7 +134,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <Info size={18} />
           <div>
             <strong>关于 LeCalc</strong>
-            <p>LeCalc v1.14 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
+            <p>LeCalc v1.15 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
           </div>
         </div>
       </section>

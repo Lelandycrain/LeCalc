@@ -16,6 +16,7 @@ import { prepareLatexForParsing, rewritePercents } from './percent';
 import { formatComplex, trimDecimal } from './format';
 import { translateError } from './errors';
 import { findUndefinedFunction, rewriteUserFunctions, UserFunctionError } from './userFunctions';
+import { normalizeIteratedIntegral } from './iteratedIntegrals';
 
 const PRECISION = 32;
 const engines = new Map<AngleMode, ComputeEngine>();
@@ -76,6 +77,12 @@ function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculato
   const errors = collectErrors(json);
   if (!expr.isValid || errors.length > 0) {
     return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax');
+  }
+  const normalizedJson = normalizeIteratedIntegral(json, prepared);
+  if (normalizedJson !== json) {
+    json = normalizedJson;
+    expr = engine.box(json as never);
+    if (!expr.isValid || collectErrors(json).length > 0) return fail('syntax');
   }
   if (functions.length > 0) {
     try {

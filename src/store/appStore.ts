@@ -5,6 +5,7 @@ import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math
 import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
 import type { BitWidth, NumBase, ShiftMode } from '../lib/programmer';
+import { getLanguage } from '../i18n/language';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export type ThemeSetting = 'system' | 'light' | 'dark';
@@ -182,7 +183,19 @@ export function newId(prefix = 'id'): string {
   return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
 }
 
-function makePage(title = '未命名笔记'): NotePage {
+function english(): boolean {
+  return getLanguage() === 'en';
+}
+
+function untitledNote(): string {
+  return english() ? 'Untitled note' : '未命名笔记';
+}
+
+function newNoteTitle(): string {
+  return english() ? 'New note' : '新笔记';
+}
+
+function makePage(title = untitledNote()): NotePage {
   const now = Date.now();
   return { id: newId('page'), title, blocks: [], createdAt: now, updatedAt: now };
 }
@@ -191,9 +204,9 @@ function initialPage(): NotePage {
   const now = Date.now();
   const page: NotePage = {
     id: newId('page'),
-    title: '第一页笔记',
+    title: english() ? 'First Note' : '第一页笔记',
     blocks: [
-      { id: newId('block'), type: 'text', text: '在这里记录推导。数学块会自动计算，图形块和墨迹块可以随时插入。' },
+      { id: newId('block'), type: 'text', text: english() ? 'Record your derivations here. Math blocks calculate automatically, and graph and ink blocks can be inserted at any time.' : '在这里记录推导。数学块会自动计算，图形块和墨迹块可以随时插入。' },
       { id: newId('block'), type: 'math', latex: 'x^2-5x+6=0', result: null }
     ],
     createdAt: now,
@@ -379,14 +392,14 @@ export const useAppStore = create<AppState>()(
       removeFunction: (name) => set(state => ({ functions: state.functions.filter(fn => fn.name !== name) })),
       clearFunctions: () => set({ functions: [] }),
       createNotePage: (title) => {
-        const page = makePage(title || '未命名笔记');
+        const page = makePage(title || untitledNote());
         set(state => ({ notePages: [...state.notePages, page], activePageId: page.id }));
         return page.id;
       },
       deleteNotePage: (id) => set(state => {
         const remaining = state.notePages.filter(p => p.id !== id);
         if (remaining.length === 0) {
-          const fresh = makePage('新笔记');
+          const fresh = makePage(newNoteTitle());
           return { notePages: [fresh], activePageId: fresh.id };
         }
         return {

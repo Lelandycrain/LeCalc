@@ -793,4 +793,47 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.note-result, .empty-state__title')).toBeVisible();
   });
 
+  test('solver evaluates iterated triple integral notation from the UI', async ({ page }) => {
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    const bs = String.fromCharCode(92);
+    const latex = bs + 'int_0^1 dx ' + bs + 'int_0^{(1-x)/2} dy ' + bs + 'int_0^{1-x-2y} z' + bs + ',dz';
+    await page.locator('.solver-stage math-field').evaluate((el: any, value: string) => {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, latex);
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.solver-result .result-panel__value')).toContainText('0.020833', { timeout: 10000 });
+    await expect(page.locator('.solver-result .math-formula[aria-label="1/48"]').first()).toBeVisible();
+  });
+
+  test('settings switch the interface to English and back', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+    const toEnglish = page.waitForEvent('framenavigated');
+    await dialog.getByRole('button', { name: 'English', exact: true }).click();
+    await toEnglish;
+    await page.waitForSelector('math-field');
+    await expect(page).toHaveTitle('LeCalc · Math Workbench');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('.side-rail').getByRole('link', { name: /Calculate/ }).first()).toBeVisible();
+    for (const name of ['2', 'Add', '3', 'Multiply by', '4', 'Equals']) await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
+
+    await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
+    const EnglishDialog = page.getByRole('dialog');
+    await EnglishDialog.waitFor();
+    const toChinese = page.waitForEvent('framenavigated');
+    await EnglishDialog.getByRole('button', { name: 'Chinese', exact: true }).click();
+    await toChinese;
+    await page.waitForSelector('math-field');
+    await expect(page).toHaveTitle('LeCalc · 数学工作台');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    await expect(page.locator('.side-rail').getByRole('link', { name: /计算/ }).first()).toBeVisible();
+  });
+
 });

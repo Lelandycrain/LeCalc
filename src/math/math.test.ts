@@ -95,6 +95,14 @@ describe('numeric calculation', () => {
     expect(r.exactPlain.replace(/\s/g, '')).toContain('5');
     expect(r.exactPlain).toContain('x');
   });
+  it('evaluates iterated integrals written with early differentials', () => {
+    const triple = calc('\\int_0^1 dx \\int_0^{(1-x)/2} dy \\int_0^{1-x-2y} z\\,dz');
+    expect(triple.exactPlain.replace(/\\s/g, '')).toBe('1/48');
+    expect(triple.approxPlain).toContain('0.020833333333');
+    expect(calc('\\int_0^1 dx \\int_0^x dy').exactPlain.replace(/\\s/g, '')).toBe('1/2');
+    expect(calc('\\int_0^1\\int_0^{(1-x)/2}\\int_0^{1-x-2y} z\\,dz\\,dy\\,dx').exactPlain.replace(/\\s/g, '')).toBe('1/48');
+    expect(calc('\\int_0^1 x\\,dx \\int_0^1 y\\,dy').exactPlain).toContain('1/4');
+  });
   it('evaluates calculus', () => {
     expect(calc('\\int_0^1 x^2 dx').exactPlain).toContain('1/3');
     const sum = calc('\\sum_{k=1}^{n}k^2');

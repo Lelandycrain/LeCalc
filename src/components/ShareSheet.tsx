@@ -48,11 +48,13 @@ export function ShareSheet() {
 
   const makeImage = async (): Promise<string | null> => {
     if (!cardRef.current) return null;
-    // Some WebViews/browsers fail while embedding fonts; retry without embedded fonts and at a lower scale.
+    // The share card uses system UI fonts (see .share-card) so only the math
+    // fonts used by KaTeX have to be embedded. This keeps exports sharp while
+    // avoiding the multi-second embed of the full Noto/LXGW font families.
     const attempts = [
-      { pixelRatio: 2, cacheBust: true, backgroundColor: '#f5f1e8' },
-      { pixelRatio: 2, cacheBust: false, backgroundColor: '#f5f1e8', skipFonts: true },
-      { pixelRatio: 1.5, backgroundColor: '#f5f1e8', skipFonts: true }
+      { pixelRatio: 1.5, cacheBust: false, backgroundColor: '#f5f1e8' },
+      { pixelRatio: 1.25, cacheBust: false, backgroundColor: '#f5f1e8' },
+      { pixelRatio: 1.5, cacheBust: false, backgroundColor: '#f5f1e8', skipFonts: true }
     ];
     for (const options of attempts) {
       try {
