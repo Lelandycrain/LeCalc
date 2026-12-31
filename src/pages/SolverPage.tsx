@@ -6,6 +6,7 @@ import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
 import { MathFormula } from '../components/MathFormula';
 import { ResultDisplay } from '../components/ResultDisplay';
+import { RatioTool } from '../components/RatioTool';
 import { SolutionThinking } from '../components/SolutionThinking';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { solve } from '../math/client';
@@ -283,6 +284,7 @@ export function SolverPage() {
         </section>
 
         <aside className="solver-side">
+          <RatioTool />
           <section className="card solver-examples">
             <div className="section-heading">
               <div>

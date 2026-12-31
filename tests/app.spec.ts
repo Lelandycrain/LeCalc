@@ -900,6 +900,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.side-rail').getByRole('link', { name: /Calculate/ }).first()).toBeVisible();
     await expect(page.getByRole('group', { name: 'Operations and constants', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Symbols', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Scientific constants', exact: true })).toBeVisible();
     await expect(page.locator('.keypad-utility').getByRole('button', { name: 'Pi', exact: true })).toBeVisible();
     await expect(page.locator('.keypad-utility').getByRole('button', { name: "Euler's number e", exact: true })).toBeVisible();
     for (const name of ['2', 'Add', '3', 'Multiply by', '4', 'Equals']) await page.getByRole('button', { name, exact: true }).click();
@@ -1064,6 +1065,103 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.solver-result')).toContainText('y');
     await expect(page.locator('.solver-result')).toContainText('z');
     await expect(page.locator('.solver-result')).toContainText('w');
+  });
+
+  test('function table lists f and g values for a chosen range', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const setField = async (selector: string, latex: string) => {
+      await page.locator(selector).first().evaluate((el: any, value: string) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }, latex);
+    };
+    await page.getByRole('button', { name: /自定义函数/ }).click();
+    await setField('.function-editor math-field', 'f\\left(x\\right)=x^{2}');
+    await page.getByRole('button', { name: /保存函数/ }).click();
+    await setField('.function-editor math-field', 'g\\left(x\\right)=2x');
+    await page.getByRole('button', { name: /保存函数/ }).click();
+    await page.keyboard.press('Escape');
+
+    await page.goto('/#/graph');
+    await page.waitForSelector('.graph-canvas');
+    await page.locator('.graph-toolbar').getByRole('button', { name: '函数表格', exact: true }).click();
+    await expect(page.locator('#function-table-title')).toBeVisible();
+    const table = page.locator('.function-table');
+    await expect(table.locator('select').nth(0)).toHaveValue('f');
+    await expect(table.locator('select').nth(1)).toHaveValue('g');
+    await table.getByLabel('起始 x', { exact: true }).fill('-1');
+    await table.getByLabel('结束 x', { exact: true }).fill('1');
+    await table.getByLabel('步长', { exact: true }).fill('0.5');
+    const rows = table.locator('.function-table__table tbody tr');
+    await expect(rows).toHaveCount(5, { timeout: 20000 });
+    const rowText = async (index: number) => (await rows.nth(index).innerText()).trim().split(/\s+/);
+    expect(await rowText(0)).toEqual(['-1', '1', '-2']);
+    expect(await rowText(1)).toEqual(['-0.5', '0.25', '-1']);
+    expect(await rowText(2)).toEqual(['0', '0', '0']);
+    expect(await rowText(3)).toEqual(['0.5', '0.25', '1']);
+    expect(await rowText(4)).toEqual(['1', '1', '2']);
+    await expect(table.locator('.function-table__table thead')).toContainText('f(x)');
+    await expect(table.locator('.function-table__table thead')).toContainText('g(x)');
+    await table.getByRole('button', { name: '返回坐标图', exact: true }).click();
+    await expect(page.locator('.graph-canvas')).toBeVisible();
+  });
+
+  test('empty function table can open the function editor and pick up a new definition', async ({ page }) => {
+    await page.goto('/#/graph');
+    await page.waitForSelector('.graph-canvas');
+    await page.locator('.graph-toolbar').getByRole('button', { name: '函数表格', exact: true }).click();
+    const table = page.locator('.function-table');
+    await expect(table.locator('.function-table__empty')).toBeVisible();
+    await table.locator('.function-table__empty').getByRole('button', { name: '定义函数', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.locator('.function-editor math-field').evaluate((el: any) => {
+      el.value = 'f\\left(x\\right)=x^{2}';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await dialog.getByRole('button', { name: /保存函数/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(table.locator('select').nth(0)).toHaveValue('f');
+    await expect(table.getByLabel('函数 2', { exact: true })).toHaveValue('');
+    await expect(table.locator('.function-table__table tbody tr')).toHaveCount(9, { timeout: 20000 });
+    await expect(table.locator('.function-table__table thead')).toContainText('f(x)');
+  });
+
+  test('ratio tool finds X in both proportion layouts', async ({ page }) => {
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    const ratio = page.locator('.ratio-tool');
+    await expect(ratio).toBeVisible();
+    const inputs = ratio.locator('input');
+    await inputs.nth(0).fill('3');
+    await inputs.nth(1).fill('8');
+    await inputs.nth(2).fill('12');
+    await expect(ratio.locator('.ratio-tool__result')).toContainText('4.5');
+    await ratio.getByRole('button', { name: 'A:B = C:X', exact: true }).click();
+    await inputs.nth(0).fill('1');
+    await inputs.nth(1).fill('2');
+    await inputs.nth(2).fill('10');
+    await expect(ratio.locator('.ratio-tool__result')).toContainText('20');
+  });
+
+  test('scientific constants library searches and inserts an SI value', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const field = page.locator('.calc-stage math-field');
+    await field.click();
+    await page.waitForTimeout(250);
+    await page.getByRole('button', { name: '科学常数库', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: '科学常数库', exact: true })).toBeVisible();
+    await dialog.getByLabel('搜索科学常数', { exact: true }).fill('光速');
+    await expect(dialog.locator('.constants-item')).toHaveCount(1);
+    await expect(dialog.locator('.constants-item')).toContainText('真空光速');
+    await dialog.locator('.constants-item').click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('299792458');
   });
 
 });

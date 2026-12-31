@@ -1,5 +1,6 @@
 import { calculateLatex, inputTextFromLatex, solveLatex } from '../core/math/evaluate';
 import { sampleGraphExpressions } from '../core/math/graph';
+import { buildFunctionTable, type FunctionTableOutcome } from '../core/math/functionTable';
 import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from '../core/math/types';
 
 interface GraphViewportPayload {
@@ -12,25 +13,36 @@ interface GraphViewportPayload {
 export type MathWorkerRequest =
   | { id: number; action: 'calculate'; latex: string; angleMode: AngleMode; digits?: number; functions?: UserFunction[] }
   | { id: number; action: 'solve'; latex: string; angleMode: AngleMode; digits?: number; options?: SolveOptions; functions?: UserFunction[] }
-  | { id: number; action: 'sample'; angleMode: AngleMode; expressions: Array<{ id: string; latex: string }>; viewport: GraphViewportPayload; samples?: number; functions?: UserFunction[] };
+  | { id: number; action: 'sample'; angleMode: AngleMode; expressions: Array<{ id: string; latex: string }>; viewport: GraphViewportPayload; samples?: number; functions?: UserFunction[] }
+  | { id: number; action: 'table'; angleMode: AngleMode; functionNames: string[]; start: number; end: number; step: number; digits?: number; functions?: UserFunction[] };
 
 export type MathWorkerResponse =
-  | { id: number; ok: true; value: MathOutcome | SampledCurve[] }
+  | { id: number; ok: true; value: MathOutcome | SampledCurve[] | FunctionTableOutcome }
   | { id: number; ok: false; error: string }
   | { ready: true };
 
 self.onmessage = (event: MessageEvent<MathWorkerRequest>) => {
   const request = event.data;
   try {
-    let value: MathOutcome | SampledCurve[];
-    if (request.action === 'sample') {
+    let value: MathOutcome | SampledCurve[] | FunctionTableOutcome;
+    if (request.action === 'table') {
+      value = buildFunctionTable({
+        functionNames: request.functionNames,
+        functions: request.functions ?? [],
+        start: request.start,
+        end: request.end,
+        step: request.step,
+        angleMode: request.angleMode,
+        digits: request.digits ?? 12
+      });
+    } else if (request.action === 'sample') {
       value = sampleGraphExpressions(request.expressions, request.viewport, request.angleMode, request.samples ?? 480, request.functions ?? []);
     } else if (request.action === 'solve') {
       value = solveLatex(request.latex, request.angleMode, request.options, request.digits ?? 12, request.functions ?? []);
     } else {
       value = calculateLatex(request.latex, request.angleMode, request.digits ?? 12, request.functions ?? []);
     }
-    if (request.action !== 'sample' && value && 'ok' in value && value.ok) {
+    if ((request.action === 'calculate' || request.action === 'solve') && value && 'ok' in value && value.ok && 'exactLatex' in value) {
       value = {
         ...value,
         inputLatex: value.inputLatex ?? request.latex,

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, Download, Eye, EyeOff, LineChart, Maximize, Plus, RotateCcw, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Crosshair, Download, Eye, EyeOff, LineChart, Maximize, Plus, RotateCcw, Table2, Trash2, ZoomIn, ZoomOut } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathFormula } from '../components/MathFormula';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
+import { FunctionTableView } from '../components/FunctionTableView';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { sampleGraph } from '../math/client';
 import { traceCurveAtX } from '../core/math/trace';
@@ -72,6 +73,7 @@ export function GraphPage() {
   const requestSeq = useRef(0);
   const [curves, setCurves] = useState<SampledCurve[]>([]);
   const [graphSecond, setGraphSecond] = useState(false);
+  const [view, setView] = useState<'graph' | 'table'>('graph');
   const [loading, setLoading] = useState(false);
   const [traceMode, setTraceMode] = useState(false);
   const [size, setSize] = useState<Size>({ width: 760, height: 480 });
@@ -478,16 +480,17 @@ export function GraphPage() {
     <div className="page page--graph">
       <header className="page-header">
         <div>
-          <p className="eyebrow">GRAPH · 二维坐标</p>
+          <p className="eyebrow">GRAPH · 图像与数值表</p>
           <h1>绘图</h1>
-          <p className="page-subtitle">函数与隐式关系都能画在同一张纸上；平移、缩放，再用追踪读懂它。</p>
+          <p className="page-subtitle">{view === 'graph' ? '函数与隐式关系都能画在同一张纸上；平移、缩放，再用追踪读懂它。' : '按起始值、结束值和步长生成单参数函数的数值表。'}</p>
         </div>
         <div className="page-header__status">
-          <span className="status-pill"><span className="status-pill__dot" /> {visibleCount} 条曲线</span>
+          {view === 'graph' ? <span className="status-pill"><span className="status-pill__dot" /> {visibleCount} 条曲线</span> : <span className="status-pill">函数表格</span>}
           <span className="status-pill">{angleMode}</span>
         </div>
       </header>
 
+      {view === 'graph' ? (
       <div className="graph-layout">
         <div className="graph-side-column">
         <aside className="graph-side card" ref={sideRef}>
@@ -555,6 +558,7 @@ export function GraphPage() {
               <button type="button" className="icon-button icon-button--small" aria-label="重置视图" title="重置视图" onClick={resetView}><RotateCcw size={17} /></button>
             </div>
             <div className="graph-toolbar__group">
+              <button type="button" className="tool-button" onClick={() => setView('table')}><Table2 size={15} /> 函数表格</button>
               <button type="button" className={'tool-button ' + (traceMode ? 'tool-button--active' : '')} aria-pressed={traceMode} onClick={toggleTrace} title="开启后在图上移动查看坐标">
                 <Crosshair size={15} /> 追踪
               </button>
@@ -607,6 +611,9 @@ export function GraphPage() {
           </div>
         </section>
       </div>
+      ) : (
+        <FunctionTableView onShowGraph={() => setView('graph')} />
+      )}
     </div>
   );
 }

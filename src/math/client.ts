@@ -1,5 +1,6 @@
 import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from '../core/math/types';
 import type { MathWorkerRequest, MathWorkerResponse } from './math.worker';
+import type { FunctionTableOutcome } from '../core/math/functionTable';
 
 interface Pending {
   resolve: (value: any) => void;
@@ -156,6 +157,10 @@ export function solve(latex: string, angleMode: AngleMode, options: SolveOptions
 
 export function sampleGraph(expressions: Array<{ id: string; latex: string }>, viewport: GraphViewportPayload, angleMode: AngleMode, samples = 480, functions: readonly UserFunction[] = []): Promise<SampledCurve[]> {
   return request({ action: 'sample', expressions, viewport, angleMode, samples, functions: functions.length ? [...functions] : undefined }, 9000);
+}
+
+export function functionTable(functionNames: string[], start: number, end: number, step: number, angleMode: AngleMode, digits = 12, functions: readonly UserFunction[] = []): Promise<FunctionTableOutcome> {
+  return request({ action: 'table', functionNames, start, end, step, angleMode, digits, functions: functions.length ? [...functions] : undefined }, 15000);
 }
 
 export function restartMathWorker() {

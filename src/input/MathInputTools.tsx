@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
-import { ClipboardPaste, Keyboard, PenLine, ScanLine, SquareFunction } from 'lucide-react';
+import { Atom, ClipboardPaste, Keyboard, PenLine, ScanLine, SquareFunction } from 'lucide-react';
 import { activateMathEditor, getActiveMathEditor, type MathEditorHandle } from './mathEditorBus';
 import { HandwritingPanel } from './HandwritingPanel';
 import { ScanPanel } from './ScanPanel';
 import { LatexPanel } from './LatexPanel';
 import { FunctionPanel } from './FunctionPanel';
+import { ScientificConstantsPanel } from './ScientificConstantsPanel';
 import { useToastStore } from '../store/toastStore';
 import { useAppStore } from '../store/appStore';
 
-type Tool = 'handwriting' | 'scan' | 'latex' | 'functions' | null;
+type Tool = 'handwriting' | 'scan' | 'latex' | 'functions' | 'constants' | null;
 
 interface MathInputToolsProps {
   compact?: boolean;
@@ -54,6 +55,11 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
       return;
     }
     editor.focus();
+    // The browser may move focus back to the tapped button after the click
+    // event. Re-apply the focus on the next task if the editor is still active.
+    window.setTimeout(() => {
+      if (getActiveMathEditor() === editor) editor.focus();
+    }, 0);
   };
 
   return (
@@ -74,10 +80,14 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
         <button type="button" className="input-tool" onClick={() => requireEditor('functions')} title="自定义函数 f(x)" aria-label={functionCount > 0 ? '自定义函数（已定义 ' + functionCount + ' 个）' : '自定义函数'}>
           <SquareFunction size={16} /><span className="input-tool__label">函数{functionCount > 0 ? ' ' + functionCount : ''}</span>
         </button>
+        <button type="button" className="input-tool" onClick={() => requireEditor('constants')} title="科学常数库（插入 SI 数值）" aria-label="科学常数库">
+          <Atom size={16} /><span className="input-tool__label">常数</span>
+        </button>
       </div>
       {tool === 'handwriting' && <HandwritingPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+      {tool === 'constants' && <ScientificConstantsPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'functions' && (
         <FunctionPanel
           open
