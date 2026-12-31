@@ -17,9 +17,9 @@
 - **OCR 本地验证**：真实推理中 raw 与 core-square 输出都被清理为干净的三重积分 LaTeX；ink-square（留白+紧裁）输出 `\frac{积分}{}` 空分母，属于可疑结果，验证了质量判断路径；对应 UI 警告/重试将在最终浏览器回归中检查。
 - **分享接口评估（仅建议，未改代码）**：Android 原生系统分享已能列出微信、微博、钉钉、DeepSeek 等已安装应用（Capacitor Share + FileProvider），这是通用且无需审核的路径；微信/朋友圈/QQ 的直达按钮需接入对应开放平台 SDK、AppID 和签名/应用审核（朋友圈只能通过微信 SDK，Web 端还需公众号 JS-SDK 与后端签名）。建议保留系统分享为主，优先加“复制链接/复制文本”，如确有 AppID 再考虑微信/朋友圈/QQ 直达；不建议硬编码豆包、智谱清言、DeepSeek、问小爱、滴答清单等非通用分享目标。等待用户确认后再实施。
 - **版本**：`versionCode 17`、`versionName 1.16`、`package.json` 1.16.0；页脚与关于文字更新为 LeCalc v1.16；英文 About 增加 v1.16 条目。
-- **测试**：单元 93 项（13 文件，新增 AI 预设默认、旧 AI 默认迁移、OCR 包装清理/质量选择等）；Playwright 新增 DeepSeek 默认预设 UI 用例；端到端 27 项 × 2 轮、中文/English 各 126 项布局、离线全部通过；最终 `verify:all --rounds=2` 通过（base 端口 23836）；README 截图已按 v1.16 复拍；Android 构建与 CI 待补。
+- **测试**：单元 93 项（13 文件，新增 AI 预设默认、旧 AI 默认迁移、OCR 包装清理/质量选择等）；Playwright 新增 DeepSeek 默认预设 UI 用例；端到端 27 项 × 2 轮、中文/English 各 126 项布局、离线全部通过；最终 `verify:all --rounds=2` 通过（base 端口 23836）；README 截图已按 v1.16 复拍；Android 已 clean 构建，CI/Release 见下。
 - **Android 本地构建**：clean 重建 `LeCalc-1.16.apk` 163,569,824 字节（约 156.0 MiB，SHA-256 `00DE06F8DF911E5F2FC113A82F3E152E260A56F7D9308E9BC8B116327FF9821B`）；`app-release.aab` 164,093,435 字节（约 156.5 MiB，SHA-256 `FA57965EC0F14B36B200594DFA14E5890CD9AAB160720228197B6B5EE5A4C854`）；模型 12 项，签名/包名/版本/应用名/权限核验通过。
-- **CI/Release**：待在最终验证与 Android 构建后推送 `v1.16` 标签并补充。
+- **CI/Release**：`v1.16` 标签（commit `481e00a`）run 52910861320 全步骤成功，发布 [Release v1.16](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.16)；GitHub 附件 `LeCalc-1.16.apk` 163,569,816 字节，SHA-256 `4D9C3C652AD66F498CBE4CDE2ED866B7713F1BC39B4FE323F829FF57322D25BF`（本地 clean 163,569,824 字节，仅差 8 字节）；Pages run 52910849462 成功，线上主 JS `assets/index-BY66FPol.js` 含 `LeCalc v1.16`、`deepseek-flash` 与 OCR 核对警告。
 
 ### v1.15 第十六轮（三重积分、分享图片加速、多尺寸、英文、自动化验证与多机协作）
 
@@ -236,7 +236,7 @@
 - 离线：`check-offline.mjs` 全部 PASS——真实 Service Worker 预缓存、下载 2 个模型包、断网重载；计算 14、OCR `x + 1 = 2`、手写模型推理、程序员 12 AND 10、求解 x²−4=0、绘图、笔记、换算 2 m→200 cm 均正常；云端 AI 设置页可打开；无 pageerror。
 - 截图：README 截图已按 v1.16 重新拍摄；云端 AI 截图显示 DeepSeek / OpenAI 兼容 / `https://api.deepseek.com` / `deepseek-flash` / 常用模型 `deepseek-chat`、`deepseek-reasoner`，提示“填写 API Key 后即可使用”；所有截图仍为浅色、按侧栏标签顺序。
 - Android 本地构建：最终 Web 构建 + `cap sync` 后 clean 生成 `LeCalc-1.16.apk` 163,569,824 字节（约 156.0 MiB，SHA-256 `00DE06F8DF911E5F2FC113A82F3E152E260A56F7D9308E9BC8B116327FF9821B`）；`app-release.aab` 164,093,435 字节（约 156.5 MiB，SHA-256 `FA57965EC0F14B36B200594DFA14E5890CD9AAB160720228197B6B5EE5A4C854`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 通过（沿用原上传密钥）；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 17 / versionName 1.16，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI/Release：待推送 `v1.16` 标签后补充。
+- CI/Release：`v1.16` 标签 run 52910861320 全步骤成功，Release 附件 163,569,816 字节，SHA-256 `4D9C3C652AD66F498CBE4CDE2ED866B7713F1BC39B4FE323F829FF57322D25BF`；Pages run 52910849462 成功，线上主 JS `assets/index-BY66FPol.js` 含 `LeCalc v1.16`、`deepseek-flash` 与 OCR 核对警告。
 
 ### v1.15 第十六轮
 
