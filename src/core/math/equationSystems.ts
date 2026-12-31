@@ -39,9 +39,10 @@ function splitRows(value: string): string[] {
   return rows;
 }
 
-/** Remove alignment markers and empty groups left by OCR around a row. */
+/** Remove alignment markers, empty groups and unfilled editor placeholders. */
 export function cleanEquationSystemRow(row: string): string {
   let value = row.replace(/\\displaystyle\b/g, '').replace(/&/g, ' ').trim();
+  value = value.replace(/\\placeholder(?:\{\})?/g, ' ');
   value = value.replace(/^(?:\{\s*\})+\s*/, '').replace(/\s*(?:\{\s*\})+\s*$/, '');
   return value.replace(/\s*([=<>])\s*/g, '$1').replace(/\s+/g, ' ').trim();
 }

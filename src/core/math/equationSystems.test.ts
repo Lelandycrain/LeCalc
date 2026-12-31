@@ -32,6 +32,15 @@ describe('equation-system normalization', () => {
     expect(normalizeEquationSystemLatex(withCondition)).toBe(withCondition);
   });
 
+  it('drops empty editor placeholder rows but keeps equations around them', () => {
+    const withBlank = '\\begin{cases}x+y=1\\\\ \\placeholder{}\\\\x-y=3\\end{cases}';
+    const normalized = normalizeEquationSystemLatex(withBlank);
+    expect(normalized).toBe('\\begin{cases}x+y=1 \\\\ x-y=3\\end{cases}');
+    const result = ok(solveLatex(normalized, 'RAD'), normalized);
+    expect(result.kind).toBe('system');
+    expect((result.exactLatex.match(/\\begin\{cases\}/g) || []).length).toBe(1);
+  });
+
   it('filters a title/garbage OCR row and keeps the equations in cases', () => {
     const normalized = normalizeRecognizedLatex(ocrAligned);
     expect(normalized).toContain('\\begin{cases}');

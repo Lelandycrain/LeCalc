@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Braces, Check, ChevronDown, ChevronUp, Lightbulb, Sigma, Sparkles } from 'lucide-react';
+import { AlertCircle, Braces, Check, ChevronDown, ChevronUp, Lightbulb, Plus, Sigma, Sparkles } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
@@ -157,6 +157,17 @@ export function SolverPage() {
     showToast('已插入方程组模板；可继续添加方程，或用逗号分隔输入');
   };
 
+  const addSystemRow = () => {
+    const editor = getActiveMathEditor();
+    if (!editor) {
+      showToast('先点一下求解输入框，再插入方程组模板');
+      return;
+    }
+    if (!editor.getLatex().includes('\\begin{cases}') || !editor.press('addRowAfter')) {
+      showToast('先把光标放到 cases 方程组的一行内，再添加新行');
+    }
+  };
+
   const plotResult = () => {
     const inputLatex = result?.inputLatex ?? solveState.latex;
     addGraphExpression(inputLatex);
@@ -206,7 +217,10 @@ export function SolverPage() {
               <button type="button" className="tool-button tool-button--mini" onClick={insertSystemTemplate}>
                 <Braces size={14} /><span>插入方程组模板</span>
               </button>
-              <span className="solver-template-row__hint">方程组用 cases 大括号包住；每行一个方程，也可用逗号分隔。</span>
+              <button type="button" className="tool-button tool-button--mini" onClick={addSystemRow}>
+                <Plus size={14} /><span>添加方程行</span>
+              </button>
+              <span className="solver-template-row__hint">每行一个方程；光标放进一行后点“添加方程行”或按 Ctrl/⌘+Enter，也可用逗号分隔。</span>
             </div>
           </div>
 

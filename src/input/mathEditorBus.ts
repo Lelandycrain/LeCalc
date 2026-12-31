@@ -7,7 +7,8 @@ export interface MathEditorHandle {
   focus: () => void;
   getLatex: () => string;
   setLatex: (latex: string) => void;
-  press: (command: string) => void;
+  /** Runs a MathLive command; false when no editor or the command did not apply. */
+  press: (command: string) => boolean;
 }
 
 let active: MathEditorHandle | null = null;

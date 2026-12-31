@@ -75,10 +75,11 @@ export function MathField({ value, onChange, placeholder = '输入数学表达�
     },
     press: (command) => {
       const el = elementRef.current;
-      if (!el) return;
+      if (!el) return false;
       el.focus();
-      el.executeCommand(command);
+      const applied = !!el.executeCommand(command);
       onChangeRef.current(el.getValue('latex'));
+      return applied;
     }
   }), [id]);
 
@@ -116,7 +117,7 @@ export function MathField({ value, onChange, placeholder = '输入数学表达�
     };
     const handlePointer = () => activateMathEditor(handle);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter' && !event.shiftKey) {
+      if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         onSubmitRef.current?.();
       }

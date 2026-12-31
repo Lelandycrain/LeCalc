@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculusKeys,
-  constantKeys,
   functionKeys,
   logKeys,
+  numericConstantKeys,
   powerKeys,
   relationKeys,
   scienceKeyGroups,
+  sectionsFor,
+  symbolKeys,
   trigKeys,
   variableBaseKeys,
   variableSecondKeys
@@ -14,14 +16,14 @@ import {
 
 describe('math keypad template health', () => {
   it('contains no control characters or leaked right-command fragments', () => {
-    for (const key of scienceKeyGroups.flat()) {
+    for (const key of [...scienceKeyGroups.flat(), ...numericConstantKeys]) {
       const latex = key.latex ?? '';
       expect(latex, key.aria).not.toMatch(/[\r\f\v\0\b]/);
     }
   });
 
   it('keeps every key unique across categories and layers', () => {
-    const all = scienceKeyGroups.flat();
+    const all = [...scienceKeyGroups.flat(), ...numericConstantKeys];
     const ids = all.map(key => key.id);
     const arias = all.map(key => key.aria);
     const latexes = all.filter(key => key.latex).map(key => key.latex);
@@ -45,8 +47,13 @@ describe('math keypad template health', () => {
     expect(variableBaseKeys.map(key => key.aria)).toEqual(expect.arrayContaining(['变量 a', '变量 x', '变量 z']));
     expect(variableSecondKeys).toHaveLength(11);
     expect(variableSecondKeys.map(key => key.aria)).toEqual(expect.arrayContaining(['希腊字母 alpha', '希腊字母 tau']));
-    expect(constantKeys.map(key => key.aria)).toEqual(['圆周率', '自然常数 e', '虚数单位 i', '无穷', '度']);
-    expect(constantKeys.map(key => key.latex)).toEqual(['\\pi', 'e', 'i', '\\infty', '^{\\circ}']);
+    expect(numericConstantKeys.map(key => key.aria)).toEqual(['圆周率', '自然常数 e']);
+    expect(numericConstantKeys.map(key => key.latex)).toEqual(['\\pi', 'e']);
+    expect(symbolKeys.map(key => key.aria)).toEqual(['虚数单位 i', '无穷', '度']);
+    expect(symbolKeys.map(key => key.latex)).toEqual(['i', '\\infty', '^{\\circ}']);
+    const symbols = sectionsFor(false, 'equals').find(section => section.id === 'symbols');
+    expect(symbols).toMatchObject({ label: '符号', columns: 3, base: symbolKeys });
+    expect(sectionsFor(false, 'equals').map(section => section.id)).toEqual(['trig', 'log', 'power', 'calculus', 'functions', 'vars', 'symbols']);
     expect(relationKeys(true).map(key => key.aria)).toEqual(['等于', '小于', '大于', '小于等于', '大于等于', '不等于', '趋于']);
     expect(relationKeys(false).map(key => key.aria)).toEqual(['小于', '大于', '小于等于', '大于等于', '不等于', '趋于']);
   });

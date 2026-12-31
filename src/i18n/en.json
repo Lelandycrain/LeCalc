@@ -1677,5 +1677,10 @@
   "方程组用 cases 大括号包住；每行一个方程，也可用逗号分隔。": "Wrap equation systems in cases braces; put one equation per line, or separate them with commas.",
   "先点一下求解输入框，再插入方程组模板": "Tap the solver input field first, then insert the equation-system template",
   "已插入方程组模板；可继续添加方程，或用逗号分隔输入": "Equation-system template inserted; add more equations or separate them with commas",
-  "LeCalc v1.19 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.18 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
+  "符号": "Symbols",
+  "运算与常数": "Operations and constants",
+  "添加方程行": "Add equation row",
+  "每行一个方程；光标放进一行后点“添加方程行”或按 Ctrl/⌘+Enter，也可用逗号分隔。": "Put one equation per line. With the cursor in a row, tap “Add equation row” or press Ctrl/⌘+Enter to add another; commas also work.",
+  "先把光标放到 cases 方程组的一行内，再添加新行": "Place the cursor inside a row of the cases system first, then add a new row",
+  "LeCalc v1.20 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.18 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
 }

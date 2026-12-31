@@ -1,5 +1,5 @@
 export type SubmitKind = 'equals' | 'solve';
-export type ScienceCategoryId = 'trig' | 'log' | 'power' | 'calculus' | 'functions' | 'vars' | 'relations';
+export type ScienceCategoryId = 'trig' | 'log' | 'power' | 'calculus' | 'functions' | 'vars' | 'symbols' | 'relations';
 
 export interface FunctionKey {
   id: string;
@@ -99,7 +99,7 @@ export const functionKeys: FunctionKey[] = [
   { id: 'rand', label: 'Rand', action: 'rand', aria: '随机数' }
 ];
 
-/* ---------- 变量：普通层字母（e、i 作为常数放在常用常数行），2nd 层希腊字母 ---------- */
+/* ---------- 变量：普通层字母（e 固定为自然常数，i 固定为虚数单位），2nd 层希腊字母 ---------- */
 export const variableBaseKeys: FunctionKey[] = 'abcdfghjklmnopqrstuvwxyz'.split('').map(ch => ({
   id: 'v-' + ch,
   label: ch,
@@ -115,10 +115,14 @@ const greekLetters: Array<[string, string, string]> = [
 
 export const variableSecondKeys: FunctionKey[] = greekLetters.map(([label, latex, name]) => ({ id: 'g-' + name, label, latex, aria: '希腊字母 ' + name }));
 
-/** Always-visible keys above the science tabs (Casio-style convenience row). */
-export const constantKeys: FunctionKey[] = [
+/** The two real constants shown beside the arithmetic keys. */
+export const numericConstantKeys: FunctionKey[] = [
   { id: 'pi', label: 'π', latex: '\\pi', aria: '圆周率' },
-  { id: 'const-e', label: 'e', latex: 'e', aria: '自然常数 e' },
+  { id: 'const-e', label: 'e', latex: 'e', aria: '自然常数 e' }
+];
+
+/** Other mathematical symbols. These are deliberately not labelled constants. */
+export const symbolKeys: FunctionKey[] = [
   { id: 'imag', label: 'i', latex: 'i', aria: '虚数单位 i' },
   { id: 'inf', label: '∞', latex: '\\infty', aria: '无穷' },
   { id: 'deg', label: '°', latex: '^{\\circ}', aria: '度' }
@@ -145,7 +149,8 @@ export const sectionsFor = (showRelations: boolean, submitKind: SubmitKind): Sci
     { id: 'power', label: '幂根', columns: 4, base: powerKeys },
     { id: 'calculus', label: '微积分', columns: 4, base: calculusKeys },
     { id: 'functions', label: '函数', columns: 4, base: functionKeys },
-    { id: 'vars', label: '变量', columns: 5, base: variableBaseKeys, second: variableSecondKeys }
+    { id: 'vars', label: '变量', columns: 5, base: variableBaseKeys, second: variableSecondKeys },
+    { id: 'symbols', label: '符号', columns: 3, base: symbolKeys }
   ];
   if (showRelations) {
     const includeEquals = submitKind === 'solve';
@@ -156,5 +161,5 @@ export const sectionsFor = (showRelations: boolean, submitKind: SubmitKind): Sci
 
 /** 所有普通层 / 2nd 层按键（测试与文档检查用）。 */
 export const scienceKeyGroups: FunctionKey[][] = [
-  trigBase, trigSecond, logKeys, powerKeys, calculusKeys, functionKeys, constantKeys, variableBaseKeys, variableSecondKeys, relationKeys(true)
+  trigBase, trigSecond, logKeys, powerKeys, calculusKeys, functionKeys, symbolKeys, variableBaseKeys, variableSecondKeys, relationKeys(true)
 ];

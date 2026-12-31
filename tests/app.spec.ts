@@ -277,6 +277,24 @@ test.describe('LeCalc core workspaces', () => {
     const grid = page.locator('.science-grid');
     const tab = async (name: string) => { await page.getByRole('tab', { name, exact: true }).click(); };
 
+    const utility = page.locator('.keypad-utility');
+    await expect(page.locator('.science-constants')).toHaveCount(0);
+    await expect(utility.locator('.key')).toHaveCount(6);
+    const boxes = await utility.locator('.key').evaluateAll(nodes => nodes.map(node => {
+      const rect = node.getBoundingClientRect();
+      return { name: node.getAttribute('aria-label'), x: rect.x, y: rect.y, w: rect.width };
+    }));
+    const box = (name: string) => boxes.find(item => item.name === name)!;
+    for (const [left, right] of [['全部清除', '退格'], ['百分号', '分式'], ['圆周率', '自然常数 e']]) {
+      const a = box(left);
+      const b = box(right);
+      expect(Math.abs(a.y - b.y), left + ' / ' + right + ' share a row').toBeLessThan(2);
+      expect(b.x, right + ' follows ' + left).toBeGreaterThan(a.x);
+      expect(b.x - (a.x + a.w), left + ' / ' + right + ' are adjacent').toBeLessThanOrEqual(12);
+    }
+    await expect(utility.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await expect(utility.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+
     await tab('幂根');
     await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
     await expect(grid.getByRole('button', { name: '平方根', exact: true })).toBeVisible();
@@ -329,17 +347,20 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByRole('button', { name: '2nd', exact: true }).click();
     await expect(grid.getByRole('button', { name: '变量 a', exact: true })).toBeVisible();
     await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toHaveCount(0);
-    const constants = page.locator('.science-deck .science-constants');
-    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
-    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
-    await expect(constants.getByRole('button', { name: '虚数单位 i', exact: true })).toBeVisible();
+    await expect(utility.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+    await expect(utility.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '2nd', exact: true }).click();
     await expect(grid.getByRole('button', { name: '希腊字母 tau', exact: true })).toBeVisible();
-    await expect(grid.getByRole('button', { name: '圆周率', exact: true })).toHaveCount(0);
+    await tab('符号');
+    await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveCount(0);
+    await expect(grid.getByRole('button', { name: '虚数单位 i', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '无穷', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '度', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toHaveCount(0);
+    await expect(utility.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
     await tab('幂根');
     await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveCount(0);
     await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
-    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
   });
 
   test('cloud AI only sends after explicit confirmation and renders the structured reply', async ({ page }) => {
@@ -877,6 +898,10 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page).toHaveTitle('LeCalc · Math Workbench');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('.side-rail').getByRole('link', { name: /Calculate/ }).first()).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Operations and constants', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Symbols', exact: true })).toBeVisible();
+    await expect(page.locator('.keypad-utility').getByRole('button', { name: 'Pi', exact: true })).toBeVisible();
+    await expect(page.locator('.keypad-utility').getByRole('button', { name: "Euler's number e", exact: true })).toBeVisible();
     for (const name of ['2', 'Add', '3', 'Multiply by', '4', 'Equals']) await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
 
@@ -936,9 +961,9 @@ test.describe('LeCalc core workspaces', () => {
     await expect(keypad).toBeVisible();
     const key = async (name: string) => { await keypad.getByRole('button', { name, exact: true }).click(); };
     const tab = async (name: string) => { await keypad.getByRole('tab', { name, exact: true }).click(); };
-    const constants = keypad.locator('.science-constants');
-    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
-    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+    const utility = keypad.locator('.keypad-utility');
+    await expect(utility.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await expect(utility.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
 
     await key('全部清除');
     await tab('变量');
@@ -966,45 +991,79 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.result-panel__value')).toContainText('9', { timeout: 8000 });
   });
 
-  test('common constants remain pinned in the keypad and evaluate', async ({ page }) => {
+  test('numeric constants sit with arithmetic keys and other symbols use the Symbols tab', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
-    const constants = page.locator('.science-deck .science-constants');
-    for (const name of ['圆周率', '自然常数 e', '虚数单位 i', '无穷', '度']) {
-      await expect(constants.getByRole('button', { name, exact: true })).toBeVisible();
+    const utility = page.locator('.keypad-utility');
+    const grid = page.locator('.science-grid');
+    const field = page.locator('.calc-stage math-field');
+    await expect(page.locator('.science-constants')).toHaveCount(0);
+    for (const name of ['圆周率', '自然常数 e']) {
+      await expect(utility.getByRole('button', { name, exact: true })).toBeVisible();
     }
-    await expect(page.locator('.science-grid').getByRole('button', { name: '圆周率', exact: true })).toHaveCount(0);
-    await page.getByRole('tab', { name: '变量', exact: true }).click();
-    await expect(page.locator('.science-grid').getByRole('button', { name: '虚数单位 i', exact: true })).toHaveCount(0);
-    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+    for (const name of ['虚数单位 i', '无穷', '度']) {
+      await expect(utility.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
 
-    await constants.getByRole('button', { name: '圆周率', exact: true }).click();
+    await utility.getByRole('button', { name: '圆周率', exact: true }).click();
     await page.getByRole('button', { name: '等于', exact: true }).click();
     await expect(page.locator('.result-panel__value')).toContainText('3.14159', { timeout: 8000 });
     await page.getByRole('button', { name: '全部清除', exact: true }).click();
-    await constants.getByRole('button', { name: '自然常数 e', exact: true }).click();
+    await utility.getByRole('button', { name: '自然常数 e', exact: true }).click();
     await page.getByRole('button', { name: '等于', exact: true }).click();
     await expect(page.locator('.result-panel__value')).toContainText('2.71828', { timeout: 8000 });
+
+    await page.getByRole('tab', { name: '符号', exact: true }).click();
+    for (const name of ['虚数单位 i', '无穷', '度']) {
+      await expect(grid.getByRole('button', { name, exact: true })).toBeVisible();
+    }
+    await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toHaveCount(0);
+
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await grid.getByRole('button', { name: '虚数单位 i', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('i');
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await grid.getByRole('button', { name: '无穷', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('\\infty');
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await grid.getByRole('button', { name: '度', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('^{\\circ}');
   });
 
-  test('solver inserts an equation-system template that solves after keyboard entry', async ({ page }) => {
+  test('solver builds a multi-row system with the add-row button and shortcut', async ({ page }) => {
     await page.goto('/#/solve');
     await page.waitForSelector('math-field');
     const field = page.locator('.solver-stage math-field');
+    const addRowKeys = process.platform === 'darwin' ? 'Meta+Enter' : 'Control+Enter';
     await field.click();
+    await page.waitForTimeout(250);
+    const emptyValue = await field.evaluate((el: any) => el.value);
+    await page.getByRole('button', { name: '添加方程行', exact: true }).click();
+    await expect(page.locator('.toast')).toContainText('先把光标放到 cases 方程组的一行内');
+    expect(await field.evaluate((el: any) => el.value)).toBe(emptyValue);
     await page.getByRole('button', { name: '插入方程组模板', exact: true }).click();
     await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('\\begin{cases}');
     expect(await field.evaluate((el: any) => el.value)).toContain('\\\\');
     await page.keyboard.type('x+y=1');
     await page.keyboard.press('Tab');
     await page.keyboard.type('x-y=3');
+    await page.getByRole('button', { name: '添加方程行', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('x-y=3\\\\ ');
+    await page.keyboard.type('x+z=2');
+    await page.keyboard.press(addRowKeys);
+    await page.keyboard.type('w=5');
+    const fourRows = await field.evaluate((el: any) => el.value);
+    expect(fourRows).toContain('x+z=2');
+    expect(fourRows).toContain('w=5');
+    await page.getByRole('button', { name: '添加方程行', exact: true }).click();
+    expect(await field.evaluate((el: any) => el.value)).toMatch(/w=5\\\\ \\placeholder\{\}\s*\\end\{cases\}/);
     await page.getByRole('button', { name: '求解', exact: true }).last().click();
     await expect(page.locator('.solver-result')).toBeVisible({ timeout: 20000 });
     await expect(page.locator('.error-banner')).toHaveCount(0);
     await expect(page.locator('.solver-result')).toContainText('x');
     await expect(page.locator('.solver-result')).toContainText('y');
-    await expect(page.locator('.solver-result')).toContainText('2');
-    await expect(page.locator('.solver-result')).toContainText('1');
+    await expect(page.locator('.solver-result')).toContainText('z');
+    await expect(page.locator('.solver-result')).toContainText('w');
   });
 
 });

@@ -517,6 +517,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .sci-key:hover { background: var(--accent-soft); color: var(--accent-deep); }
 .sci-key:active { transform: scale(0.95); }
 .keypad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 1.2vw, 10px); }
+.keypad-utility { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(6px, 1.2vw, 10px); margin-bottom: clamp(6px, 1.2vw, 10px); }
 .key {
   min-height: clamp(50px, 7.1vh, 64px);
   border: 0;
@@ -537,6 +538,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .key:active { transform: translateY(1px) scale(0.972); box-shadow: 0 1px 0 var(--line), 0 2px 5px -3px rgba(50, 37, 20, 0.25); }
 .key--operator { background: var(--key-operator-bg); color: var(--key-operator-fg); font-family: var(--font-math); font-size: clamp(1.45rem, 2.8vw, 1.75rem); font-weight: 500; }
 .key--operator:hover { background: var(--operator-bg); color: var(--operator-fg); }
+.key--constant { background: var(--accent-soft); color: var(--accent-deep); font-family: var(--font-math); }
+.key--constant:hover { background: var(--accent-soft); color: var(--accent-deep); filter: brightness(0.98); }
 .key--action { background: var(--key-action-bg); color: var(--key-action-fg); font-size: clamp(1rem, 1.9vw, 1.15rem); font-weight: 650; }
 .key--clear { color: var(--danger); }
 .key--equals { background: var(--equals-bg); color: var(--equals-fg); font-family: var(--font-math); font-size: clamp(1.5rem, 2.7vw, 1.8rem); font-weight: 500; box-shadow: var(--equals-shadow), 0 1px 0 rgba(255,255,255,0.2) inset; }
@@ -787,6 +790,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .graph-keypad .keypad-wrap { margin-top: 8px; }
 .graph-keypad .key { min-height: 46px; }
 .graph-keypad .keypad { gap: 6px; }
+.graph-keypad .keypad-utility { gap: 6px; margin-bottom: 6px; }
 .graph-expr { padding: 8px 10px 6px; border: 1px solid var(--line-soft); border-radius: 16px; background: var(--surface-2); transition: opacity 0.18s, border-color 0.18s; }
 .graph-expr:focus-within { border-color: var(--accent-ring); }
 .graph-expr.is-hidden { opacity: 0.58; }
@@ -1269,7 +1273,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .page--calc .science-tab, .page--calc .second-toggle { min-height: 26px; padding: 3px 8px; font-size: 0.7rem; }
   .page--calc .sci-key { min-height: 34px; border-radius: 11px; font-size: 0.78rem; }
   .page--calc .key { min-height: clamp(38px, 5.4vh, 46px); border-radius: 14px; font-size: clamp(1.05rem, 5vw, 1.3rem); }
-  .page--calc .keypad { gap: 5px; }
+  .page--calc .keypad, .page--calc .keypad-utility { gap: 5px; }
+  .page--calc .keypad-utility { margin-bottom: 5px; }
 
   .page--programmer .programmer-card { padding: 10px 12px; border-radius: 20px; }
   .page--programmer .prog-topline { flex-wrap: nowrap; gap: 6px; margin-bottom: 6px; }
@@ -1304,7 +1309,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .workspace-content > .page.page--calc,
   .workspace-content > .page.page--programmer { flex: 1 1 auto; min-height: 0; }
   .page--calc .keypad-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .page--calc .keypad { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .page--calc .keypad-utility { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .page--calc .keypad { flex: 4 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
   .page--calc .science-deck { flex: 0 0 auto; }
   .page--programmer .prog-keypad-wrap { flex: 1 1 auto; min-height: 0; }
   .page--programmer .prog-keys { grid-auto-rows: minmax(0, 1fr); }
@@ -1380,7 +1386,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .page--calc, .page--programmer { display: block; min-height: 0; }
   .page--calc .page-header, .page--programmer .page-header { display: none; }
   .page--calc .calculator-card, .page--programmer .programmer-card { flex: 0 0 auto; overflow: visible; width: 100%; max-width: 980px; margin-left: auto; margin-right: auto; }
-  .page--calc .keypad-wrap, .page--calc .keypad, .page--programmer .prog-keypad-wrap, .page--programmer .prog-keys { flex: 0 0 auto; grid-auto-rows: auto; }
+  .page--calc .keypad-wrap, .page--calc .keypad, .page--calc .keypad-utility, .page--programmer .prog-keypad-wrap, .page--programmer .prog-keys { flex: 0 0 auto; grid-auto-rows: auto; }
   .page--calc .calc-hint, .page--calc .calc-footnote, .page--programmer .programmer-footnote { display: none; }
   .topbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; gap: 4px; }
   .topbar .brand__mark { width: 32px; height: 32px; }
@@ -1410,7 +1416,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .page--calc .calc-result, .page--calc .error-banner { grid-area: result; margin-top: 6px; }
   .page--calc .calc-hint { grid-area: hint; margin-top: 6px; }
   .page--calc .keypad-wrap { grid-area: keypad; margin-top: 0; }
-  .page--calc .keypad { gap: 4px; }
+  .page--calc .keypad, .page--calc .keypad-utility { gap: 4px; }
+  .page--calc .keypad-utility { margin-bottom: 4px; }
   .page--calc .key { min-height: clamp(32px, 9vh, 42px); border-radius: 12px; }
   .page--calc .sci-key { min-height: 30px; }
   .page--calc .science-deck { margin-bottom: 6px; padding: 5px 6px; border-radius: 14px; }
@@ -1447,11 +1454,18 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .topbar .nav-link { padding-left: 6px; padding-right: 6px; gap: 4px; font-size: 0.72rem; }
 }
 
-/* v1.19: convenient constants row and keypad inside the function editor */
-.science-deck .science-constants { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
-.science-deck .science-constants__label { flex: 0 0 auto; margin-right: 1px; color: var(--muted); font-size: 0.66rem; font-weight: 650; white-space: nowrap; }
-.science-deck .science-constants > .sci-key { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 2px; border-radius: 11px; font-size: 0.8rem; }
+/* Keypad embedded in the function editor. */
 .function-editor__keypad { margin-top: 10px; }
 .function-editor__keypad .keypad-wrap { margin-top: 8px; }
 .solver-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .solver-template-row__hint { flex: 1 1 200px; min-width: 0; color: var(--muted-2); font-size: 0.72rem; line-height: 1.5; }
+
+/* At phone widths seven or eight categories cannot sit in one row beside
+   2nd. Use a deliberate four-column grid instead of leaving a single tab
+   orphaned on the last line. */
+@media (max-width: 430px) {
+  .science-tabs__scroll { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .science-tab, .second-toggle { padding-left: 4px; padding-right: 4px; font-size: 0.68rem; }
+  .science-tab { width: 100%; }
+  .page--calc .science-tab, .page--calc .second-toggle { padding-left: 4px; padding-right: 4px; font-size: 0.68rem; }
+}

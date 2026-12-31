@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { constantKeys, sectionsFor, type FunctionKey, type ScienceCategoryId, type SubmitKind } from '../core/input/keypadLayout';
-export { scienceKeyGroups, sectionsFor, trigKeys, logKeys, powerKeys, calculusKeys, functionKeys, constantKeys, variableBaseKeys, variableSecondKeys, relationKeys } from '../core/input/keypadLayout';
+import { numericConstantKeys, sectionsFor, type FunctionKey, type ScienceCategoryId, type SubmitKind } from '../core/input/keypadLayout';
+export { scienceKeyGroups, sectionsFor, trigKeys, logKeys, powerKeys, calculusKeys, functionKeys, numericConstantKeys, symbolKeys, variableBaseKeys, variableSecondKeys, relationKeys } from '../core/input/keypadLayout';
 export type { SubmitKind, ScienceCategoryId, FunctionKey } from '../core/input/keypadLayout';
 import { Delete, RefreshCw } from 'lucide-react';
 import { getActiveMathEditor } from '../input/mathEditorBus';
@@ -133,14 +133,6 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
               </button>
             )}
           </div>
-          <div className="science-constants" role="group" aria-label="常用常数">
-            <span className="science-constants__label">常数</span>
-            {constantKeys.map(key => (
-              <button key={key.id} type="button" className="sci-key" aria-label={key.aria} onClick={() => press(() => handleFunction(key))}>
-                {key.label}
-              </button>
-            ))}
-          </div>
           <div className={gridClass}>
             {keys.map(key => (
               <button key={key.id} type="button" className="sci-key" aria-label={key.aria} onClick={() => press(() => handleFunction(key))}>
@@ -151,36 +143,42 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
         </div>
       )}
 
-      <div className="keypad" aria-label="数字键盘">
+      <div className="keypad-utility" role="group" aria-label="运算与常数">
         {keyButton('clear', 'AC', '全部清除', 'key key--action key--clear', () => {
           press(() => {
             if (onClear) onClear();
             else getActiveMathEditor()?.clear();
           });
         })}
-        {keyButton('open', '(', '左括号', baseKey, () => press(() => insertAtActive('(')))}
-        {keyButton('close', ')', '右括号', baseKey, () => press(() => insertAtActive(')')))}
-        {keyButton('percent', '%', '百分号', 'key key--operator', () => press(() => insertAtActive('\\%')))}
-        {keyButton('divide', '÷', '除以', 'key key--operator', () => press(() => insertAtActive('\\div')))}
-
-        {['7', '8', '9'].map(n => keyButton('n' + n, n, n, baseKey, () => press(() => insertAtActive(n))))}
         {keyButton('backspace', <Delete size={21} />, '退格', 'key key--action', () => {
           press(() => getActiveMathEditor()?.backspace());
         })}
-        {keyButton('times', '×', '乘以', 'key key--operator', () => press(() => insertAtActive('\\times')))}
+        {keyButton('percent', '%', '百分号', 'key key--operator', () => press(() => insertAtActive('\\%')))}
+        {keyButton('fraction', 'a/b', '分式', 'key key--operator', () => press(() => insertAtActive('\\frac{\\placeholder{}}{\\placeholder{}}', true)))}
+        {numericConstantKeys.map(key => (
+          <button key={key.id} type="button" className="key key--constant" aria-label={key.aria} title={key.aria} onClick={() => press(() => handleFunction(key))}>
+            {key.label}
+          </button>
+        ))}
+      </div>
+      <div className="keypad" aria-label="数字键盘">
+        {['7', '8', '9'].map(n => keyButton('n' + n, n, n, baseKey, () => press(() => insertAtActive(n))))}
+        {keyButton('divide', '÷', '除以', 'key key--operator', () => press(() => insertAtActive('\\div')))}
+        {keyButton('open', '(', '左括号', baseKey, () => press(() => insertAtActive('(')))}
 
         {['4', '5', '6'].map(n => keyButton('n' + n, n, n, baseKey, () => press(() => insertAtActive(n))))}
-        {keyButton('sign', '±', '取相反数', 'key key--action', () => press(negateActive))}
-        {keyButton('minus', '−', '减去', 'key key--operator', () => press(() => insertAtActive('-')))}
+        {keyButton('times', '×', '乘以', 'key key--operator', () => press(() => insertAtActive('\\times')))}
+        {keyButton('close', ')', '右括号', baseKey, () => press(() => insertAtActive(')')))}
 
         {['1', '2', '3'].map(n => keyButton('n' + n, n, n, baseKey, () => press(() => insertAtActive(n))))}
-        {keyButton('comma', ',', '逗号', baseKey, () => press(() => insertAtActive(',')))}
-        {keyButton('plus', '+', '加上', 'key key--operator', () => press(() => insertAtActive('+')))}
+        {keyButton('minus', '−', '减去', 'key key--operator', () => press(() => insertAtActive('-')))}
+        {keyButton('sign', '±', '取相反数', 'key key--action', () => press(negateActive))}
 
         {keyButton('zero', '0', '0', baseKey, () => press(() => insertAtActive('0')))}
         {keyButton('dot', '.', '小数点', baseKey, () => press(() => insertAtActive('.')))}
-        {keyButton('fraction', 'a/b', '分式', 'key key--operator', () => press(() => insertAtActive('\\frac{\\placeholder{}}{\\placeholder{}}', true)))}
-        {keyButton('submit', submitKind === 'solve' ? '求解' : '=', submitKind === 'solve' ? '求解' : '等于', 'key key--equals', () => press(submit), 2)}
+        {keyButton('comma', ',', '逗号', baseKey, () => press(() => insertAtActive(',')))}
+        {keyButton('plus', '+', '加上', 'key key--operator', () => press(() => insertAtActive('+')))}
+        {keyButton('submit', submitKind === 'solve' ? '求解' : '=', submitKind === 'solve' ? '求解' : '等于', 'key key--equals', () => press(submit))}
       </div>
     </div>
   );
