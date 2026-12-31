@@ -1,0 +1,29 @@
+.page--matrix { min-width: 0; }
+.matrix-tabs { max-width: 420px; margin-bottom: 16px; flex-wrap: wrap; }
+.matrix-tabs .segmented__item { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 120px; white-space: normal; line-height: 1.25; }
+.linear-layout { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr); gap: 18px; align-items: start; }
+.linear-card { min-width: 0; padding: 20px; }
+.linear-fields { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.linear-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.linear-field > span { color: var(--muted); font-size: 0.74rem; font-weight: 600; }
+.linear-field input, .linear-field select, .linear-field textarea { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: var(--font-ui); font-size: 0.86rem; outline: none; }
+.linear-field textarea { min-height: 108px; font-family: var(--font-mono); font-size: 0.9rem; line-height: 1.6; resize: vertical; }
+.linear-field input, .linear-field select { min-height: 42px; }
+.linear-field input:focus, .linear-field select:focus, .linear-field textarea:focus { border-color: var(--accent-ring); box-shadow: 0 0 0 3px var(--accent-ring); }
+.linear-dimension { flex: 0 0 auto; margin-bottom: 2px; }
+.linear-dimension .segmented__item { min-width: 56px; }
+.linear-hint { margin: 8px 0 0; color: var(--muted); font-size: 0.74rem; line-height: 1.6; }
+.linear-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.linear-previews { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 12px; }
+.linear-preview { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-x: auto; }
+.linear-preview > span { color: var(--muted); font-family: var(--font-math); font-size: 0.82rem; white-space: nowrap; }
+.linear-result { display: flex; justify-content: center; margin-top: 10px; padding: 14px; border: 1px solid var(--line-soft); border-radius: 14px; background: var(--surface-2); overflow-x: auto; }
+.linear-result--scalar { justify-content: flex-start; color: var(--ink); font-family: var(--font-math); font-size: 1.5rem; }
+.linear-result-caption { margin: 10px 0 0; color: var(--muted); font-family: var(--font-math); font-size: 0.9rem; }
+@media (max-width: 980px) {
+  .linear-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .linear-card { padding: 16px; }
+  .matrix-tabs { max-width: none; }
+}

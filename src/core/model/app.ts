@@ -2,6 +2,8 @@ import type { AngleMode, MathSuccess, UserFunction } from '../math/types';
 import type { BitWidth, NumBase, ShiftMode } from '../domain/programmer';
 import type { RegressionType } from '../math/statistics';
 import type { DistributionType } from '../math/distributions';
+import type { MatrixOperation } from '../math/matrix';
+import type { VectorOperation } from '../math/vector';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type CopyFormat = 'plain' | 'latex' | 'markdown-inline' | 'markdown-block';
@@ -151,4 +153,35 @@ export const DEFAULT_STATS_STATE: StatsState = {
   lower: '',
   upper: '1.96',
   probability: '0.975'
+};
+
+export type MatrixTab = 'matrix' | 'vector';
+
+/** Inputs for the matrix/vector workspace; text stays as entered so invalid data is never lost. */
+export interface MatrixState {
+  tab: MatrixTab;
+  matrixOperation: MatrixOperation;
+  matrixA: string;
+  matrixB: string;
+  matrixScalar: string;
+  matrixSize: string;
+  vectorDimension: '2' | '3';
+  vectorOperation: VectorOperation;
+  vectorA: string;
+  vectorB: string;
+  vectorScalar: string;
+}
+
+export const DEFAULT_MATRIX_STATE: MatrixState = {
+  tab: 'matrix',
+  matrixOperation: 'multiply',
+  matrixA: '1 2\n3 4',
+  matrixB: '5 6\n7 8',
+  matrixScalar: '2',
+  matrixSize: '3',
+  vectorDimension: '3',
+  vectorOperation: 'dot',
+  vectorA: '1, 2, 3',
+  vectorB: '4, -5, 6',
+  vectorScalar: '2'
 };

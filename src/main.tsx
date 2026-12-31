@@ -11,6 +11,7 @@ import './styles/smart.css';
 import './styles/cloud-ai.css';
 import './styles/programmer.css';
 import './styles/stats.css';
+import './styles/matrix.css';
 import App from './app/App';
 import { initLanguage } from './i18n/dom';
 

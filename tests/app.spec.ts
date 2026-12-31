@@ -914,6 +914,14 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.stats-input')).toContainText('Binomial · exactly x');
     await expect(page.locator('.stats-results')).toContainText('Result');
 
+    await page.goto('/#/matrix');
+    await expect(page.locator('.page--matrix h1')).toHaveText('Matrices & vectors');
+    await expect(page.getByRole('tab', { name: 'Matrix', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Matrix operation type')).toBeVisible();
+    await page.getByRole('tab', { name: 'Vector', exact: true }).click();
+    await expect(page.getByLabel('Vector operation type')).toBeVisible();
+    await expect(page.getByRole('button', { name: '2D', exact: true })).toBeVisible();
+
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
@@ -1245,6 +1253,82 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('分布类型')).toHaveValue('poisson-cdf', { timeout: 10000 });
     await expect(page.getByLabel('x 值')).toHaveValue('1');
     await expect(page.getByRole('tab', { name: '概率分布' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('matrix workspace multiplies, inverts and evaluates matrices', async ({ page }) => {
+    await page.goto('/#/matrix');
+    await expect(page.locator('.page--matrix')).toBeVisible();
+    await expect(page.locator('.page--matrix h1')).toHaveText('矩阵与向量');
+    const resultCard = page.locator('.linear-card').nth(1);
+    await expect(resultCard.locator('.linear-result .math-formula')).toBeVisible();
+    await expect(resultCard.locator('.linear-result')).toContainText('19');
+    await expect(resultCard.locator('.linear-result')).toContainText('50');
+
+    await page.getByLabel('矩阵运算类型').selectOption('determinant');
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('-2');
+    await page.getByLabel('矩阵运算类型').selectOption('inverse');
+    await expect(resultCard.locator('.linear-result')).toContainText('-2');
+    await expect(resultCard.locator('.linear-result')).toContainText('1.5');
+    await page.getByLabel('矩阵运算类型').selectOption('add');
+    await expect(resultCard.locator('.linear-result')).toContainText('6');
+    await expect(resultCard.locator('.linear-result')).toContainText('12');
+    await page.getByLabel('矩阵运算类型').selectOption('scalar');
+    await page.getByLabel('标量 k').fill('3');
+    await expect(resultCard.locator('.linear-result')).toContainText('12');
+
+    await page.getByLabel('矩阵运算类型').selectOption('identity');
+    await page.getByLabel('阶数 n', { exact: true }).fill('5');
+    await expect(resultCard.locator('.panel-error')).toContainText('1 到 4');
+    await page.getByLabel('阶数 n', { exact: true }).fill('3');
+    await expect(resultCard.locator('.linear-result .math-formula')).toBeVisible();
+
+    await page.getByLabel('矩阵运算类型').selectOption('multiply');
+    await page.getByLabel('矩阵 A').fill('1 2\n3');
+    await expect(page.locator('.linear-card').first().locator('.panel-error').first()).toContainText('行号：2');
+    await page.getByRole('button', { name: '填入示例', exact: true }).click();
+    await expect(resultCard.locator('.linear-result .math-formula')).toBeVisible();
+    await page.getByRole('tab', { name: '向量', exact: true }).click();
+    await page.getByRole('tab', { name: '矩阵', exact: true }).click();
+    await expect(page.getByLabel('矩阵 A')).toHaveValue('1 2\n3 4');
+  });
+
+  test('vector workspace computes dot, cross, magnitude and angle', async ({ page }) => {
+    await page.goto('/#/matrix');
+    await page.getByRole('tab', { name: '向量', exact: true }).click();
+    const resultCard = page.locator('.linear-card').nth(1);
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('12');
+
+    await page.getByLabel('向量运算类型').selectOption('cross');
+    await expect(resultCard.locator('.linear-result .math-formula')).toBeVisible();
+    await expect(resultCard.locator('.linear-result')).toContainText('27');
+    await expect(resultCard.locator('.linear-result')).toContainText('-13');
+
+    await page.getByLabel('向量运算类型').selectOption('magnitude');
+    await page.getByLabel('向量 A').fill('3, 4, 0');
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('5');
+
+    await page.getByLabel('向量运算类型').selectOption('angle');
+    await page.getByLabel('向量 A').fill('1, 0, 0');
+    await page.getByLabel('向量 B').fill('0, 1, 0');
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('1.570796327 rad');
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('group', { name: '三角单位' }).getByRole('button', { name: 'DEG', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('90°');
+
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByLabel('向量运算类型').selectOption('cross');
+    await page.getByRole('button', { name: '填入示例', exact: true }).click();
+    await expect(resultCard.locator('.panel-error')).toContainText('叉积只对 3 维向量有定义。');
+    await page.getByLabel('向量运算类型').selectOption('magnitude');
+    await expect(resultCard.locator('.linear-result--scalar')).toHaveText('5');
+
+    await page.reload();
+    await expect(page.locator('.page--matrix')).toBeVisible();
+    await expect(page.getByRole('tab', { name: '向量', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10000 });
+    await expect(page.getByRole('button', { name: '2D', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.linear-card').nth(1).locator('.linear-result--scalar')).toHaveText('5');
   });
 
 });
