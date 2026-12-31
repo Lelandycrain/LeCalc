@@ -414,7 +414,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 截图：使用 v1.29 构建重拍全部 17 张；云端 AI 截图显示文字优先与四类图片来源，页脚版本号为 v1.29。
 - Android 本地 clean 构建：`LeCalc-1.29.apk` 147,659,211 字节（SHA-256 `E50DD442B153277AE9B6D2659119EE0287D860A020038F855019E37CD52602EE`）；AAB 148,174,920 字节（SHA-256 `49713CF1E7AAADC6314C74E2338A26066C3BC4A49ACE48324E99E5D23E3E5F90`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 30 / versionName 1.29；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.28 本地 APK 增加 912 字节。
-- CI/Release：待推送 `v1.29` 标签后补充。
+- CI/Release：`v1.29` 标签（commit `d29ff16`）run 53042542402 全步骤成功，发布 [Release v1.29](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.29)，附件 `LeCalc-1.29.apk` 147,659,203 字节，SHA-256 `B6CA9CD8F6E032B8C6EC2B136207CB7EE08EDF3C90BCB16027898EFA747D92C3`（本地 147,659,211 字节，差 8 字节）；Pages run 53042535437 成功，线上主 JS `assets/index-DCdGRGuX.js` 含 `LeCalc v1.29`，且不含旧“智解”界面文案。
 
 ### v1.28 第二十九轮
 
