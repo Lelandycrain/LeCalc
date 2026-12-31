@@ -9,6 +9,7 @@ import { NotesPage } from '../pages/NotesPage';
 import { ConvertPage } from '../pages/ConvertPage';
 import { StatsPage } from '../pages/StatsPage';
 import { MatrixPage } from '../pages/MatrixPage';
+import { DataTablePage } from '../pages/DataTablePage';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="convert" element={<ConvertPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="matrix" element={<MatrixPage />} />
+          <Route path="table" element={<DataTablePage />} />
           <Route path="/" element={<Navigate to="/calc" replace />} />
           <Route path="*" element={<Navigate to="/calc" replace />} />
         </Route>

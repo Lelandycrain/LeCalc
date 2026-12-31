@@ -14,7 +14,7 @@ async function pressCalc(page) {
   await page.waitForSelector('.result-panel__value', { timeout: 8000 });
 }
 // Desktop screenshots follow the sidebar workspace order:
-// 计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算 → 统计 → 矩阵与向量. All use the light theme.
+// 计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算 → 统计 → 矩阵与向量 → 数据表格. All use the light theme.
 {
   const { context, page } = await newPage(1440, 1000);
   await page.goto('http://127.0.0.1:4173/#/calc', { waitUntil: 'networkidle' });
@@ -93,6 +93,14 @@ async function pressCalc(page) {
   await page.getByLabel('向量运算类型').selectOption('cross');
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/matrix-vector.png', fullPage: true });
+
+  await page.goto('http://127.0.0.1:4173/#/table', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.page--table');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/screenshots/table.png', fullPage: true });
+  await page.locator('.data-cell[data-address="A3"]').click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'docs/screenshots/table-selected.png', fullPage: true });
   await context.close();
 }
 // A light-theme phone screenshot for the responsive layout. The README uses

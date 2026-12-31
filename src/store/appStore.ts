@@ -6,10 +6,11 @@ import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
 import type { BitWidth, NumBase, ShiftMode } from '../core/domain/programmer';
 import { getLanguage } from '../i18n/language';
-import type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
-import { DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
-export type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
-export { DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
+import type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+import { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
+import { TABLE_COLUMNS, TABLE_ROWS, normalizeDataTable } from '../core/math/dataTable';
+export type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+export { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export interface PersistedState {
@@ -30,6 +31,7 @@ export interface PersistedState {
   programmer: ProgrammerState;
   stats: StatsState;
   matrixState: MatrixState;
+  dataTable: DataTableState;
 }
 
 export interface AppState extends PersistedState {
@@ -53,6 +55,7 @@ export interface AppState extends PersistedState {
   updateProgrammer: (patch: Partial<ProgrammerState>) => void;
   updateStats: (patch: Partial<StatsState>) => void;
   updateMatrixState: (patch: Partial<MatrixState>) => void;
+  updateDataTable: (patch: Partial<DataTableState>) => void;
   addGraphExpression: (latex: string) => string;
   updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
   removeGraphExpression: (id: string) => void;
@@ -235,6 +238,7 @@ export const useAppStore = create<AppState>()(
       programmer: DEFAULT_PROGRAMMER_STATE,
       stats: DEFAULT_STATS_STATE,
       matrixState: DEFAULT_MATRIX_STATE,
+      dataTable: DEFAULT_DATA_TABLE_STATE,
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -258,6 +262,7 @@ export const useAppStore = create<AppState>()(
       updateProgrammer: (patch) => set(state => ({ programmer: { ...state.programmer, ...patch } })),
       updateStats: (patch) => set(state => ({ stats: { ...state.stats, ...patch } })),
       updateMatrixState: (patch) => set(state => ({ matrixState: { ...state.matrixState, ...patch } })),
+      updateDataTable: (patch) => set(state => ({ dataTable: { ...state.dataTable, ...patch } })),
       addGraphExpression: (latex) => {
         const state = get();
         const id = newId('graph');
@@ -381,7 +386,8 @@ export const useAppStore = create<AppState>()(
         ai: state.ai,
         programmer: state.programmer,
         stats: state.stats,
-        matrixState: state.matrixState
+        matrixState: state.matrixState,
+        dataTable: state.dataTable
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
@@ -389,6 +395,18 @@ export const useAppStore = create<AppState>()(
         const functions = Array.isArray(p.functions)
           ? p.functions.filter(fn => !!fn && typeof fn.name === 'string' && Array.isArray(fn.params) && typeof fn.body === 'string')
           : current.functions;
+        const savedTable = p.dataTable;
+        const savedRow = savedTable?.selectedRow;
+        const savedCol = savedTable?.selectedCol;
+        const tableRow = typeof savedRow === 'number' && Number.isInteger(savedRow) && savedRow >= 0 && savedRow < TABLE_ROWS ? savedRow : 0;
+        const tableCol = typeof savedCol === 'number' && Number.isInteger(savedCol) && savedCol >= 0 && savedCol < TABLE_COLUMNS ? savedCol : 0;
+        const savedClipboard = savedTable?.clipboard;
+        const clipboard = savedClipboard
+          && typeof savedClipboard.content === 'string'
+          && Number.isInteger(savedClipboard.row) && savedClipboard.row >= 0 && savedClipboard.row < TABLE_ROWS
+          && Number.isInteger(savedClipboard.col) && savedClipboard.col >= 0 && savedClipboard.col < TABLE_COLUMNS
+          ? savedClipboard
+          : null;
         return {
           ...current,
           ...p,
@@ -399,6 +417,12 @@ export const useAppStore = create<AppState>()(
           programmer: { ...current.programmer, ...(p.programmer ?? {}) },
           stats: { ...DEFAULT_STATS_STATE, ...current.stats, ...(p.stats ?? {}) },
           matrixState: { ...DEFAULT_MATRIX_STATE, ...current.matrixState, ...(p.matrixState ?? {}) },
+          dataTable: {
+            cells: normalizeDataTable(savedTable?.cells ?? current.dataTable.cells),
+            selectedRow: tableRow,
+            selectedCol: tableCol,
+            clipboard
+          },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

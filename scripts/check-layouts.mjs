@@ -19,7 +19,7 @@ const devices = [
 const routes = [
   ['calc', '.page--calc'], ['programmer', '.page--programmer'], ['solve', '.page--solver'],
   ['cloud-ai', '.page--cloud-ai'], ['graph', '.page--graph'], ['notes', '.page--notes'], ['convert', '.page--convert'],
-  ['stats', '.page--stats'], ['matrix', '.page--matrix'],
+  ['stats', '.page--stats'], ['matrix', '.page--matrix'], ['table', '.page--table'],
 ];
 
 await page.goto(baseUrl + '/#/calc');

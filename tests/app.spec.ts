@@ -922,6 +922,15 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('Vector operation type')).toBeVisible();
     await expect(page.getByRole('button', { name: '2D', exact: true })).toBeVisible();
 
+    await page.goto('/#/table');
+    await expect(page.locator('.page--table h1')).toHaveText('Data table');
+    await expect(page.getByLabel('Cell content')).toBeVisible();
+    await expect(page.locator('.data-cell')).toHaveCount(225);
+    await page.locator('.data-cell[data-address="A3"]').click();
+    await expect(page.locator('.table-address')).toHaveText('A3');
+    await expect(page.getByRole('button', { name: 'Copy cell', exact: true })).toBeVisible();
+    await expect(page.locator('.table-toolbar')).toContainText('Result:');
+
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
@@ -1329,6 +1338,64 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByRole('tab', { name: '向量', exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10000 });
     await expect(page.getByRole('button', { name: '2D', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.linear-card').nth(1).locator('.linear-result--scalar')).toHaveText('5');
+  });
+
+  test('data table evaluates formulas, detects cycles and adjusts references on paste', async ({ page }) => {
+    await page.goto('/#/table');
+    await expect(page.locator('.page--table')).toBeVisible();
+    await expect(page.locator('.page--table h1')).toHaveText('数据表格');
+    await expect(page.locator('.data-cell')).toHaveCount(225);
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await expect(cell('A1')).toHaveText('10');
+    await expect(cell('A3')).toHaveText('30');
+    await expect(cell('B3')).toHaveText('13');
+    await expect(cell('C1')).toHaveText('63');
+
+    await cell('A3').click();
+    await expect(page.getByLabel('单元格内容')).toHaveValue('=A1+A2');
+    await expect(page.locator('.table-address')).toHaveText('A3');
+
+    await cell('A1').click();
+    await page.getByLabel('单元格内容').fill('15');
+    await expect(cell('A3')).toHaveText('35');
+    await expect(cell('B2')).toHaveText('45');
+    await expect(cell('B3')).toHaveText('18');
+    await expect(cell('C1')).toHaveText('83');
+
+    await cell('B2').click();
+    await page.getByRole('button', { name: '复制单元格', exact: true }).click();
+    await expect(page.locator('.table-toolbar')).toContainText('剪贴板：B2');
+    await cell('C2').click();
+    await page.getByRole('button', { name: '粘贴', exact: true }).click();
+    await expect(page.getByLabel('单元格内容')).toHaveValue('=B1*C1');
+    await expect(cell('C2')).toHaveText('249');
+
+    await cell('D1').click();
+    await page.getByLabel('单元格内容').fill('=D2');
+    await cell('D2').click();
+    await page.getByLabel('单元格内容').fill('=D1');
+    await expect(cell('D1')).toHaveText('错误');
+    await expect(cell('D2')).toHaveText('错误');
+    await cell('D1').click();
+    await expect(page.locator('.table-toolbar .panel-error')).toContainText('循环引用。');
+    await cell('D2').click();
+    await page.getByLabel('单元格内容').fill('5');
+    await expect(cell('D1')).toHaveText('5');
+
+    await cell('E1').click();
+    await page.getByLabel('单元格内容').fill('=1/0');
+    await expect(cell('E1')).toHaveText('错误');
+    await expect(page.locator('.table-toolbar .panel-error')).toContainText('不能除以零。');
+
+    await cell('A1').click();
+    await page.getByLabel('单元格内容').fill('21');
+    await expect(cell('A1')).toHaveText('21');
+    await page.reload();
+    await expect(page.locator('.page--table')).toBeVisible();
+    await expect(cell('A1')).toHaveText('21', { timeout: 10000 });
+    await expect(page.getByLabel('单元格内容')).toHaveValue('21');
+    await expect(cell('C1')).toHaveText('107');
+    await expect(cell('C2')).toHaveText('321');
   });
 
 });
