@@ -17,7 +17,7 @@
 - **验证结论**：当前 solver 本来就支持该三元方程组（cases、aligned、逗号分隔均返回 6 个排列）；本次修复集中在 OCR 多行环境和标题/乱码行。真实 OCR 测试中，深色小图仍可能完全无法识别（模型限制），因此保留“可疑结果”警告/重试与手工编辑；浅色清晰图的 OCR 归一化由单元测试覆盖。
 - **多函数**：确认并实测当前已支持多个函数分别保存及 f(x²)、[f(x)]²、g(f(x))、f(3)+g(4) 等组合；新增单元测试（含多函数定义、函数体嵌套、括号幂、嵌套调用）与 UI 回归；函数面板增加一行组合示例帮助，不改变函数表/持久化格式。
 - **版本/测试**：`versionCode 19`、`versionName 1.18`、`package.json` 1.18.0；单元测试 99 项（14 文件）、端到端 29 项 × 2 轮、布局 252 项、离线测试全部通过（verify:all base 端口 38265）；README 与发布文档已更新。Android 本地包 147,617,763 字节（v1.17 基础 +2,576 字节 / 约 2.5 KiB），模型和字体未变。
-- **CI/Release**：待推送 `v1.18` 标签后补充。
+- **CI/Release**：`v1.18` 标签（commit `eee3cae`，由本地 `09b3ad0` 经 GitHub API 同步）run 52940550498 全步骤成功，发布 [Release v1.18](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.18)；附件 `LeCalc-1.18.apk` 147,617,755 字节，SHA-256 `B67CC199D0BA1DF4009957AC9E65E472AEE6C66DC9423741146F5D365AAA58DF`（本地 clean 147,617,763 字节，仅差 8 字节）；Pages run 52940532843 成功，线上主 JS `assets/index-CPOowNcK.js` 含 `LeCalc v1.18`、截屏/粘贴与三元方程组示例。
 
 ### v1.17 第十八轮（顶层分层、核心抽取与安全 APK 精简）
 
@@ -296,7 +296,7 @@
 - 离线：真实 Service Worker 预缓存 184 项、下载两套模型、断网重载；计算 14、OCR `x + 1 = 2`、手写、程序员、求解、绘图、笔记、换算全部通过；无 pageerror。
 - Android 构建：`LeCalc-1.18.apk` 147,617,763 字节（SHA-256 `FE467BCCE2C180A69E09144205CB8EFF6F8DD92073C9D148E169A3D605E3D9D3`）；AAB 148,133,430 字节（SHA-256 `CB68101F1977CE5569CA699ECF33856DF21A83AA71D7C274E7EDD64A6283E6AB`）；`apksigner` v2 通过；versionCode 19 / versionName 1.18；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变。
 - 真实 OCR 局限：深色小截图可能完全识别失败，保留警告/重试/手工编辑；对 OCR 多行方程组（含标题/乱码行）的归一化由单元测试覆盖，未能用导致原始失败的原图完成端到端 OCR 复现。
-- CI/Release：待推送 `v1.18` 标签后补充。
+- CI/Release：`v1.18` 标签 run 52940550498 全步骤成功，Release 附件 147,617,755 字节，SHA-256 `B67CC199D0BA1DF4009957AC9E65E472AEE6C66DC9423741146F5D365AAA58DF`；Pages run 52940532843 成功，线上主 JS `assets/index-CPOowNcK.js` 含 `LeCalc v1.18`。
 
 ### v1.17 第十八轮
 
