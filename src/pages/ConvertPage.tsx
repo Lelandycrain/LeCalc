@@ -143,7 +143,6 @@ const CONVERT_TOOLS: ConvertToolDef[] = [
   { id: 'uppercase', label: '大写数字', glyph: '伍', custom: 'uppercase' },
   { id: 'time', label: '时间转换', glyph: '◷' },
   { id: 'volume', label: '体积转换', glyph: '▣' },
-  { id: 'base', label: '进制转换', glyph: '01', custom: 'base' },
   { id: 'temperature', label: '温度转换', glyph: '°' },
   { id: 'speed', label: '速度转换', glyph: '➜' },
   { id: 'bmi', label: 'BMI计算', glyph: 'BMI', custom: 'bmi' },
@@ -154,7 +153,7 @@ const CONVERT_TOOLS: ConvertToolDef[] = [
   { id: 'power', label: '功率转换', glyph: '⏦' }
 ];
 
-export function ConvertPage() {
+export function ConvertPage({ embedded = false }: { embedded?: boolean }) {
   const settings = useAppStore(state => state.settings);
   const openShare = useAppStore(state => state.openShare);
   const showToast = useToastStore(state => state.showToast);
@@ -296,7 +295,8 @@ export function ConvertPage() {
   };
 
   return (
-    <div className="page page--convert">
+    <div className={embedded ? 'convert-workspace' : 'page page--convert'}>
+      {!embedded && (
       <header className="page-header">
         <div>
           <p className="eyebrow">CONVERT · 单位之间</p>
@@ -308,6 +308,7 @@ export function ConvertPage() {
           <span className="status-pill">离线可用</span>
         </div>
       </header>
+      )}
 
       <div className={'convert-layout' + (isCustomTool ? ' convert-layout--single' : '')}>
         <section className="convert-card card">

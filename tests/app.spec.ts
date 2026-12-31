@@ -54,7 +54,7 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByRole('button', { name: '图形', exact: true }).click();
     await expect(page.locator('.note-graph')).toBeVisible();
 
-    await page.goto('/#/convert');
+    await page.goto('/#/tools');
     const input = page.locator('#convert-value');
     await input.fill('2');
     await expect(page.locator('.convert-result__number')).toContainText('200');
@@ -771,9 +771,9 @@ test.describe('LeCalc core workspaces', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('3.5');
   });
 
-  test('convert page provides tax, mortgage, kinship, uppercase, BMI and base tools', async ({ page }) => {
-    await page.goto('/#/convert');
-    await expect(page.locator('.convert-tool')).toHaveCount(19);
+  test('convert tools provide tax, mortgage, kinship, uppercase and BMI calculators', async ({ page }) => {
+    await page.goto('/#/tools');
+    await expect(page.locator('.convert-tool')).toHaveCount(18);
     const pick = async (name: string) => {
       await page.getByRole('tab', { name, exact: true }).click();
       const panel = page.locator('.convert-tool-panel');
@@ -787,7 +787,6 @@ test.describe('LeCalc core workspaces', () => {
     const bmi = await pick('BMI计算');
     await expect(bmi).toContainText('22.5');
     await expect(bmi).toContainText('正常');
-    await expect(await pick('进制转换')).toContainText('11111111');
     await page.getByRole('tab', { name: '汇率转换', exact: true }).click();
     await expect(page.locator('#convert-from')).toHaveValue('CNY');
     await expect(page.locator('#convert-to')).toHaveValue('CNY');
@@ -932,15 +931,12 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.table-toolbar')).toContainText('Result:');
 
     await page.goto('/#/tools');
-    await expect(page.locator('.page--tools h1')).toHaveText('Science tools');
+    await expect(page.locator('.page--tools h1')).toHaveText('Tools');
+    await page.getByRole('button', { name: 'Science & math', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Engineering', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Engineering', exact: true }).click();
     await expect(page.getByLabel('Number to convert')).toBeVisible();
     await expect(page.locator('.science-rows')).toContainText('× 10^3');
-    await page.getByRole('button', { name: 'Verify', exact: true }).click();
-    await expect(page.locator('.science-rows')).toContainText('True');
-    await page.getByRole('button', { name: 'Statements/registers', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Execute statements', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Complex numbers', exact: true }).click();
     await expect(page.locator('.science-rows')).toContainText('3 + 4i');
 
@@ -1414,7 +1410,8 @@ test.describe('LeCalc core workspaces', () => {
   test('science tools convert DMS, polar coordinates, recurring decimals and numbers', async ({ page }) => {
     await page.goto('/#/tools');
     await expect(page.locator('.page--tools')).toBeVisible();
-    await expect(page.locator('.page--tools h1')).toHaveText('科学工具');
+    await expect(page.locator('.page--tools h1')).toHaveText('工具');
+    await page.getByRole('button', { name: '科学与数学', exact: true }).click();
     const rows = page.locator('.science-rows');
     await expect(rows).toContainText('12°30′00″');
     await expect(rows).toContainText('十进制度');
@@ -1453,13 +1450,6 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByLabel('待转换的数字').fill('999.99999999');
     await expect(rows).toContainText('1 × 10^3');
 
-    await page.getByRole('button', { name: 'RndFix', exact: true }).click();
-    await expect(rows).toContainText('3.14');
-    await page.getByRole('button', { name: '有效数字', exact: true }).click();
-    await page.getByLabel('待舍入的数字').fill('3.14159');
-    await page.getByLabel('位数', { exact: true }).fill('4');
-    await expect(rows).toContainText('3.142');
-
     await page.getByRole('button', { name: '余数', exact: true }).click();
     await expect(rows).toContainText('商（向零截断）');
     await expect(rows).toContainText('余数');
@@ -1467,18 +1457,6 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByLabel('被除数 a').fill('-7');
     await page.getByLabel('除数 b').fill('3');
     await expect(rows).toContainText('-1');
-
-    await page.getByRole('button', { name: '随机整数', exact: true }).click();
-    await expect(page.locator('.science-rows')).toHaveCount(0);
-    await page.getByRole('button', { name: '生成随机整数', exact: true }).click();
-    await expect(page.locator('.science-rows')).toContainText('随机整数');
-    const randomValue = Number(await page.locator('.science-row strong').first().textContent());
-    expect(randomValue).toBeGreaterThanOrEqual(1);
-    expect(randomValue).toBeLessThanOrEqual(6);
-    await page.getByLabel('最小值').fill('7');
-    await page.getByLabel('最大值').fill('2');
-    await expect(page.locator('.linear-card .panel-error')).toContainText('最小值不能大于最大值。');
-    await expect(page.getByRole('button', { name: '生成随机整数', exact: true })).toBeDisabled();
 
     await page.getByRole('button', { name: '工程记数', exact: true }).click();
     await page.getByLabel('待转换的数字').fill('0.00456');
@@ -1489,53 +1467,11 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByRole('button', { name: '工程记数', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('science tools verify relations, run statements and compute complex numbers', async ({ page }) => {
+  test('science tools compute complex numbers in rectangular, polar and arithmetic modes', async ({ page }) => {
     await page.goto('/#/tools');
-    await page.getByRole('button', { name: '运算验证', exact: true }).click();
-    const rows = page.locator('.science-rows');
-    await expect(rows).toContainText('验证结果');
-    await expect(rows).toContainText('成立');
-    await page.getByLabel('待验证的式子').fill('1/3=0.333');
-    await expect(rows).toContainText('不成立');
-    await page.getByLabel('待验证的式子').fill('2+2<3');
-    await expect(rows).toContainText('不成立');
-    await page.getByLabel('待验证的式子').fill('1+1');
-    await expect(page.locator('.linear-card .panel-error')).toContainText('请输入带关系符的式子');
-    await page.getByLabel('待验证的式子').fill('1/0=2');
-    await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零');
-
-    await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
-    const statementRows = page.locator('.science-rows .science-row');
-    await expect(page.locator('.science-rows')).toHaveCount(0);
-    await page.getByLabel('多语句输入').fill('A=2\nB=A^2+1\nA+B');
-    await page.getByRole('button', { name: '执行语句', exact: true }).click();
-    await expect(statementRows.nth(0)).toContainText('7');
-    await expect(statementRows.nth(1)).toContainText('2');
-    await expect(statementRows.nth(2)).toContainText('5');
-    await page.getByLabel('多语句输入').fill('A=A+1\nA+B');
-    await page.getByRole('button', { name: '执行语句', exact: true }).click();
-    await expect(statementRows.nth(0)).toContainText('8');
-    await expect(statementRows.nth(1)).toContainText('3');
-    await expect(statementRows.nth(2)).toContainText('5');
-    await page.getByLabel('多语句输入').fill('5→C\nC*2');
-    await page.getByRole('button', { name: '执行语句', exact: true }).click();
-    await expect(statementRows.nth(0)).toContainText('10');
-    await expect(statementRows.nth(3)).toContainText('5');
-    await page.getByRole('button', { name: '运算验证', exact: true }).click();
-    await page.getByLabel('待验证的式子').fill('A+B=8');
-    await expect(rows).toContainText('成立');
-    await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
-    await page.getByLabel('多语句输入').fill('A=1\nB=1/0');
-    await page.getByRole('button', { name: '执行语句', exact: true }).click();
-    await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零。');
-    await expect(page.locator('.linear-card .panel-error')).toContainText('语句号：2');
-    await page.getByRole('button', { name: '清零寄存器', exact: true }).click();
-    await page.getByLabel('多语句输入').fill('A=2\nB=A^2+1\nA+B');
-    await page.getByRole('button', { name: '执行语句', exact: true }).click();
-    await expect(statementRows.nth(0)).toContainText('7');
-    await expect(statementRows.nth(1)).toContainText('2');
-
+    await page.getByRole('button', { name: '科学与数学', exact: true }).click();
     await page.getByRole('button', { name: '复数', exact: true }).click();
+    const rows = page.locator('.science-rows');
     await expect(rows).toContainText('3 + 4i');
     await expect(rows).toContainText('0.927295218 rad');
     await page.getByLabel('实部 a').fill('1');
@@ -1556,6 +1492,54 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.page--tools')).toBeVisible();
     await expect(page.locator('.science-rows')).toContainText('-1 + 2i', { timeout: 10000 });
     await expect(page.getByRole('button', { name: '复数', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('sidebar scrolls workspaces while keeping the download and version footer pinned', async ({ page }) => {
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 900, height: 650 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/#/calc');
+      await page.waitForSelector('math-field');
+      const nav = page.locator('.rail-nav');
+      const footer = page.locator('.rail-footer');
+      await expect(nav).toBeVisible();
+      await expect(footer).toBeVisible();
+      const before = await page.evaluate(() => {
+        const navEl = document.querySelector('.rail-nav') as HTMLElement;
+        const footerEl = document.querySelector('.rail-footer') as HTMLElement;
+        const note = document.querySelector('.rail-note') as HTMLElement;
+        return {
+          overflowY: getComputedStyle(navEl).overflowY,
+          navScrollable: navEl.scrollHeight > navEl.clientHeight,
+          navBottom: navEl.getBoundingClientRect().bottom,
+          footerTop: footerEl.getBoundingClientRect().top,
+          footerBottom: footerEl.getBoundingClientRect().bottom,
+          noteBottom: note.getBoundingClientRect().bottom,
+          viewportHeight: window.innerHeight,
+        };
+      });
+      expect(before.overflowY).toBe('auto');
+      expect(before.navScrollable).toBe(true);
+      expect(before.footerBottom).toBeLessThanOrEqual(before.viewportHeight + 1);
+      expect(before.noteBottom).toBeLessThanOrEqual(before.viewportHeight + 1);
+      expect(before.footerTop).toBeGreaterThanOrEqual(before.navBottom - 1);
+      const lastLink = nav.locator('.nav-link').last();
+      await lastLink.scrollIntoViewIfNeeded();
+      await expect(lastLink).toBeVisible();
+      const after = await page.evaluate(() => {
+        const navEl = document.querySelector('.rail-nav') as HTMLElement;
+        const footerEl = document.querySelector('.rail-footer') as HTMLElement;
+        const note = document.querySelector('.rail-note') as HTMLElement;
+        return {
+          navScrollTop: navEl.scrollTop,
+          footerBottom: footerEl.getBoundingClientRect().bottom,
+          noteBottom: note.getBoundingClientRect().bottom,
+          viewportHeight: window.innerHeight,
+        };
+      });
+      expect(after.navScrollTop).toBeGreaterThan(0);
+      expect(after.footerBottom).toBeLessThanOrEqual(after.viewportHeight + 1);
+      expect(after.noteBottom).toBeLessThanOrEqual(after.viewportHeight + 1);
+    }
   });
 
 });

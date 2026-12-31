@@ -4,9 +4,7 @@ import {
   calcIncomeTax,
   calcKinship,
   calcMortgage,
-  convertBaseValue,
   toRmbUpper,
-  type BaseValue,
   type CustomToolId,
   type MortgageMethod
 } from '../core/domain/convertTools';
@@ -40,8 +38,6 @@ export function ConvertToolPanel({ tool }: { tool: CustomToolId }) {
   const [rmbInput, setRmbInput] = useState('1234.56');
   const [bmiHeight, setBmiHeight] = useState('170');
   const [bmiWeight, setBmiWeight] = useState('65');
-  const [baseInput, setBaseInput] = useState('255');
-  const [baseFrom, setBaseFrom] = useState<BaseValue>(10);
 
   if (tool === 'tax') {
     const gross = parseNum(taxGross);
@@ -184,27 +180,5 @@ export function ConvertToolPanel({ tool }: { tool: CustomToolId }) {
     );
   }
 
-  const baseResult = convertBaseValue(baseInput, baseFrom);
-  return (
-    <div className="convert-tool-panel" aria-label="进制转换">
-      <div className="convert-tool-form">
-        <label className="convert-tool-field" htmlFor="base-input"><span>数值</span><input id="base-input" className="convert-tool-input" value={baseInput} onChange={event => setBaseInput(event.target.value)} autoComplete="off" spellCheck={false} placeholder="例如：255 或 FF" /></label>
-        <label className="convert-tool-field" htmlFor="base-from"><span>输入进制</span><select id="base-from" className="select convert-tool-input" value={baseFrom} onChange={event => setBaseFrom(Number(event.target.value) as BaseValue)}><option value={2}>二进制（2）</option><option value={8}>八进制（8）</option><option value={10}>十进制（10）</option><option value={16}>十六进制（16）</option></select></label>
-      </div>
-      {'error' in baseResult ? (
-        <p className="convert-tool-error" role="alert">{baseResult.error}</p>
-      ) : (
-        <div className="convert-tool-result" aria-live="polite">
-          <div className="convert-tool-result__eyebrow">转换结果</div>
-          <div className="convert-tool-result__rows">
-            <div className="convert-tool-result__row"><span>BIN · 二进制</span><strong>{baseResult.bin}</strong></div>
-            <div className="convert-tool-result__row"><span>OCT · 八进制</span><strong>{baseResult.oct}</strong></div>
-            <div className="convert-tool-result__row"><span>DEC · 十进制</span><strong>{baseResult.dec}</strong></div>
-            <div className="convert-tool-result__row"><span>HEX · 十六进制</span><strong>{baseResult.hex}</strong></div>
-          </div>
-          <p className="convert-tool-note">仅支持整数；可输入 0b、0o、0x 前缀（需与输入进制一致），最多 128 位。</p>
-        </div>
-      )}
-    </div>
-  );
+  return null;
 }

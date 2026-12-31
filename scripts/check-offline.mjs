@@ -185,8 +185,9 @@ try {
   await page.goto(base + '/#/notes', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.note-result', { timeout: 10000 });
   check((await page.locator('.note-result').innerText()).includes('3'), 'notes calculate offline');
-  await page.goto(base + '/#/convert', { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.page--convert', { timeout: 10000 });
+  await page.goto(base + '/#/tools', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: '换算', exact: true }).click();
+  await page.waitForSelector('#convert-value', { timeout: 10000 });
   await page.locator('#convert-value').fill('2');
   await page.waitForTimeout(200);
   const convertText = await page.locator('.convert-result__number').innerText();

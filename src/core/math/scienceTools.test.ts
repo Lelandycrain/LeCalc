@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_REGISTERS,
   DEFAULT_SCIENCE_TOOLS_STATE,
-  executeStatements,
-  verifyRelation,
   type ScienceToolsState,
   decimalToDms,
   evaluateScienceTool,
@@ -13,10 +10,8 @@ import {
   parseFraction,
   polarToRectangular,
   primeFactorize,
-  randomInteger,
   rectangularToPolar,
   recurringDecimalToFraction,
-  rndFix,
   toEngineering
 } from './scienceTools';
 
@@ -125,18 +120,6 @@ describe('number tools', () => {
     expect(toEngineering(Number.NaN)).toMatchObject({ ok: false });
   });
 
-  it('rounds to fixed decimal places or significant digits', () => {
-    expect(rndFix(3.14159, 2, 'decimals')).toMatchObject({ ok: true, value: 3.14, text: '3.14' });
-    expect(rndFix(-2.5, 0, 'decimals')).toMatchObject({ ok: true, value: -3, text: '-3' });
-    expect(rndFix(1.005, 2, 'decimals')).toMatchObject({ ok: true, value: 1.01 });
-    expect(rndFix(123456, 3, 'significant')).toMatchObject({ ok: true, value: 123000 });
-    expect(rndFix(0.00123456, 3, 'significant')).toMatchObject({ ok: true, value: 0.00123 });
-    expect(rndFix(1, -1, 'decimals')).toMatchObject({ ok: false });
-    expect(rndFix(1, 0, 'significant')).toMatchObject({ ok: false });
-    expect(rndFix(1, 1.5, 'decimals')).toMatchObject({ ok: false });
-    expect(rndFix(Number.NaN, 2, 'decimals')).toMatchObject({ ok: false });
-  });
-
   it('computes truncated integer division and remainders', () => {
     expect(integerRemainder(17, 5)).toEqual({ ok: true, quotient: 3, remainder: 2 });
     expect(integerRemainder(-7, 3)).toEqual({ ok: true, quotient: -2, remainder: -1 });
@@ -146,15 +129,6 @@ describe('number tools', () => {
     expect(integerRemainder(1, 0)).toMatchObject({ ok: false });
   });
 
-  it('generates random integers with inclusive bounds and deterministic sources', () => {
-    expect(randomInteger(1, 6, () => 0)).toEqual({ ok: true, value: 1 });
-    expect(randomInteger(1, 6, () => 0.999999)).toEqual({ ok: true, value: 6 });
-    expect(randomInteger(1, 6, () => 0.5)).toEqual({ ok: true, value: 4 });
-    expect(randomInteger(5, 5, () => 0.2)).toEqual({ ok: true, value: 5 });
-    expect(randomInteger(1, 6, () => 1)).toEqual({ ok: true, value: 6 });
-    expect(randomInteger(6, 1)).toMatchObject({ ok: false });
-    expect(randomInteger(1.5, 4)).toMatchObject({ ok: false });
-  });
 });
 
 describe('science tool dispatcher', () => {
@@ -170,86 +144,11 @@ describe('science tool dispatcher', () => {
     expect(run({ tool: 'recurring', recurringMode: 'fraction-to-decimal', recurringInput: '22/7' })).toEqual({ ok: true, rows: [{ label: '小数', value: '3.(142857)' }] });
     expect(run({ tool: 'prime' })).toEqual({ ok: true, rows: [{ label: '质因数分解', value: '360 = 2^3 × 3^2 × 5' }] });
     expect(run({ tool: 'engineering' })).toEqual({ ok: true, rows: [{ label: '工程记数', value: '12.345 × 10^3' }] });
-    expect(run({ tool: 'rndfix' })).toEqual({ ok: true, rows: [{ label: '结果', value: '3.14' }] });
     expect(run({ tool: 'remainder' })).toEqual({ ok: true, rows: [{ label: '商（向零截断）', value: '3' }, { label: '余数', value: '2' }] });
-    expect(run({ tool: 'random' })).toEqual({ ok: true, rows: [] });
-    expect(run({ tool: 'random', randomResult: '4' })).toEqual({ ok: true, rows: [{ label: '随机整数', value: '4' }] });
-    expect(run({ tool: 'random', randomMin: '7', randomMax: '2' })).toMatchObject({ ok: false });
     expect(run({ tool: 'prime', primeInput: '' })).toMatchObject({ ok: false });
   });
 
-describe('operation verification', () => {
-  it('verifies equalities and inequalities with tolerance', () => {
-    expect(verifyRelation('1/3+1/6=0.5')).toMatchObject({ ok: true, relation: '=', holds: true });
-    expect(verifyRelation('0.1+0.2=0.3')).toMatchObject({ ok: true, holds: true });
-    expect(verifyRelation('1/3=0.333')).toMatchObject({ ok: true, holds: false });
-    expect(verifyRelation('2^10=1024')).toMatchObject({ ok: true, holds: true });
-    expect(verifyRelation('2+2>3')).toMatchObject({ ok: true, relation: '>', holds: true });
-    expect(verifyRelation('2+2≤4')).toMatchObject({ ok: true, relation: '≤', holds: true });
-    expect(verifyRelation('3≠3')).toMatchObject({ ok: true, relation: '≠', holds: false });
-    expect(verifyRelation('2<2')).toMatchObject({ ok: true, relation: '<', holds: false });
-    expect(verifyRelation('sqrt(4)=2')).toMatchObject({ ok: true, holds: true });
-    expect(verifyRelation('A+B=5', { ...DEFAULT_REGISTERS, A: 2, B: 3 })).toMatchObject({ ok: true, holds: true });
-  });
-
-  it('reports malformed relations and expression errors', () => {
-    expect(verifyRelation('1+1')).toMatchObject({ ok: false });
-    expect(verifyRelation('=2')).toMatchObject({ ok: false });
-    expect(verifyRelation('1/0=2')).toMatchObject({ ok: false, message: '不能除以零。' });
-    expect(verifyRelation('2+2==4')).toMatchObject({ ok: true, relation: '=', holds: true });
-    expect(verifyRelation('2+2!=5')).toMatchObject({ ok: true, relation: '≠', holds: true });
-  });
-});
-
-describe('multi-statement execution and A-F registers', () => {
-  it('executes assignments, arrows and final expressions sequentially', () => {
-    const first = executeStatements('A=2\nB=A^2+1\nA+B', DEFAULT_REGISTERS);
-    expect(first).toMatchObject({ ok: true, result: 7, statementCount: 3 });
-    if (first.ok) { expect(first.registers.A).toBe(2); expect(first.registers.B).toBe(5); }
-    const second = executeStatements('A=1; B=2; C=A+B', DEFAULT_REGISTERS);
-    expect(second).toMatchObject({ ok: true, result: 3 });
-    if (second.ok) expect(second.registers.C).toBe(3);
-    const arrow = executeStatements('5→A\nA*2', DEFAULT_REGISTERS);
-    expect(arrow).toMatchObject({ ok: true, result: 10 });
-    if (arrow.ok) expect(arrow.registers.A).toBe(5);
-    const asciiArrow = executeStatements('7 -> B\nB+1', DEFAULT_REGISTERS);
-    expect(asciiArrow).toMatchObject({ ok: true, result: 8 });
-    const continued = executeStatements('A=A+1\nA+B', { ...DEFAULT_REGISTERS, A: 10, B: 4 });
-    expect(continued).toMatchObject({ ok: true, result: 15 });
-    if (continued.ok) expect(continued.registers.A).toBe(11);
-    expect(executeStatements('E=5\nE+1', DEFAULT_REGISTERS)).toMatchObject({ ok: true, result: 6 });
-  });
-
-  it('reports the failing statement and rejects empty input', () => {
-    expect(executeStatements('A=1\nB=1/0', DEFAULT_REGISTERS)).toMatchObject({ ok: false, message: '不能除以零。', statement: 2 });
-    expect(executeStatements('', DEFAULT_REGISTERS)).toMatchObject({ ok: false });
-    expect(executeStatements('   \n ; ', DEFAULT_REGISTERS)).toMatchObject({ ok: false });
-    expect(executeStatements('A=1+', DEFAULT_REGISTERS)).toMatchObject({ ok: false, statement: 1 });
-  });
-});
-
-describe('verification, statements and complex dispatch', () => {
-  it('returns rows for verification and statements', () => {
-    const verify = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'verify' }, 'RAD');
-    expect(verify).toMatchObject({ ok: true });
-    if (verify.ok) {
-      expect(verify.rows.map(row => row.label)).toEqual(['左式', '右式', '验证结果']);
-      expect(verify.rows[2].value).toBe('成立');
-    }
-    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements' }, 'RAD')).toEqual({ ok: true, rows: [] });
-    const executed = executeStatements(DEFAULT_SCIENCE_TOOLS_STATE.statementInput, DEFAULT_REGISTERS);
-    if (!executed.ok) throw new Error(executed.message);
-    const state: ScienceToolsState = { ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements', registers: executed.registers, statementResult: String(executed.result), statementError: '', statementErrorIndex: 0, statementExecuted: true };
-    const result = evaluateScienceTool(state, 'RAD');
-    expect(result).toMatchObject({ ok: true });
-    if (result.ok) {
-      expect(result.rows[0]).toEqual({ label: '结果', value: '7' });
-      expect(result.rows).toHaveLength(7);
-      expect(result.rows.find(row => row.label === 'B')?.value).toBe('5');
-    }
-    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements', statementError: '不能除以零。', statementErrorIndex: 2 }, 'RAD')).toMatchObject({ ok: false, message: '不能除以零。', statement: 2 });
-  });
-
+describe('complex tool dispatcher', () => {
   it('dispatches complex rectangular, polar and arithmetic modes', () => {
     expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex' }, 'RAD')).toEqual({
       ok: true,

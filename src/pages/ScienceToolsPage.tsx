@@ -1,12 +1,9 @@
 import { useMemo } from 'react';
-import { Eraser, FlaskConical, Play, RefreshCw, Sigma } from 'lucide-react';
+import { FlaskConical, RefreshCw, Sigma } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import {
-  DEFAULT_REGISTERS,
   SCIENCE_TOOL_IDS,
   evaluateScienceTool,
-  executeStatements,
-  randomInteger,
   type ScienceToolId,
   type ScienceToolsState
 } from '../core/math/scienceTools';
@@ -19,11 +16,7 @@ const TOOL_LABELS: Record<ScienceToolId, string> = {
   recurring: '循环小数',
   prime: '质因数分解',
   engineering: '工程记数',
-  rndfix: 'RndFix',
   remainder: '余数',
-  random: '随机整数',
-  verify: '运算验证',
-  statements: '多语句/寄存器',
   complex: '复数'
 };
 
@@ -33,11 +26,7 @@ const TOOL_HINTS: Record<ScienceToolId, string> = {
   recurring: '用括号标出循环节：0.1(6) = 1/6；分数转小数也会用括号标出循环节。',
   prime: '把正整数分解为质因数，支持 1 到 1000000000000。',
   engineering: '工程记数的指数取 3 的倍数（如 ×10^3、×10^-3）。',
-  rndfix: 'RndFix：按指定小数位或有效数字四舍五入。',
   remainder: '整数相除的商（向零截断）与余数。',
-  random: '在包含端点的整数区间 [最小值, 最大值] 内生成随机整数。',
-  verify: '验证带关系符的式子是否成立：支持 =、≠、<、≤、>、≥；例如 1/3+1/6=0.5。支持 + − × ÷ ^、括号、PI、A–F 寄存器与 ABS/SQRT/ROUND/MOD/SUM 等函数。',
-  statements: '每行或用分号分隔一条语句；用 A=表达式 或 表达式→A 赋值给 A–F，其余语句求值，最后一条的值作为结果；寄存器会保存。',
   complex: '复数四则运算与直角/极坐标形式；虚数单位记作 i，例如 3+4i、-i；辐角按当前角度模式显示。'
 };
 
@@ -55,51 +44,38 @@ function sampleForTool(state: ScienceToolsState, angleMode: AngleMode): Partial<
       return { primeInput: '360' };
     case 'engineering':
       return { engineeringInput: '12345' };
-    case 'rndfix':
-      return { rndfixInput: '3.14159', rndfixDigits: state.rndfixMode === 'decimals' ? '2' : '3' };
     case 'remainder':
       return { remainderA: '17', remainderB: '5' };
-    case 'verify':
-      return { verifyInput: '1/3+1/6=0.5' };
-    case 'statements':
-      return { statementInput: 'A=2\nB=A^2+1\nA+B', registers: { ...DEFAULT_REGISTERS }, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false };
     case 'complex':
       if (state.complexMode === 'rectangular') return { complexRe: '3', complexIm: '4' };
       if (state.complexMode === 'polar') return { complexR: '5', complexAngle: angleMode === 'DEG' ? '53.13010235' : '0.927295218' };
       return { complexA: '3+4i', complexB: '1-2i', complexOperator: '*' };
     default:
-      return { randomMin: '1', randomMax: '6', randomResult: '' };
+      return {};
   }
 }
 
-export function ScienceToolsPage() {
+export function ScienceToolsPage({ embedded = false }: { embedded?: boolean }) {
   const state = useAppStore(store => store.scienceTools);
   const update = useAppStore(store => store.updateScienceTools);
   const angleMode = useAppStore(store => store.settings.angleMode);
   const outcome = useMemo(() => evaluateScienceTool(state, angleMode), [state, angleMode]);
   const tool = state.tool;
-  const generate = () => {
-    const result = randomInteger(Number(state.randomMin), Number(state.randomMax));
-    if (result.ok) update({ randomResult: String(result.value) });
-  };
-  const runStatements = () => {
-    const result = executeStatements(state.statementInput, state.registers);
-    if (result.ok) update({ registers: result.registers, statementResult: String(result.result), statementError: '', statementErrorIndex: 0, statementExecuted: true });
-    else update({ statementResult: '', statementError: result.message, statementErrorIndex: result.statement ?? 0, statementExecuted: false });
-  };
   return (
-    <div className="page page--tools">
+    <div className={embedded ? 'science-workspace' : 'page page--tools'}>
+      {!embedded && (
       <header className="page-header">
         <div>
           <p className="eyebrow">TOOLS · 科学计算便利工具</p>
           <h1>科学工具</h1>
-          <p className="page-subtitle">度分秒、极坐标、循环小数、质因数分解、工程记数、RndFix、余数与随机整数，全部在本机即时计算。</p>
+          <p className="page-subtitle">度分秒、极坐标、循环小数、质因数分解、工程记数与复数，全部在本机即时计算。</p>
         </div>
         <div className="page-header__status">
           <span className="status-pill"><span className="status-pill__dot" /> 本机计算</span>
           <span className="status-pill">自动保存</span>
         </div>
       </header>
+      )}
       <div className="science-tool-list" role="group" aria-label="工具选择">
         {SCIENCE_TOOL_IDS.map(id => (
           <button key={id} type="button" className={'chip ' + (tool === id ? 'chip--active' : '')} aria-pressed={tool === id} onClick={() => update({ tool: id })}>{TOOL_LABELS[id]}</button>
@@ -184,25 +160,6 @@ export function ScienceToolsPage() {
             </div>
           )}
 
-          {tool === 'rndfix' && (
-            <>
-              <div className="segmented science-mode" role="group" aria-label="舍入模式">
-                <button type="button" className={'segmented__item ' + (state.rndfixMode === 'decimals' ? 'is-active' : '')} aria-pressed={state.rndfixMode === 'decimals'} onClick={() => update({ rndfixMode: 'decimals' })}>小数位</button>
-                <button type="button" className={'segmented__item ' + (state.rndfixMode === 'significant' ? 'is-active' : '')} aria-pressed={state.rndfixMode === 'significant'} onClick={() => update({ rndfixMode: 'significant' })}>有效数字</button>
-              </div>
-              <div className="linear-fields">
-                <label className="linear-field">
-                  <span>待舍入的数字</span>
-                  <input aria-label="待舍入的数字" inputMode="decimal" value={state.rndfixInput} placeholder="例如 3.14159" onChange={event => update({ rndfixInput: event.target.value })} />
-                </label>
-                <label className="linear-field">
-                  <span>位数</span>
-                  <input aria-label="位数" inputMode="numeric" value={state.rndfixDigits} placeholder="例如 2" onChange={event => update({ rndfixDigits: event.target.value })} />
-                </label>
-              </div>
-            </>
-          )}
-
           {tool === 'remainder' && (
             <div className="linear-fields">
               <label className="linear-field">
@@ -214,31 +171,6 @@ export function ScienceToolsPage() {
                 <input aria-label="除数 b" inputMode="numeric" value={state.remainderB} placeholder="例如 5" onChange={event => update({ remainderB: event.target.value })} />
               </label>
             </div>
-          )}
-
-          {tool === 'verify' && (
-            <div className="linear-fields">
-              <label className="linear-field">
-                <span>待验证的式子</span>
-                <input aria-label="待验证的式子" value={state.verifyInput} placeholder="例如 1+1=2" onChange={event => update({ verifyInput: event.target.value })} />
-              </label>
-            </div>
-          )}
-
-          {tool === 'statements' && (
-            <>
-              <div className="linear-fields">
-                <label className="linear-field">
-                  <span>多语句输入</span>
-                  <textarea aria-label="多语句输入" rows={4} spellCheck={false} value={state.statementInput} placeholder="例如：A=2；B=A^2+1；A+B" onChange={event => update({ statementInput: event.target.value, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false })} />
-                </label>
-              </div>
-              <div className="linear-actions">
-                <button type="button" className="button button--primary" onClick={runStatements}><Play size={15} /> 执行语句</button>
-                <button type="button" className="button button--secondary" onClick={() => update({ registers: { ...DEFAULT_REGISTERS }, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false })}><Eraser size={15} /> 清零寄存器</button>
-              </div>
-              <p className="linear-hint">当前寄存器：{['A', 'B', 'C', 'D', 'E', 'F'].map(name => name + '=' + state.registers[name as keyof typeof state.registers]).join('，')}</p>
-            </>
           )}
 
           {tool === 'complex' && (
@@ -299,25 +231,6 @@ export function ScienceToolsPage() {
             </>
           )}
 
-          {tool === 'random' && (
-            <>
-              <div className="linear-fields">
-                <label className="linear-field">
-                  <span>最小值</span>
-                  <input aria-label="最小值" inputMode="numeric" value={state.randomMin} placeholder="例如 1" onChange={event => update({ randomMin: event.target.value, randomResult: '' })} />
-                </label>
-                <label className="linear-field">
-                  <span>最大值</span>
-                  <input aria-label="最大值" inputMode="numeric" value={state.randomMax} placeholder="例如 6" onChange={event => update({ randomMax: event.target.value, randomResult: '' })} />
-                </label>
-              </div>
-              <div className="linear-actions">
-                <button type="button" className="button button--primary" onClick={generate} disabled={!outcome.ok}><RefreshCw size={15} /> 生成随机整数</button>
-              </div>
-              <p className="linear-hint">结果保存在本机，修改范围后会清除旧结果。</p>
-            </>
-          )}
-
           <div className="linear-actions">
             <button type="button" className="button button--secondary" onClick={() => update(sampleForTool(state, angleMode))}><RefreshCw size={15} /> 填入示例</button>
           </div>
@@ -332,20 +245,16 @@ export function ScienceToolsPage() {
             <Sigma size={19} />
           </div>
           {outcome.ok ? (
-            outcome.rows.length > 0 ? (
-              <div className="science-rows">
-                {outcome.rows.map((row, index) => (
-                  <div className="science-row" key={row.label + index}>
-                    <span>{row.label}</span>
-                    <strong>{row.value}</strong>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="linear-hint">{tool === 'statements' ? '点击“执行语句”运行当前输入。' : '点击“生成随机整数”得到结果。'}</p>
-            )
+            <div className="science-rows">
+              {outcome.rows.map((row, index) => (
+                <div className="science-row" key={row.label + index}>
+                  <span>{row.label}</span>
+                  <strong>{row.value}</strong>
+                </div>
+              ))}
+            </div>
           ) : (
-            <div className="panel-error" role="alert">{outcome.message}{typeof outcome.statement === 'number' && <span> 语句号：{outcome.statement}</span>}</div>
+            <div className="panel-error" role="alert">{outcome.message}</div>
           )}
           <p className="linear-hint">所有计算在本机完成；结果按 10–12 位有效数字显示。</p>
         </section>

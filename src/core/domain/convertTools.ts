@@ -1,4 +1,4 @@
-export type CustomToolId = 'tax' | 'mortgage' | 'kinship' | 'uppercase' | 'bmi' | 'base';
+export type CustomToolId = 'tax' | 'mortgage' | 'kinship' | 'uppercase' | 'bmi';
 
 /* ---------------- RMB uppercase ---------------- */
 const CN_DIGITS = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
@@ -68,31 +68,6 @@ export function calcBmi(heightCm: number, weightKg: number): BmiResult | null {
   const bmi = Math.round(raw * 10) / 10;
   const category: BmiResult['category'] = raw < 18.5 ? '偏瘦' : raw < 24 ? '正常' : raw < 28 ? '超重' : '肥胖';
   return { bmi, category, healthyMin: Math.round(18.5 * meters * meters * 10) / 10, healthyMax: Math.round(23.9 * meters * meters * 10) / 10 };
-}
-
-/* ---------------- Base conversion ---------------- */
-export type BaseValue = 2 | 8 | 10 | 16;
-export interface BaseConversion { bin: string; oct: string; dec: string; hex: string; }
-
-export function convertBaseValue(raw: string, fromBase: BaseValue): BaseConversion | { error: string } {
-  let cleaned = raw.trim().replace(/[\s_,]/g, '');
-  if (!cleaned) return { error: '请输入一个整数' };
-  let negative = false;
-  if (cleaned[0] === '+' || cleaned[0] === '-') { negative = cleaned[0] === '-'; cleaned = cleaned.slice(1); }
-  const prefix = fromBase === 2 ? '0b' : fromBase === 8 ? '0o' : fromBase === 16 ? '0x' : '';
-  if (prefix && cleaned.toLowerCase().startsWith(prefix)) cleaned = cleaned.slice(2);
-  if (!cleaned) return { error: '请输入一个整数' };
-  if (cleaned.length > 128) return { error: '数字太长（最多 128 位）' };
-  let value = 0n;
-  const digits = '0123456789ABCDEF';
-  for (const ch of cleaned.toUpperCase()) {
-    const digit = digits.indexOf(ch);
-    if (digit < 0 || digit >= fromBase) return { error: '“' + ch + '” 不是 ' + fromBase + ' 进制的有效数字' };
-    value = value * BigInt(fromBase) + BigInt(digit);
-  }
-  if (value === 0n) negative = false;
-  const sign = negative ? '-' : '';
-  return { bin: sign + value.toString(2), oct: sign + value.toString(8), dec: sign + value.toString(10), hex: sign + value.toString(16).toUpperCase() };
 }
 
 /* ---------------- China individual income tax (annual comprehensive income, averaged monthly) ---------------- */

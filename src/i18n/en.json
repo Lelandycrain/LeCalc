@@ -2102,5 +2102,12 @@
   "验证结果": "Verification result",
   "当前寄存器：": "Current registers: ",
   "语句号：": "Statement: ",
-  "LeCalc v1.26 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.26 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
+  "TOOLS · 换算与科学工具": "TOOLS · Conversions & science",
+  "单位与生活换算、科学计算便利工具，都在这里。": "Unit and everyday conversions plus handy science tools, all in one place.",
+  "工具分类": "Tool categories",
+  "科学与数学": "Science & math",
+  "换算与科学计算": "Conversions and science tools",
+  "度分秒、极坐标、循环小数、质因数分解、工程记数与复数，全部在本机即时计算。": "DMS, polar coordinates, recurring decimals, prime factorization, engineering notation and complex numbers, all computed instantly on this device.",
+  "未知的工具。": "Unknown tool.",
+  "LeCalc v1.27 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.27 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
 }

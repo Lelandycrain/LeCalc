@@ -14,7 +14,7 @@ async function pressCalc(page) {
   await page.waitForSelector('.result-panel__value', { timeout: 8000 });
 }
 // Desktop screenshots follow the sidebar workspace order:
-// 计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算 → 统计 → 矩阵与向量 → 数据表格 → 科学工具. All use the light theme.
+// 计算 → 程序员 → 求解 → 绘图 → 统计 → 矩阵与向量 → 数据表格 → 工具 → 笔记 → 云端 AI. All use the light theme.
 {
   const { context, page } = await newPage(1440, 1000);
   await page.goto('http://127.0.0.1:4173/#/calc', { waitUntil: 'networkidle' });
@@ -68,7 +68,7 @@ async function pressCalc(page) {
   await page.waitForTimeout(300);
   await page.screenshot({ path: 'docs/screenshots/notes.png', fullPage: true });
 
-  await page.goto('http://127.0.0.1:4173/#/convert', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4173/#/tools', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/convert.png', fullPage: true });
 
@@ -104,15 +104,12 @@ async function pressCalc(page) {
 
   await page.goto('http://127.0.0.1:4173/#/tools', { waitUntil: 'networkidle' });
   await page.waitForSelector('.page--tools');
+  await page.getByRole('button', { name: '科学与数学', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/tools.png', fullPage: true });
   await page.getByRole('button', { name: '极坐标', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/tools-polar.png', fullPage: true });
-  await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
-  await page.getByRole('button', { name: '执行语句', exact: true }).click();
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: 'docs/screenshots/tools-statements.png', fullPage: true });
   await page.getByRole('button', { name: '复数', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/tools-complex.png', fullPage: true });

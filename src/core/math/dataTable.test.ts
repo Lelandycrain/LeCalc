@@ -7,7 +7,6 @@ import {
   createEmptyDataTable,
   createSampleDataTable,
   evaluateDataTable,
-  evaluateNumericExpression,
   normalizeDataTable,
   updateTableCell,
   type CellResult,
@@ -161,28 +160,4 @@ describe('data table copy and paste', () => {
     const broken = evaluateInput({ A1: '7', A3: adjustFormulaReferences('=A1', -1, 0) });
     expect(cell(broken, 'A3').error).toBe('引用了无效的单元格。');
   });
-
-describe('numeric expression evaluation with variables', () => {
-  it('evaluates arithmetic, functions and A-F variables', () => {
-    expect(evaluateNumericExpression('1+2*3')).toMatchObject({ ok: true, value: 7 });
-    expect(evaluateNumericExpression('=A*B+1', { A: 2, B: 3 })).toMatchObject({ ok: true, value: 7 });
-    expect(evaluateNumericExpression('SUM(1,2,3)')).toMatchObject({ ok: true, value: 6 });
-    expect(evaluateNumericExpression('2^3^2')).toMatchObject({ ok: true, value: 512 });
-    expect(evaluateNumericExpression('1E3')).toMatchObject({ ok: true, value: 1000 });
-    const pi = evaluateNumericExpression('PI');
-    expect(pi.ok).toBe(true);
-    if (pi.ok) expect(pi.value).toBeCloseTo(Math.PI, 12);
-    expect(evaluateNumericExpression('E+1', { E: 5 })).toMatchObject({ ok: true, value: 6 });
-  });
-
-  it('reports expression errors and missing variables', () => {
-    expect(evaluateNumericExpression('')).toMatchObject({ ok: false });
-    expect(evaluateNumericExpression('1/0')).toMatchObject({ ok: false, message: '不能除以零。' });
-    expect(evaluateNumericExpression('A+1')).toMatchObject({ ok: false, message: '变量尚未定义。' });
-    expect(evaluateNumericExpression('ZZ+1')).toMatchObject({ ok: false });
-    expect(evaluateNumericExpression('1+')).toMatchObject({ ok: false });
-    expect(evaluateNumericExpression('A1+1', { A: 2 })).toMatchObject({ ok: false, message: '引用了无效的单元格。' });
-  });
-});
-
 });

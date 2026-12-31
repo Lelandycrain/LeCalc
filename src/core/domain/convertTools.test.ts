@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcBmi, calcIncomeTax, calcKinship, calcMortgage, convertBaseValue, toRmbUpper } from './convertTools';
+import { calcBmi, calcIncomeTax, calcKinship, calcMortgage, toRmbUpper } from './convertTools';
 
 describe('convert page life calculators', () => {
   it('writes RMB amounts in financial uppercase', () => {
@@ -23,14 +23,6 @@ describe('convert page life calculators', () => {
     expect(calcBmi(170, 80)?.category).toBe('超重');
     expect(calcBmi(170, 90)?.category).toBe('肥胖');
     expect(calcBmi(0, 65)).toBeNull();
-  });
-
-  it('converts integers between binary, octal, decimal and hex', () => {
-    expect(convertBaseValue('255', 10)).toEqual({ bin: '11111111', oct: '377', dec: '255', hex: 'FF' });
-    expect(convertBaseValue('FF', 16)).toEqual({ bin: '11111111', oct: '377', dec: '255', hex: 'FF' });
-    expect(convertBaseValue('0b101', 2)).toEqual({ bin: '101', oct: '5', dec: '5', hex: '5' });
-    expect(convertBaseValue('-10', 10)).toEqual({ bin: '-1010', oct: '-12', dec: '-10', hex: '-A' });
-    expect(convertBaseValue('2', 2)).toHaveProperty('error');
   });
 
   it('estimates individual income tax with annual comprehensive brackets', () => {

@@ -1529,3 +1529,28 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .constants-items { grid-template-columns: minmax(0, 1fr); }
   .function-table__header .button { width: 100%; }
 }
+
+/* Keep the growing workspace list scrollable while the footer and version stay pinned. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .side-rail { overflow: hidden; }
+  .side-rail__brand { flex: 0 0 auto; }
+  .side-rail .rail-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 4px;
+    scrollbar-gutter: stable;
+  }
+  .side-rail .rail-nav::-webkit-scrollbar { width: 7px; }
+  .side-rail .rail-nav::-webkit-scrollbar-track { background: color-mix(in srgb, var(--line-soft) 55%, transparent); border-radius: 999px; }
+  .side-rail .rail-nav::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 70%, transparent); border-radius: 999px; }
+  .side-rail .rail-nav::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .side-rail .rail-footer { flex: 0 0 auto; margin-top: 0; }
+}
+
+/* Merged tools workspace: shared header, tabs and embedded panels. */
+.tools-tabs { max-width: 560px; margin-bottom: 16px; flex-wrap: wrap; }
+.tools-tabs .segmented__item { flex: 1 1 150px; white-space: normal; line-height: 1.25; }
+.tools-embed[hidden] { display: none; }
+.convert-workspace, .science-workspace { min-width: 0; }

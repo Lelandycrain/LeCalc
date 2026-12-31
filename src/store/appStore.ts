@@ -9,7 +9,7 @@ import { getLanguage } from '../i18n/language';
 import type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 import { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 import { TABLE_COLUMNS, TABLE_ROWS, normalizeDataTable } from '../core/math/dataTable';
-import { DEFAULT_SCIENCE_TOOLS_STATE, type ScienceToolsState } from '../core/math/scienceTools';
+import { DEFAULT_SCIENCE_TOOLS_STATE, SCIENCE_TOOL_IDS, type ScienceToolsState } from '../core/math/scienceTools';
 export type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 export { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 
@@ -429,7 +429,12 @@ export const useAppStore = create<AppState>()(
             selectedCol: tableCol,
             clipboard
           },
-          scienceTools: { ...DEFAULT_SCIENCE_TOOLS_STATE, ...current.scienceTools, ...(p.scienceTools ?? {}) },
+          scienceTools: {
+            ...DEFAULT_SCIENCE_TOOLS_STATE,
+            ...current.scienceTools,
+            ...(p.scienceTools ?? {}),
+            tool: p.scienceTools && SCIENCE_TOOL_IDS.includes(p.scienceTools.tool) ? p.scienceTools.tool : DEFAULT_SCIENCE_TOOLS_STATE.tool
+          },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

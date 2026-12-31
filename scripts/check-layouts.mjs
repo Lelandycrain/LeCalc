@@ -18,7 +18,7 @@ const devices = [
 ];
 const routes = [
   ['calc', '.page--calc'], ['programmer', '.page--programmer'], ['solve', '.page--solver'],
-  ['cloud-ai', '.page--cloud-ai'], ['graph', '.page--graph'], ['notes', '.page--notes'], ['convert', '.page--convert'],
+  ['cloud-ai', '.page--cloud-ai'], ['graph', '.page--graph'], ['notes', '.page--notes'],
   ['stats', '.page--stats'], ['matrix', '.page--matrix'], ['table', '.page--table'], ['tools', '.page--tools'],
 ];
 

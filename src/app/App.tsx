@@ -6,11 +6,10 @@ import { SolverPage } from '../pages/SolverPage';
 import { CloudAiPage } from '../pages/CloudAiPage';
 import { GraphPage } from '../pages/GraphPage';
 import { NotesPage } from '../pages/NotesPage';
-import { ConvertPage } from '../pages/ConvertPage';
 import { StatsPage } from '../pages/StatsPage';
 import { MatrixPage } from '../pages/MatrixPage';
 import { DataTablePage } from '../pages/DataTablePage';
-import { ScienceToolsPage } from '../pages/ScienceToolsPage';
+import { ToolsPage } from '../pages/ToolsPage';
 
 export default function App() {
   return (
@@ -25,11 +24,11 @@ export default function App() {
           <Route path="ai/cloud" element={<Navigate to="/cloud-ai" replace />} />
           <Route path="graph" element={<GraphPage />} />
           <Route path="notes" element={<NotesPage />} />
-          <Route path="convert" element={<ConvertPage />} />
+          <Route path="convert" element={<Navigate to="/tools" replace />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="matrix" element={<MatrixPage />} />
           <Route path="table" element={<DataTablePage />} />
-          <Route path="tools" element={<ScienceToolsPage />} />
+          <Route path="tools" element={<ToolsPage />} />
           <Route path="/" element={<Navigate to="/calc" replace />} />
           <Route path="*" element={<Navigate to="/calc" replace />} />
         </Route>

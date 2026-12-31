@@ -1,5 +1,4 @@
 import type { AngleMode } from './types';
-import { evaluateNumericExpression } from './dataTable';
 import {
   complexArithmetic,
   complexArgument,
@@ -10,28 +9,14 @@ import {
   type ComplexOperator
 } from './complexNumbers';
 
-export type ScienceToolId = 'dms' | 'polar' | 'recurring' | 'prime' | 'engineering' | 'rndfix' | 'remainder' | 'random' | 'verify' | 'statements' | 'complex';
+export type ScienceToolId = 'dms' | 'polar' | 'recurring' | 'prime' | 'engineering' | 'remainder' | 'complex';
 
-export const SCIENCE_TOOL_IDS: ScienceToolId[] = ['dms', 'polar', 'recurring', 'prime', 'engineering', 'rndfix', 'remainder', 'random', 'verify', 'statements', 'complex'];
+export const SCIENCE_TOOL_IDS: ScienceToolId[] = ['dms', 'polar', 'recurring', 'prime', 'engineering', 'remainder', 'complex'];
 
 export type DmsMode = 'decimal-to-dms' | 'dms-to-decimal';
 export type PolarMode = 'polar-to-rectangular' | 'rectangular-to-polar';
 export type RecurringMode = 'recurring-to-fraction' | 'fraction-to-decimal';
-export type RndFixMode = 'decimals' | 'significant';
 export type ComplexMode = 'rectangular' | 'polar' | 'arithmetic';
-export type RelationOperator = '=' | '≠' | '<' | '≤' | '>' | '≥';
-
-export interface Registers {
-  A: number;
-  B: number;
-  C: number;
-  D: number;
-  E: number;
-  F: number;
-}
-
-export const DEFAULT_REGISTERS: Registers = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
-
 export interface ScienceToolsState {
   tool: ScienceToolId;
   dmsMode: DmsMode;
@@ -43,21 +28,8 @@ export interface ScienceToolsState {
   recurringInput: string;
   primeInput: string;
   engineeringInput: string;
-  rndfixInput: string;
-  rndfixDigits: string;
-  rndfixMode: RndFixMode;
   remainderA: string;
   remainderB: string;
-  randomMin: string;
-  randomMax: string;
-  randomResult: string;
-  verifyInput: string;
-  statementInput: string;
-  registers: Registers;
-  statementResult: string;
-  statementError: string;
-  statementErrorIndex: number;
-  statementExecuted: boolean;
   complexMode: ComplexMode;
   complexRe: string;
   complexIm: string;
@@ -79,21 +51,8 @@ export const DEFAULT_SCIENCE_TOOLS_STATE: ScienceToolsState = {
   recurringInput: '0.1(6)',
   primeInput: '360',
   engineeringInput: '12345',
-  rndfixInput: '3.14159',
-  rndfixDigits: '2',
-  rndfixMode: 'decimals',
   remainderA: '17',
   remainderB: '5',
-  randomMin: '1',
-  randomMax: '6',
-  randomResult: '',
-  verifyInput: '1/3+1/6=0.5',
-  statementInput: 'A=2\nB=A^2+1\nA+B',
-  registers: DEFAULT_REGISTERS,
-  statementResult: '',
-  statementError: '',
-  statementErrorIndex: 0,
-  statementExecuted: false,
   complexMode: 'rectangular',
   complexRe: '3',
   complexIm: '4',
@@ -111,7 +70,7 @@ export interface ScienceRow {
 
 export type ScienceOutcome =
   | { ok: true; rows: ScienceRow[] }
-  | { ok: false; message: string; statement?: number };
+  | { ok: false; message: string };
 
 function formatNumber(value: number, digits = 10): string {
   if (!Number.isFinite(value)) return '—';
@@ -337,27 +296,6 @@ export function toEngineering(value: number, digits = 10): EngineeringOutcome {
   return { ok: true, coefficient: rounded, exponent, text };
 }
 
-export type RndFixOutcome =
-  | { ok: true; value: number; text: string }
-  | { ok: false; message: string };
-
-export function rndFix(value: number, digits: number, mode: RndFixMode): RndFixOutcome {
-  if (!Number.isFinite(value)) return { ok: false, message: '请输入有限数字。' };
-  if (!Number.isInteger(digits)) {
-    return { ok: false, message: mode === 'decimals' ? '小数位数必须是 0 到 12 的整数。' : '有效数字位数必须是 1 到 12 的整数。' };
-  }
-  if (mode === 'decimals') {
-    if (digits < 0 || digits > 12) return { ok: false, message: '小数位数必须是 0 到 12 的整数。' };
-    const factor = Math.pow(10, digits);
-    const rounded = Math.sign(value) * Math.round(Math.abs(value) * factor + 1e-12) / factor;
-    return { ok: true, value: rounded, text: formatNumber(rounded, 12) };
-  }
-  if (digits < 1 || digits > 12) return { ok: false, message: '有效数字位数必须是 1 到 12 的整数。' };
-  if (value === 0) return { ok: true, value: 0, text: '0' };
-  const rounded = Number(value.toPrecision(digits));
-  return { ok: true, value: rounded, text: formatNumber(rounded, 12) };
-}
-
 export type RemainderOutcome =
   | { ok: true; quotient: number; remainder: number }
   | { ok: false; message: string };
@@ -367,18 +305,6 @@ export function integerRemainder(a: number, b: number): RemainderOutcome {
   if (b === 0) return { ok: false, message: '除数不能为 0。' };
   const quotient = Math.trunc(a / b);
   return { ok: true, quotient, remainder: a - b * quotient };
-}
-
-export type RandomOutcome =
-  | { ok: true; value: number }
-  | { ok: false; message: string };
-
-export function randomInteger(min: number, max: number, random: () => number = Math.random): RandomOutcome {
-  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max)) return { ok: false, message: '只能输入安全整数。' };
-  if (min > max) return { ok: false, message: '最小值不能大于最大值。' };
-  if (max - min + 1 > Number.MAX_SAFE_INTEGER) return { ok: false, message: '取值范围过大。' };
-  const value = min + Math.floor(random() * (max - min + 1));
-  return { ok: true, value: Math.min(max, Math.max(min, value)) };
 }
 
 function numberInput(text: string): { ok: true; value: number } | { ok: false; message: string } {
@@ -391,74 +317,6 @@ function integerInput(text: string): { ok: true; value: number } | { ok: false; 
   if (text.trim() === '') return { ok: false, message: '请输入数值。' };
   const value = Number(text);
   return Number.isInteger(value) ? { ok: true, value } : { ok: false, message: '请输入整数。' };
-}
-
-function variablesOf(registers: Registers): Record<string, number> {
-  return { A: registers.A, B: registers.B, C: registers.C, D: registers.D, E: registers.E, F: registers.F };
-}
-
-export type VerifyOutcome =
-  | { ok: true; relation: RelationOperator; left: number; right: number; holds: boolean }
-  | { ok: false; message: string };
-
-/** Verify one relation such as 1/3+1/6=0.5; A-F are read from the shared registers. */
-export function verifyRelation(text: string, variables: Registers = DEFAULT_REGISTERS): VerifyOutcome {
-  const match = /(<=|>=|!=|<>|==|≠|≤|≥|=|<|>)/.exec(text);
-  if (!match || match.index == null) return { ok: false, message: '请输入带关系符的式子，例如 1+1=2。' };
-  const raw = match[1];
-  const relation: RelationOperator = raw === '=' || raw === '==' ? '=' : raw === '!=' || raw === '<>' ? '≠' : raw === '<=' ? '≤' : raw === '>=' ? '≥' : raw as RelationOperator;
-  const leftText = text.slice(0, match.index).trim();
-  const rightText = text.slice(match.index + raw.length).trim();
-  if (!leftText || !rightText) return { ok: false, message: '关系符两边都需要表达式。' };
-  const registers = variablesOf(variables);
-  const left = evaluateNumericExpression(leftText, registers);
-  if (!left.ok) return { ok: false, message: left.message };
-  const right = evaluateNumericExpression(rightText, registers);
-  if (!right.ok) return { ok: false, message: right.message };
-  const tolerance = 1e-10 * Math.max(1, Math.abs(left.value), Math.abs(right.value));
-  const difference = left.value - right.value;
-  const holds = relation === '=' ? Math.abs(difference) <= tolerance
-    : relation === '≠' ? Math.abs(difference) > tolerance
-    : relation === '<' ? difference < -tolerance
-    : relation === '≤' ? difference <= tolerance
-    : relation === '>' ? difference > tolerance
-    : difference >= -tolerance;
-  return { ok: true, relation, left: left.value, right: right.value, holds };
-}
-
-export type StatementOutcome =
-  | { ok: true; registers: Registers; result: number; statementCount: number }
-  | { ok: false; message: string; statement?: number };
-
-/** Execute up to arbitrary ;/newline separated statements. Assignments accept A=expr and expr→A. */
-export function executeStatements(text: string, initial: Registers = DEFAULT_REGISTERS): StatementOutcome {
-  const lines = text.split(/[\n;；:：]+/).map(line => line.trim()).filter(Boolean);
-  if (lines.length === 0) return { ok: false, message: '请输入至少一条语句。' };
-  const registers: Registers = { ...initial };
-  let result = 0;
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index];
-    const assignment = /^([A-Fa-f])\s*=\s*(.+)$/.exec(line);
-    const arrow = /^(.+?)\s*(?:→|->)\s*([A-Fa-f])$/.exec(line);
-    if (assignment) {
-      const name = assignment[1].toUpperCase() as keyof Registers;
-      const value = evaluateNumericExpression(assignment[2], variablesOf(registers));
-      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
-      registers[name] = value.value;
-      result = value.value;
-    } else if (arrow) {
-      const name = arrow[2].toUpperCase() as keyof Registers;
-      const value = evaluateNumericExpression(arrow[1], variablesOf(registers));
-      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
-      registers[name] = value.value;
-      result = value.value;
-    } else {
-      const value = evaluateNumericExpression(line, variablesOf(registers));
-      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
-      result = value.value;
-    }
-  }
-  return { ok: true, registers, result, statementCount: lines.length };
 }
 
 export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMode): ScienceOutcome {
@@ -516,15 +374,6 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
     if (!result.ok) return result;
     return { ok: true, rows: [{ label: '工程记数', value: result.text }] };
   }
-  if (input.tool === 'rndfix') {
-    const value = numberInput(input.rndfixInput);
-    if (!value.ok) return value;
-    const digits = integerInput(input.rndfixDigits);
-    if (!digits.ok) return digits;
-    const result = rndFix(value.value, digits.value, input.rndfixMode);
-    if (!result.ok) return result;
-    return { ok: true, rows: [{ label: '结果', value: result.text }] };
-  }
   if (input.tool === 'remainder') {
     const first = integerInput(input.remainderA);
     if (!first.ok) return first;
@@ -533,22 +382,6 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
     const result = integerRemainder(first.value, second.value);
     if (!result.ok) return result;
     return { ok: true, rows: [{ label: '商（向零截断）', value: String(result.quotient) }, { label: '余数', value: String(result.remainder) }] };
-  }
-  if (input.tool === 'verify') {
-    const result = verifyRelation(input.verifyInput, input.registers);
-    if (!result.ok) return result;
-    return { ok: true, rows: [
-      { label: '左式', value: formatNumber(result.left) },
-      { label: '右式', value: formatNumber(result.right) },
-      { label: '验证结果', value: result.holds ? '成立' : '不成立' }
-    ] };
-  }
-  if (input.tool === 'statements') {
-    if (input.statementError) return { ok: false, message: input.statementError, statement: input.statementErrorIndex > 0 ? input.statementErrorIndex : undefined };
-    if (!input.statementExecuted) return { ok: true, rows: [] };
-    const rows: ScienceRow[] = [{ label: '结果', value: input.statementResult }];
-    for (const name of ['A', 'B', 'C', 'D', 'E', 'F'] as const) rows.push({ label: name, value: formatNumber(input.registers[name]) });
-    return { ok: true, rows };
   }
   if (input.tool === 'complex') {
     const angleText = (radians: number) => angleMode === 'DEG' ? formatNumber(radians * 180 / Math.PI) + '°' : formatNumber(radians) + ' rad';
@@ -589,12 +422,5 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
       { label: '辐角 arg z', value: angleText(complexArgument(computed.value)) }
     ] };
   }
-  const minimum = integerInput(input.randomMin);
-  if (!minimum.ok) return minimum;
-  const maximum = integerInput(input.randomMax);
-  if (!maximum.ok) return maximum;
-  const check = randomInteger(minimum.value, maximum.value, () => 0);
-  if (!check.ok) return check;
-  if (input.randomResult.trim() === '') return { ok: true, rows: [] };
-  return { ok: true, rows: [{ label: '随机整数', value: input.randomResult }] };
+  return { ok: false, message: '未知的工具。' };
 }
