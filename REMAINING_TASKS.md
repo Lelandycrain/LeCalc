@@ -378,7 +378,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 英文界面：科学工具页面与核心错误新增 86 条词典项（并修正通用“输入”翻译为 Input）；验证见 English 用例。
 - Android 本地 clean 构建：`LeCalc-1.25.apk` 147,656,703 字节（SHA-256 `BD70FE0B5A647D1851C2B27EAB61EF2E47C3C50F429C1618223140E2AAA15C0F`）；AAB 148,172,381 字节（SHA-256 `C3E6EB4264E7FA8DA0C54ADA2A0B9623E8688654D8C2F32945E7749380F64CFB`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 26 / versionName 1.25；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.24 本地 APK 增加 6,700 字节。
-- CI/Release：待推送 `v1.25` 标签后补充。
+- CI/Release：`v1.25` 标签（commit `74ecd57`）run 53004279326 全步骤成功，发布 [Release v1.25](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.25)，附件 `LeCalc-1.25.apk` 147,656,691 字节，SHA-256 `159F55650AB21F58AE5B8301ED70E0FFE98724F8E13AF850DF80B97BD8B94650`（本地 147,656,703 字节，差 12 字节）；Pages run 53004264357 成功，线上主 JS `assets/index-6MChD72U.js` 含 `LeCalc v1.25` 与科学工具。
 
 ### v1.24 第二十五轮
 
