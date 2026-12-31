@@ -405,7 +405,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 截图：使用 v1.28 构建按 17 张既有画面重拍；页脚版本号更新，画廊顺序不变（云端 AI 在笔记之后）。
 - Android 本地 clean 构建：`LeCalc-1.28.apk` 147,658,299 字节（SHA-256 `5D913116512D48EB699605B2E2659E7103D060D0DA623C5DC884C13DD54F9EE8`）；AAB 148,174,007 字节（SHA-256 `889C9B12DD01C380B98DF3D3CDA416F3587A36D2DD66DEAE87BB881407F107B7`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 29 / versionName 1.28；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.27 本地 APK 增加 100 字节。
-- CI/Release：待推送 `v1.28` 标签后补充。
+- CI/Release：`v1.28` 标签（commit `0d4085c`）run 53031658015 全步骤成功，发布 [Release v1.28](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.28)，附件 `LeCalc-1.28.apk` 147,658,291 字节，SHA-256 `4D7C44FF46762365C77E0D337C5E80A35AADCBFC7CAF57AAB4C97988C29D1C1DA`（本地 147,658,299 字节，差 8 字节）；Pages run 53031641084 成功，线上主 JS `assets/index-B4SQ5YQE.js` 含 `LeCalc v1.28`。
 
 ### v1.27 第二十八轮
 
