@@ -1,4 +1,4 @@
-/* ---------- guided solve (智解) ---------- */
+/* ---------- shared solve/AI answer panels ---------- */
 .smart-action-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 9px; margin-top: 13px; }
 .scan-cta { display: flex; flex: 1 1 250px; align-items: center; gap: 10px; min-height: 52px; padding: 7px 12px; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line-soft)); border-radius: 17px; background: var(--surface); color: var(--ink); text-align: left; transition: border-color 0.16s, background 0.16s, transform 0.16s; }
 .scan-cta:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-soft)); background: var(--accent-soft); transform: translateY(-1px); }

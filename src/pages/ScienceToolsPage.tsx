@@ -67,7 +67,7 @@ export function ScienceToolsPage({ embedded = false }: { embedded?: boolean }) {
       <header className="page-header">
         <div>
           <p className="eyebrow">TOOLS · 科学计算便利工具</p>
-          <h1>科学工具</h1>
+          <h1>科学与数学</h1>
           <p className="page-subtitle">度分秒、极坐标、循环小数、质因数分解、工程记数与复数，全部在本机即时计算。</p>
         </div>
         <div className="page-header__status">

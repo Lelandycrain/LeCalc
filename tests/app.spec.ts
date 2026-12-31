@@ -62,6 +62,29 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.convert-result__number')).toContainText('300');
   });
 
+  test('notes math keyboard opens from the toolbar and writes into the active math block', async ({ page }) => {
+    await page.goto('/#/notes');
+    await page.waitForSelector('.note-block--math math-field');
+    const keyboardButton = page.locator('.note-toolbar').getByRole('button', { name: '键盘输入', exact: true });
+    const keypad = page.locator('.note-keypad');
+    await expect(keypad).toHaveCount(0);
+    await keyboardButton.click();
+    await expect(keypad).toBeVisible();
+    await expect(keyboardButton).toHaveAttribute('aria-expanded', 'true');
+    await keypad.locator('.keypad').getByRole('button', { name: '7', exact: true }).click();
+    await expect.poll(async () => page.locator('.note-block--math math-field').first().evaluate((el: any) => el.getValue('latex'))).toContain('7');
+    await keyboardButton.click();
+    await expect(keypad).toHaveCount(0);
+    await expect(keyboardButton).toHaveAttribute('aria-expanded', 'false');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.waitForSelector('.note-block--math math-field');
+    await page.locator('.note-toolbar').getByRole('button', { name: '键盘输入', exact: true }).click();
+    await expect(page.locator('.note-keypad')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
   test('smart input panels insert editable formulas', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
@@ -391,6 +414,8 @@ test.describe('LeCalc core workspaces', () => {
     await page.goto('/#/cloud-ai');
     await expect(page).toHaveURL(/#\/cloud-ai$/);
     await expect(page.getByRole('heading', { name: '云端 AI 讲题' })).toBeVisible();
+    await expect(page.locator('.solver-notes')).toContainText('“求解”工作区的本地分步求解');
+    await expect(page.locator('.solver-notes')).not.toContainText('智解');
 
     await page.getByLabel('服务商预设').selectOption('custom');
     await page.getByLabel('接口协议').selectOption('openai');
@@ -411,6 +436,8 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.guide-card')).toContainText('代回原方程检验');
     await expect(page.locator('.ai-answer')).toContainText('2');
     await expect(page.locator('.error-banner')).toHaveCount(0);
+    await expect(page.locator('.ai-disclaimer')).toContainText('“求解”工作区');
+    await expect(page.locator('.ai-disclaimer')).not.toContainText('智解');
 
     expect(capturedBody.model).toBe('mock-vision');
     expect(capturedBody.messages[0].role).toBe('system');
@@ -424,6 +451,79 @@ test.describe('LeCalc core workspaces', () => {
     await expect(aiHistory).toContainText('一元二次方程');
     await expect(aiHistory).toContainText('x₁=2，x₂=3');
     await expect(aiHistory).toContainText('mock-vision');
+  });
+
+  test('cloud AI offers text-first input and accepts screen and pasted question images', async ({ page }) => {
+    let capturedBody: any = null;
+    await page.route('**/mock-ai/chat/completions', async route => {
+      capturedBody = route.request().postDataJSON();
+      const content = JSON.stringify({ title: '图片题', approach: '先看图。', steps: [], answer: '已收到题目图片。', answerLatex: '' });
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ choices: [{ message: { content } }] }) });
+    });
+
+    await page.goto('/#/cloud-ai');
+    await expect(page.getByLabel('题目文字')).toBeVisible();
+    await expect(page.locator('.ai-question-textarea')).toBeVisible();
+    await expect(page.locator('.ai-text-meta')).toContainText('支持大段中文题干与多行输入');
+    await expect(page.getByRole('button', { name: '从相册 / 文件选择', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '拍照', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '截屏取题', exact: true })).toBeVisible();
+    await page.getByLabel('服务商预设').selectOption('custom');
+    await page.getByLabel('接口协议').selectOption('openai');
+    await page.getByLabel('接口地址').fill('http://127.0.0.1:4173/mock-ai');
+    await page.getByLabel('模型 ID').fill('mock-vision');
+    await page.getByLabel('API Key').fill('test-key');
+
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', {
+        configurable: true,
+        value: async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 360;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('no canvas context');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          return canvas.captureStream(1);
+        }
+      });
+    });
+    await page.getByRole('button', { name: '截屏取题', exact: true }).click();
+    await expect(page.locator('.ai-image-preview img')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: '移除图片', exact: true }).click();
+    await expect(page.locator('.ai-image-preview img')).toHaveCount(0);
+
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 48;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('no canvas context');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#111111';
+      ctx.fillRect(6, 6, 36, 8);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('no image blob');
+      const file = new File([blob], 'question.png', { type: 'image/png' });
+      const data = new DataTransfer();
+      data.items.add(file);
+      window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await expect(page.locator('.ai-image-preview img')).toBeVisible({ timeout: 10000 });
+
+    const prompt = '这是一道带有大段中文题干的题目。';
+    await page.getByLabel('题目文字').fill(prompt);
+    await expect(page.locator('.ai-text-meta')).toContainText(String(prompt.length) + ' 字');
+    await page.getByRole('button', { name: '让 AI 讲这道题', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('题目图片（已压缩）');
+    await page.getByRole('button', { name: '确认发送', exact: true }).click();
+    await expect(page.locator('.ai-answer')).toContainText('已收到题目图片', { timeout: 10000 });
+    const userContent = capturedBody.messages.find((message: any) => message.role === 'user').content;
+    expect(Array.isArray(userContent)).toBe(true);
+    expect(JSON.stringify(userContent)).toContain('image_url');
+    expect(JSON.stringify(userContent)).toContain('大段中文题干');
   });
 
   test('programmer calculator converts bases, masks word size and evaluates bitwise ops', async ({ page }) => {
@@ -719,6 +819,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(menu).toContainText('求解');
     await expect(menu).toContainText('云端 AI');
     await expect(menu).toContainText('历史记录');
+    await expect(menu).toContainText('汇总计算、程序员、求解与云端 AI 的记录');
     await menu.getByRole('link', { name: /^求解/ }).click();
     await expect(page).toHaveURL(/#\/solve$/);
     await page.getByRole('button', { name: '打开菜单', exact: true }).click();

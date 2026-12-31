@@ -85,7 +85,7 @@ export default defineConfig({
       manifest: {
         name: 'LeCalc 全功能数学工作台',
         short_name: 'LeCalc',
-        description: '自然书写、科学计算、符号求解、绘图、数学笔记与离线识别',
+      description: '自然书写计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与离线识别',
         theme_color: '#d9541f',
         background_color: '#f5f1e8',
         display: 'standalone',

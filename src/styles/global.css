@@ -868,6 +868,14 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .note-toolbar__label { margin-right: 2px; color: var(--muted-2); font-size: 0.68rem; font-weight: 650; letter-spacing: 0.1em; }
 .note-toolbar .tool-button { min-height: 32px; padding: 5px 10px; font-size: 0.75rem; background: color-mix(in srgb, var(--surface) 65%, transparent); }
 .note-toolbar__format { margin-left: auto; color: var(--muted-2); font-family: var(--font-mono); font-size: 0.67rem; }
+ .note-keypad { margin: 4px 0 10px; padding: 12px 12px 11px; border: 1px solid var(--line-soft); border-radius: 18px; background: var(--surface-2); }
+ .note-keypad__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+ .note-keypad__label { margin: 0; color: var(--muted); font-size: 0.7rem; font-weight: 600; line-height: 1.5; }
+ .note-keypad .tool-button { min-height: 30px; padding: 4px 9px; font-size: 0.7rem; background: var(--surface); }
+ .note-keypad .keypad-wrap { margin-top: 8px; }
+ .note-keypad .key { min-height: 46px; }
+ .note-keypad .keypad { gap: 6px; }
+ .note-keypad .keypad-utility { gap: 6px; margin-bottom: 6px; }
 .note-blocks { min-height: 130px; }
 .note-block { display: flex; align-items: flex-start; gap: 7px; padding: 13px 0 11px; border-bottom: 1px dashed var(--line-soft); }
 .note-block:last-child { border-bottom: 0; }

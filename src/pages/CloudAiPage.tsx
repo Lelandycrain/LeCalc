@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Cloud, ImagePlus, LoaderCircle, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
+import { AlertCircle, Camera, ClipboardPaste, Cloud, ImagePlus, LoaderCircle, MonitorUp, Send, ShieldCheck, Square, Trash2 } from 'lucide-react';
 import { MathFormula } from '../components/MathFormula';
 import { Modal } from '../components/Modal';
 import { SolutionThinking } from '../components/SolutionThinking';
 import { AiSettingsSection } from '../components/AiSettingsSection';
 import { askAiStream, aiIsConfigured, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
 import { prepareAiImage, type PreparedAiImage } from '../lib/aiImage';
+import { canCaptureScreen, canReadClipboardImage, captureScreenImage, readClipboardImage } from '../lib/screenCapture';
 import type { SolutionGuide } from '../core/math/solutionGuide';
 import { useAppStore } from '../store/appStore';
+import { useToastStore } from '../store/toastStore';
+import { getLanguage } from '../i18n/language';
 
 function guideFromSolution(solution: AiSolution): SolutionGuide | null {
   if (!solution.approach && solution.steps.length === 0) return null;
@@ -27,7 +30,8 @@ export function CloudAiPage() {
   const ai = useAppStore(state => state.ai);
   const addHistory = useAppStore(state => state.addHistory);
   const angleMode = useAppStore(state => state.settings.angleMode);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [image, setImage] = useState<PreparedAiImage | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
@@ -39,6 +43,9 @@ export function CloudAiPage() {
   const [streamText, setStreamText] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const configured = aiIsConfigured(ai);
+  const captureSupported = canCaptureScreen();
+  const clipboardImageSupported = canReadClipboardImage();
+  const showToast = useToastStore(state => state.showToast);
   const needsOnlyKey = !configured && !!ai.baseUrl.trim() && !!ai.model.trim();
   const solution = result?.solution ?? null;
   const guide = solution ? guideFromSolution(solution) : null;
@@ -65,9 +72,53 @@ export function CloudAiPage() {
       setError(err instanceof Error ? err.message : '图片处理失败，请换一张图片。');
     } finally {
       setImageBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
     }
   };
+
+  const pickImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void chooseImage(file);
+  };
+
+  const captureImage = async () => {
+    if (imageBusy || busy || !captureSupported) return;
+    setError(null);
+    try {
+      const file = await captureScreenImage();
+      if (file) await chooseImage(file);
+    } catch {
+      setError('屏幕截图没有成功，请确认浏览器允许捕获，或直接按 Ctrl+V 粘贴截图。');
+    }
+  };
+
+  const pasteClipboardImage = async () => {
+    if (imageBusy || busy) return;
+    setError(null);
+    if (!clipboardImageSupported) {
+      showToast('当前浏览器不能直接读取剪贴板图片，请直接按 Ctrl+V 粘贴。');
+      return;
+    }
+    try {
+      const file = await readClipboardImage();
+      if (file) await chooseImage(file);
+      else showToast('剪贴板里没有图片；请先截图，或按 Ctrl+V 粘贴。');
+    } catch {
+      showToast('无法读取剪贴板图片，请直接按 Ctrl+V 粘贴。');
+    }
+  };
+
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (busy || imageBusy || confirmOpen) return;
+      const files = Array.from(event.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'));
+      if (files.length === 0) return;
+      event.preventDefault();
+      void chooseImage(files[0]);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [busy, imageBusy, confirmOpen]);
 
   const requestConfirmation = () => {
     setError(null);
@@ -132,6 +183,7 @@ export function CloudAiPage() {
   let targetHost = ai.baseUrl;
   try { targetHost = new URL(ai.baseUrl).host; } catch { /* keep the entered value */ }
   const contentSummary = [image ? '题目图片（已压缩）' : '', text.trim() ? '题目文字（约 ' + text.trim().length + ' 字）' : ''].filter(Boolean).join('、');
+  const textCount = getLanguage() === 'en' ? text.length + ' characters' : text.length + ' 字';
 
   return (
     <div className="page page--cloud-ai">
@@ -139,7 +191,7 @@ export function CloudAiPage() {
         <div>
           <p className="eyebrow">CLOUD AI · 使用你的 API Key</p>
           <h1>云端 AI 讲题</h1>
-          <p className="page-subtitle">上传题目图片或输入题干，由你选择的 AI 模型先讲思路、再作答。每次发送前都会单独确认。</p>
+          <p className="page-subtitle">输入或粘贴题干，也可以拍照、从相册选择、截屏或粘贴图片，由你选择的 AI 模型先讲思路、再作答。每次发送前都会单独确认。</p>
         </div>
         <div className="page-header__status">
           <span className="status-pill"><span className="status-pill__dot" /> {configured ? aiProviderLabel(ai) + ' · ' + ai.model : '尚未配置 AI'}</span>
@@ -156,13 +208,44 @@ export function CloudAiPage() {
             </div>
           </div>
 
-          <div className="ai-upload-row">
-            <button type="button" className="ai-upload-button" onClick={() => fileRef.current?.click()} disabled={imageBusy || busy}>
-              {imageBusy ? <LoaderCircle size={19} className="is-spinning" /> : <ImagePlus size={19} />}
-              <span>{imageBusy ? '正在处理图片…' : image ? '更换题目图片' : '选择 / 拍摄题目图片'}</span>
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" hidden aria-label="选择题目图片" onChange={event => void chooseImage(event.target.files?.[0])} />
-            <span className="ai-upload-hint">可选。图片会先在设备上压缩到最长边 1600 像素；是否发送由你决定。</span>
+          <div className="ai-field ai-text-field">
+            <label>
+              <span>题目文字（可直接粘贴大段题干）</span>
+              <textarea className="panel-textarea ai-question-textarea" aria-label="题目文字" value={text} placeholder="把题目粘贴到这里；大段中文题干、条件或补充说明都可以写在这里。也可以只发送图片。" onChange={event => { setText(event.target.value); setResult(null); }} disabled={busy} />
+            </label>
+            <div className="ai-text-meta">
+              <span>支持大段中文题干与多行输入</span>
+              <span>{textCount}</span>
+            </div>
+          </div>
+
+          <div className="ai-image-block">
+            <div className="ai-image-heading">
+              <span>题目图片</span>
+              <small>可选</small>
+            </div>
+            <div className="ai-image-sources" role="group" aria-label="题目图片">
+              <button type="button" className="ai-upload-button" onClick={() => galleryRef.current?.click()} disabled={imageBusy || busy}>
+                {imageBusy ? <LoaderCircle size={19} className="is-spinning" /> : <ImagePlus size={19} />}
+                <span>{imageBusy ? '正在处理图片…' : '从相册 / 文件选择'}</span>
+              </button>
+              <button type="button" className="button button--secondary" onClick={() => cameraRef.current?.click()} disabled={imageBusy || busy}>
+                <Camera size={17} /><span>拍照</span>
+              </button>
+              {captureSupported && (
+                <button type="button" className="button button--secondary" onClick={() => void captureImage()} disabled={imageBusy || busy}>
+                  <MonitorUp size={17} /><span>截屏取题</span>
+                </button>
+              )}
+              {clipboardImageSupported && (
+                <button type="button" className="button button--secondary" onClick={() => void pasteClipboardImage()} disabled={imageBusy || busy}>
+                  <ClipboardPaste size={17} /><span>粘贴图片</span>
+                </button>
+              )}
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickImage} />
+              <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickImage} />
+            </div>
+            <span className="ai-upload-hint">大段中文题干建议直接粘贴文字；图片会先在本机压缩到最长边 1600 像素。是否发送由你决定。</span>
           </div>
 
           {image && (
@@ -174,13 +257,6 @@ export function CloudAiPage() {
               </div>
             </div>
           )}
-
-          <div className="ai-field ai-text-field">
-            <label>
-              <span>题目文字或补充说明（可选）</span>
-              <textarea className="panel-textarea" aria-label="题目文字" value={text} placeholder="例如：已知 x²-5x+6=0，求 x 的值。也可以只上传图片，或只输入文字。" onChange={event => { setText(event.target.value); setResult(null); }} disabled={busy} />
-            </label>
-          </div>
 
           {!configured && (
             <div className="ai-config-warning" role="status">
@@ -244,7 +320,7 @@ export function CloudAiPage() {
                   <pre>{result.raw}</pre>
                 </div>
               )}
-              <p className="ai-disclaimer">AI 可能会算错或误解题意。需要精确计算时，可回到“智解”用本机求解器验证。</p>
+              <p className="ai-disclaimer">AI 可能会算错或误解题意。需要精确计算时，可回到“求解”工作区，用本机求解器验证。</p>
             </div>
           )}
         </section>
@@ -267,7 +343,7 @@ export function CloudAiPage() {
               <li>支持 OpenAI 兼容接口、Anthropic Messages 与 Google Gemini 接口；可填写自定义或兼容中转地址。</li>
               <li>接口由你自己的账号和 Key 提供，调用费用、额度与隐私规则由所选服务商决定。</li>
               <li>浏览器或 WebView 可能受 CORS 限制；若服务商不允许直连，请使用其支持浏览器访问的兼容中转服务。</li>
-              <li>“智解”的本地分步求解不会上传题目，本页只在明确确认后发送。</li>
+              <li>“求解”工作区的本地分步求解不会上传题目；本页只在明确确认后发送。</li>
             </ul>
           </section>
         </aside>

@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { MathField } from '../input/MathField';
 import { MathInputTools } from '../input/MathInputTools';
+import { MathKeypad } from '../input/MathKeypad';
+import { getActiveMathEditor } from '../input/mathEditorBus';
 import { ResultDisplay } from '../components/ResultDisplay';
 import { NoteGraph } from '../notes/NoteGraph';
 import { InkPad } from '../notes/InkPad';
@@ -54,14 +56,19 @@ export function NotesPage() {
   const [graphVars, setGraphVars] = useState<Record<string, Record<string, string>>>({});
   const [deletingPageId, setDeletingPageId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  const [keypadSecond, setKeypadSecond] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const keypadRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setUndoStack([]);
     setRedoStack([]);
     setGraphVars({});
     setDeletingPageId(null);
+    setKeypadOpen(false);
+    setKeypadSecond(false);
   }, [activePageId]);
 
   useEffect(() => {
@@ -186,6 +193,23 @@ export function NotesPage() {
       const field = root?.querySelector('textarea, math-field') as HTMLElement | null;
       field?.focus();
     }, 80);
+  };
+
+  const toggleKeypad = () => {
+    if (keypadOpen) {
+      setKeypadOpen(false);
+      return;
+    }
+    const editor = getActiveMathEditor();
+    if (!editor) {
+      showToast('先在笔记里插入一个数学块，再调出键盘');
+      return;
+    }
+    editor.focus();
+    window.setTimeout(() => { if (getActiveMathEditor() === editor) editor.focus(); }, 0);
+    setKeypadOpen(true);
+    setKeypadSecond(false);
+    window.setTimeout(() => keypadRef.current?.scrollIntoView({ block: 'nearest' }), 80);
   };
 
   const addBlock = (type: NoteBlock['type']) => {
@@ -349,9 +373,25 @@ export function NotesPage() {
             <button type="button" className="tool-button" onClick={() => addBlock('math')}><Sigma size={15} /> 数学</button>
             <button type="button" className="tool-button" onClick={() => addBlock('graph')}><LineChart size={15} /> 图形</button>
             <button type="button" className="tool-button" onClick={() => addBlock('ink')}><PenLine size={15} /> 墨迹</button>
-            <MathInputTools compact className="note-toolbar__input-tools" />
+            <MathInputTools compact className="note-toolbar__input-tools" onKeyboard={toggleKeypad} keyboardOpen={keypadOpen} />
             <span className="note-toolbar__format">{formatOptions}</span>
           </div>
+
+          {keypadOpen && (
+            <section className="note-keypad" aria-label="数学键盘" ref={keypadRef}>
+              <div className="note-keypad__head">
+                <p className="note-keypad__label">数学键盘 · 点一个数学块或图形表达式后，用下方键盘输入</p>
+                <button type="button" className="tool-button" onClick={() => setKeypadOpen(false)}>收起键盘</button>
+              </div>
+              <MathKeypad
+                submitKind="equals"
+                showScience
+                showRelations
+                second={keypadSecond}
+                onToggleSecond={() => setKeypadSecond(value => !value)}
+              />
+            </section>
+          )}
 
           <div className={'note-blocks ' + (isEmpty ? 'is-empty' : '')}>
             {isEmpty && (
@@ -390,7 +430,6 @@ export function NotesPage() {
                       <MathField
                         compact
                         allowSoftKeyboard
-                        autoRegister={false}
                         value={block.latex ?? ''}
                         onChange={latex => setMath(block, latex)}
                         placeholder="输入公式、赋值或方程，例如 a = 2 或 x^2 - 5x + 6 = 0"
@@ -422,7 +461,6 @@ export function NotesPage() {
                       <MathField
                         compact
                         allowSoftKeyboard
-                        autoRegister={false}
                         value={block.graphExpressions?.[0] ?? ''}
                         onChange={latex => setGraphExpression(block, latex)}
                         placeholder="y = x² + 1，或 x² + y² = 4"

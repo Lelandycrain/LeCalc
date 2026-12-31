@@ -15,9 +15,12 @@ interface MathInputToolsProps {
   compact?: boolean;
   /** Use 'dark' on a paper-like light surface such as handwriting or share cards. */
   className?: string;
+  /** Replace the default focus action with a page-specific math keyboard toggle. */
+  onKeyboard?: () => void;
+  keyboardOpen?: boolean;
 }
 
-export function MathInputTools({ compact = false, className = '' }: MathInputToolsProps) {
+export function MathInputTools({ compact = false, className = '', onKeyboard, keyboardOpen = false }: MathInputToolsProps) {
   const [tool, setTool] = useState<Tool>(null);
   const functionTargetRef = useRef<MathEditorHandle | null>(null);
   const showToast = useToastStore(state => state.showToast);
@@ -65,7 +68,7 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
   return (
     <>
       <div className={'input-tools ' + (compact ? 'input-tools--compact ' : '') + className} role="toolbar" aria-label="数学输入方式">
-        <button type="button" className="input-tool" onClick={focusKeyboard} title="聚焦数学输入框" aria-label="键盘输入">
+        <button type="button" className="input-tool" onClick={onKeyboard ?? focusKeyboard} title={onKeyboard ? '调出数学键盘' : '聚焦数学输入框'} aria-label="键盘输入" aria-expanded={onKeyboard ? keyboardOpen : undefined}>
           <Keyboard size={16} /><span className="input-tool__label">键盘</span>
         </button>
         <button type="button" className="input-tool" onClick={() => requireEditor('handwriting')} title="手写公式（本地模型）" aria-label="手写输入">

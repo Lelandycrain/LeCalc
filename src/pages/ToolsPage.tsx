@@ -23,7 +23,7 @@ export function ToolsPage() {
     <div className="page page--tools">
       <header className="page-header">
         <div>
-          <p className="eyebrow">TOOLS · 换算与科学工具</p>
+          <p className="eyebrow">TOOLS · 换算与科学计算</p>
           <h1>工具</h1>
           <p className="page-subtitle">单位与生活换算、科学计算便利工具，都在这里。</p>
         </div>

@@ -112,7 +112,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
             <path d="M132 50 L160 27" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" opacity="0.7" />
           </svg>
           <p className="empty-state__title">{history.length === 0 ? '第一道算式还没开始' : '这个分类里还没有记录'}</p>
-          <p className="empty-state__hint">按等号或求解后，结果会自动留在这里，可回填、复制和分享。</p>
+          <p className="empty-state__hint">完成计算、程序员、求解或云端 AI 回答后，结果会留在这里，可回填；程序员与云端 AI 记录可复制。</p>
         </div>
       ) : (
         <div className="history-list">
