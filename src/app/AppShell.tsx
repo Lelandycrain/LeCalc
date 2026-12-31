@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
-import { ArrowLeftRight, Binary, Calculator, ChartColumn, Cloud, Download, Grid3x3, History, LineChart, Menu as MenuIcon, NotebookPen, Settings, Sheet, Sigma } from 'lucide-react';
+import { ArrowLeftRight, Binary, Calculator, ChartColumn, Cloud, Download, FlaskConical, Grid3x3, History, LineChart, Menu as MenuIcon, NotebookPen, Settings, Sheet, Sigma } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
@@ -25,7 +25,8 @@ const NAV_ITEMS = [
   { to: '/convert', label: '换算', icon: ArrowLeftRight, hint: '单位与货币' },
   { to: '/stats', label: '统计', icon: ChartColumn, hint: '数据、回归与概率分布' },
   { to: '/matrix', label: '矩阵与向量', icon: Grid3x3, hint: '矩阵运算与 2D/3D 向量' },
-  { to: '/table', label: '数据表格', icon: Sheet, hint: '公式、引用与自动重算' }
+  { to: '/table', label: '数据表格', icon: Sheet, hint: '公式、引用与自动重算' },
+  { to: '/tools', label: '科学工具', icon: FlaskConical, hint: '度分秒、数论与换算' }
 ];
 
 const PRIMARY_ITEMS = NAV_ITEMS.filter(item => item.primary);
@@ -98,7 +99,7 @@ export function AppShell() {
           <button type="button" className="rail-action" onClick={() => setSettingsOpen(true)}>
             <Settings size={18} /><span>设置</span>
           </button>
-        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.24</p>
+        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.25</p>
         </div>
       </aside>
 
@@ -154,7 +155,7 @@ export function AppShell() {
             <Settings size={19} /><span><strong>设置</strong><small>外观、角度、数字与离线模型</small></span>
           </button>
         </div>
-        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.24</p>
+        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.25</p>
       </Modal>
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />

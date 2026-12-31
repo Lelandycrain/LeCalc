@@ -9,6 +9,7 @@ import { getLanguage } from '../i18n/language';
 import type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 import { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 import { TABLE_COLUMNS, TABLE_ROWS, normalizeDataTable } from '../core/math/dataTable';
+import { DEFAULT_SCIENCE_TOOLS_STATE, type ScienceToolsState } from '../core/math/scienceTools';
 export type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 export { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 
@@ -32,6 +33,7 @@ export interface PersistedState {
   stats: StatsState;
   matrixState: MatrixState;
   dataTable: DataTableState;
+  scienceTools: ScienceToolsState;
 }
 
 export interface AppState extends PersistedState {
@@ -56,6 +58,7 @@ export interface AppState extends PersistedState {
   updateStats: (patch: Partial<StatsState>) => void;
   updateMatrixState: (patch: Partial<MatrixState>) => void;
   updateDataTable: (patch: Partial<DataTableState>) => void;
+  updateScienceTools: (patch: Partial<ScienceToolsState>) => void;
   addGraphExpression: (latex: string) => string;
   updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
   removeGraphExpression: (id: string) => void;
@@ -239,6 +242,7 @@ export const useAppStore = create<AppState>()(
       stats: DEFAULT_STATS_STATE,
       matrixState: DEFAULT_MATRIX_STATE,
       dataTable: DEFAULT_DATA_TABLE_STATE,
+      scienceTools: DEFAULT_SCIENCE_TOOLS_STATE,
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -263,6 +267,7 @@ export const useAppStore = create<AppState>()(
       updateStats: (patch) => set(state => ({ stats: { ...state.stats, ...patch } })),
       updateMatrixState: (patch) => set(state => ({ matrixState: { ...state.matrixState, ...patch } })),
       updateDataTable: (patch) => set(state => ({ dataTable: { ...state.dataTable, ...patch } })),
+      updateScienceTools: (patch) => set(state => ({ scienceTools: { ...state.scienceTools, ...patch } })),
       addGraphExpression: (latex) => {
         const state = get();
         const id = newId('graph');
@@ -387,7 +392,8 @@ export const useAppStore = create<AppState>()(
         programmer: state.programmer,
         stats: state.stats,
         matrixState: state.matrixState,
-        dataTable: state.dataTable
+        dataTable: state.dataTable,
+        scienceTools: state.scienceTools
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
@@ -423,6 +429,7 @@ export const useAppStore = create<AppState>()(
             selectedCol: tableCol,
             clipboard
           },
+          scienceTools: { ...DEFAULT_SCIENCE_TOOLS_STATE, ...current.scienceTools, ...(p.scienceTools ?? {}) },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

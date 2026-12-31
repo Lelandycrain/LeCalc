@@ -13,6 +13,7 @@ import './styles/programmer.css';
 import './styles/stats.css';
 import './styles/matrix.css';
 import './styles/table.css';
+import './styles/science.css';
 import App from './app/App';
 import { initLanguage } from './i18n/dom';
 

@@ -931,6 +931,13 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByRole('button', { name: 'Copy cell', exact: true })).toBeVisible();
     await expect(page.locator('.table-toolbar')).toContainText('Result:');
 
+    await page.goto('/#/tools');
+    await expect(page.locator('.page--tools h1')).toHaveText('Science tools');
+    await expect(page.getByRole('button', { name: 'Engineering', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Engineering', exact: true }).click();
+    await expect(page.getByLabel('Number to convert')).toBeVisible();
+    await expect(page.locator('.science-rows')).toContainText('× 10^3');
+
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
@@ -1396,6 +1403,84 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('单元格内容')).toHaveValue('21');
     await expect(cell('C1')).toHaveText('107');
     await expect(cell('C2')).toHaveText('321');
+  });
+
+  test('science tools convert DMS, polar coordinates, recurring decimals and numbers', async ({ page }) => {
+    await page.goto('/#/tools');
+    await expect(page.locator('.page--tools')).toBeVisible();
+    await expect(page.locator('.page--tools h1')).toHaveText('科学工具');
+    const rows = page.locator('.science-rows');
+    await expect(rows).toContainText('12°30′00″');
+    await expect(rows).toContainText('十进制度');
+
+    await page.getByRole('button', { name: '度分秒 → 十进制度', exact: true }).click();
+    await page.getByLabel('度分秒', { exact: true }).fill('12°34′56″');
+    await expect(rows).toContainText('12.5822222222');
+
+    await page.getByRole('button', { name: '极坐标', exact: true }).click();
+    await expect(rows).toContainText('1.414213562');
+    await page.getByRole('button', { name: '直角坐标 → 极坐标', exact: true }).click();
+    await page.getByRole('button', { name: '填入示例', exact: true }).click();
+    await expect(rows).toContainText('极径 r');
+    await expect(rows).toContainText('0.7853981634 rad');
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('group', { name: '三角单位' }).getByRole('button', { name: 'DEG', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(rows).toContainText('45°');
+
+    await page.getByRole('button', { name: '循环小数', exact: true }).click();
+    await expect(rows).toContainText('1/6');
+    await page.getByRole('button', { name: '分数 → 小数', exact: true }).click();
+    await page.getByRole('button', { name: '填入示例', exact: true }).click();
+    await expect(rows).toContainText('0.1(6)');
+    await page.getByLabel('分数', { exact: true }).fill('22/7');
+    await expect(rows).toContainText('3.(142857)');
+
+    await page.getByRole('button', { name: '质因数分解', exact: true }).click();
+    await expect(rows).toContainText('360 = 2^3 × 3^2 × 5');
+    await page.getByLabel('待分解的整数').fill('97');
+    await expect(rows).toContainText('97 = 97');
+
+    await page.getByRole('button', { name: '工程记数', exact: true }).click();
+    await expect(rows).toContainText('12.345 × 10^3');
+    await page.getByLabel('待转换的数字').fill('999.99999999');
+    await expect(rows).toContainText('1 × 10^3');
+
+    await page.getByRole('button', { name: 'RndFix', exact: true }).click();
+    await expect(rows).toContainText('3.14');
+    await page.getByRole('button', { name: '有效数字', exact: true }).click();
+    await page.getByLabel('待舍入的数字').fill('3.14159');
+    await page.getByLabel('位数', { exact: true }).fill('4');
+    await expect(rows).toContainText('3.142');
+
+    await page.getByRole('button', { name: '余数', exact: true }).click();
+    await expect(rows).toContainText('商（向零截断）');
+    await expect(rows).toContainText('余数');
+    await expect(rows).toContainText('2');
+    await page.getByLabel('被除数 a').fill('-7');
+    await page.getByLabel('除数 b').fill('3');
+    await expect(rows).toContainText('-1');
+
+    await page.getByRole('button', { name: '随机整数', exact: true }).click();
+    await expect(page.locator('.science-rows')).toHaveCount(0);
+    await page.getByRole('button', { name: '生成随机整数', exact: true }).click();
+    await expect(page.locator('.science-rows')).toContainText('随机整数');
+    const randomValue = Number(await page.locator('.science-row strong').first().textContent());
+    expect(randomValue).toBeGreaterThanOrEqual(1);
+    expect(randomValue).toBeLessThanOrEqual(6);
+    await page.getByLabel('最小值').fill('7');
+    await page.getByLabel('最大值').fill('2');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('最小值不能大于最大值。');
+    await expect(page.getByRole('button', { name: '生成随机整数', exact: true })).toBeDisabled();
+
+    await page.getByRole('button', { name: '工程记数', exact: true }).click();
+    await page.getByLabel('待转换的数字').fill('0.00456');
+    await expect(page.locator('.science-rows')).toContainText('4.56 × 10^-3');
+    await page.reload();
+    await expect(page.locator('.page--tools')).toBeVisible();
+    await expect(page.locator('.science-rows')).toContainText('4.56 × 10^-3', { timeout: 10000 });
+    await expect(page.getByRole('button', { name: '工程记数', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
 });
