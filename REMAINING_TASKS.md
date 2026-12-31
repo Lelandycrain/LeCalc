@@ -386,7 +386,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 英文界面：新增 45 条词典项（验证、语句、复数与表达式错误）；验证见 English 用例。
 - Android 本地 clean 构建：`LeCalc-1.26.apk` 147,660,771 字节（SHA-256 `F0028741F3500C5BC00AA5D54CA32CE1DD1F334B65A7E778EA4EA1A04BC5D50A`）；AAB 148,176,455 字节（SHA-256 `5B1A2ECA653D84FA876E877EC628ACD2072249829BBAB845FB3A55A2321CE191`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 27 / versionName 1.26；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.25 本地 APK 增加 4,068 字节。
-- CI/Release：待推送 `v1.26` 标签后补充。
+- CI/Release：`v1.26` 标签（commit `e5dd199`）run 53008200385 全步骤成功，发布 [Release v1.26](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.26)，附件 `LeCalc-1.26.apk` 147,660,763 字节，SHA-256 `A6FEE5F9E03EA03E2B889CA88F89D49441A8C173D0EC00D7705B23808B5B92A9`（本地 147,660,771 字节，差 8 字节）；Pages run 53008186430 成功，线上主 JS `assets/index-Cdwb8Vkr.js` 含 `LeCalc v1.26` 与运算验证、多语句/寄存器、复数工具。
 
 ### v1.25 第二十六轮
 
