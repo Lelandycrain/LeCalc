@@ -423,7 +423,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 截图：使用 v1.30 构建重拍全部 17 张；云端 AI 截图显示新的“添加题目图片”入口，页脚版本号为 v1.30。
 - Android 本地 clean 构建：`LeCalc-1.30.apk` 147,661,019 字节（SHA-256 `7576CC33D56E0DAA0D613A3AF30CEBBF9ECE61FF2B31CBB8C8EE67D30A135060`）；AAB 148,176,707 字节（SHA-256 `9F486675CC97A01F0576197D9B54E8EA0C7C311F3F37FC0836DA8B2E57AC4099`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 31 / versionName 1.30；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.29 本地 APK 增加 1,808 字节。
-- CI/Release：待推送 `v1.30` 标签后补充。
+- CI/Release：`v1.30` 标签（commit `0c6c61d`）run 53048814114 全步骤成功，发布 [Release v1.30](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.30)，附件 `LeCalc-1.30.apk` 147,661,007 字节，SHA-256 `5223B9113D1DB60193B42056357E516FAE68514B930F2A2743F70DB6FC85D1D3`（本地 147,661,019 字节，差 12 字节）；Pages run 53048800796 成功，线上主 JS `assets/index-Cq2Tp7yj.js` 含 `LeCalc v1.30`。
 
 ### v1.29 第三十轮
 
