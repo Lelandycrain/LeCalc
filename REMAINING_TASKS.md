@@ -18,9 +18,9 @@
   - ORT 统一到 1.31.1（`pnpm-workspace.yaml` override），消除 `@huggingface/transformers` 传递的 ORT 1.22 重复运行时；扫描 `MfrRecognizer.load` 与手写引擎都显式指向 `public/ort`，Vite 插件删除默认输出的重复 hashed wasm；删除未使用的非 JSEP `ort-wasm-simd-threaded.{mjs,wasm}`。
   - 移除未使用的 `@capacitor/status-bar` 依赖；`@capacitor/camera` 虽未在源码导入，但为避免没有真机验证就影响 WebView `<input capture>` 拍照，**本轮保留**，待真机确认后再决定。
   - 没有删除模型、没有改字体、没有改 CSS/JSX 结构、没有改持久化 schema；PWA 预缓存从 188 项降为 184 项。
-- **验证**：`pnpm architecture:check` 通过；`pnpm verify:all --rounds=2` 全部通过（见下方 v1.17 验证记录）；扫描和手写真实离线测试仍通过。Android release APK/AAB 本地 clean 构建已完成（见下）；CI/Release 待补。
+- **验证**：`pnpm architecture:check` 通过；`pnpm verify:all --rounds=2` 全部通过（见下方 v1.17 验证记录）；扫描和手写真实离线测试仍通过。Android release APK/AAB 本地 clean 构建已完成（见下）；CI/Release 也已通过（见下）。
 - **Android 本地构建**：clean 重建 `LeCalc-1.17.apk` 147,615,187 字节（约 140.8 MiB，SHA-256 `D707E44DA244D4805868439F086E13F7D67D72E8A448BDB1BC130EE41227AA7F`）；`app-release.aab` 148,130,868 字节（约 141.3 MiB，SHA-256 `D9F36085225D7F9979A51C593753E53AB3B2B14B06057A7884BC0E766F521813`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 通过；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 18 / versionName 1.17；权限仍为 INTERNET / CAMERA / VIBRATE（相机插件未移除）。相对 v1.16 的 163,569,824 字节，APK 减少 15,954,637 字节（约 15.2 MiB / 9.8%）；审计脚本确认 `ORT_WASM_COUNT 1`。
-- **CI/Release**：待推送 `v1.17` 标签后补充。
+- **CI/Release**：`v1.17` 标签（commit `9207d74`）run 52925481012 全步骤成功，发布 [Release v1.17](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.17)；GitHub 附件 `LeCalc-1.17.apk` 147,615,179 字节，SHA-256 `702D0195D9C0A572A64C269016777C68FA5B4C165AE8CE4754D65CE167059EC3`（本地 clean 147,615,187 字节，仅差 8 字节；比 v1.16 减少 15,954,637 字节 / 9.8%）；Pages run 52925471082 成功，线上主 JS `assets/index-CdKuBvE8.js` 含 `LeCalc v1.17`、`deepseek-flash` 和纯核心/ORT 去重构建。
 
 ### v1.16 第十七轮（AI 默认预设、OCR 识别可靠性与分享接口评估）
 
@@ -283,7 +283,7 @@
 - OCR/手写：最终构建中扫描 `x + 1 = 2` 与手写模型推理仍在真实断网下通过；扫描与手写使用同一份 JSEP ORT 运行时和 `public/ort` 的单一 wasm。
 - 截图：v1.17 已重新拍摄，页面样式、布局、字体不变（仅版本页脚/关于文本变化）；所有截图仍为浅色、按标签顺序。
 - Android 本地构建：clean 生成 `LeCalc-1.17.apk` 147,615,187 字节（SHA-256 `D707E44DA244D4805868439F086E13F7D67D72E8A448BDB1BC130EE41227AA7F`）和 `app-release.aab` 148,130,868 字节（SHA-256 `D9F36085225D7F9979A51C593753E53AB3B2B14B06057A7884BC0E766F521813`）；`apksigner`/`aapt2` 通过，模型 12 项，API 权限仍为 INTERNET/CAMERA/VIBRATE。相对 v1.16 减少 15,954,637 字节（约 15.2 MiB / 9.8%）；`audit-android-bundle.mjs` 显示 `ORT_WASM_COUNT 1`、模型 110.79 MB、字体 16.42 MB 未变。
-- CI/Release：待推送 `v1.17` 标签后补充。
+- CI/Release：`v1.17` 标签 run 52925481012 全步骤成功，Release 附件 147,615,179 字节，SHA-256 `702D0195D9C0A572A64C269016777C68FA5B4C165AE8CE4754D65CE167059EC3`；Pages run 52925471082 成功，线上主 JS `assets/index-CdKuBvE8.js` 含 `LeCalc v1.17`。
 
 ### v1.16 第十七轮
 
