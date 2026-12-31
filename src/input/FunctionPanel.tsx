@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { MathField } from './MathField';
-import { getActiveMathEditor } from './mathEditorBus';
+import { MathKeypad } from './MathKeypad';
+import { activateMathEditor, type MathEditorHandle } from './mathEditorBus';
 import { useAppStore, type StoredUserFunction } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { formatUserFunction, parseFunctionDefinition } from '../core/math/userFunctions';
@@ -13,9 +14,11 @@ const DEFAULT_DRAFT = 'f\\left(x\\right)=';
 interface FunctionPanelProps {
   open: boolean;
   onClose: () => void;
+  /** Page editor that opened the panel; calls are inserted there, not in the draft. */
+  insertTarget?: MathEditorHandle | null;
 }
 
-export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
+export function FunctionPanel({ open, onClose, insertTarget = null }: FunctionPanelProps) {
   const functions = useAppStore(state => state.functions);
   const upsertFunction = useAppStore(state => state.upsertFunction);
   const removeFunction = useAppStore(state => state.removeFunction);
@@ -23,11 +26,19 @@ export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
   const showToast = useToastStore(state => state.showToast);
   const [draft, setDraft] = useState(DEFAULT_DRAFT);
   const [error, setError] = useState<string | null>(null);
+  const [second, setSecond] = useState(false);
+  const draftEditorRef = useRef<MathEditorHandle | null>(null);
+
+  const activateDraftEditor = () => {
+    const editor = draftEditorRef.current;
+    if (editor) activateMathEditor(editor);
+  };
 
   useEffect(() => {
     if (open) return;
     setDraft(DEFAULT_DRAFT);
     setError(null);
+    setSecond(false);
   }, [open]);
 
   const parsedDraft = parseFunctionDefinition(draft);
@@ -54,7 +65,7 @@ export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
   };
 
   const insertCall = (fn: StoredUserFunction) => {
-    const editor = getActiveMathEditor();
+    const editor = insertTarget;
     if (!editor) {
       showToast('先关闭面板，点一下数学输入框，再回来插入函数调用');
       return;
@@ -96,8 +107,9 @@ export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
           onSubmit={save}
           placeholder="f(x)=x^2"
           ariaLabel="函数定义"
-          autoRegister={false}
-          allowSoftKeyboard
+          onEditorReady={(handle) => { draftEditorRef.current = handle; }}
+          autoRegister
+          allowSoftKeyboard={false}
           compact
           className="function-editor__field"
         />
@@ -110,6 +122,20 @@ export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
         </div>
         {error && <div className="panel-error" role="alert">{error}</div>}
         <p className="panel-hint function-editor__hint">函数名和参数使用单个字母；定义右边只能是一个表达式。按回车或“保存函数”完成定义。</p>
+      </div>
+
+      <div
+        className="function-editor__keypad"
+        onPointerDownCapture={activateDraftEditor}
+        onFocusCapture={activateDraftEditor}
+      >
+        <MathKeypad
+          submitKind="equals"
+          showScience
+          showRelations={false}
+          second={second}
+          onToggleSecond={() => setSecond(value => !value)}
+        />
       </div>
 
       <div className="function-list-head">

@@ -324,17 +324,22 @@ test.describe('LeCalc core workspaces', () => {
     await expect(grid.getByRole('button', { name: '正弦', exact: true })).toHaveCount(0);
 
     await tab('变量');
-    await expect(grid.getByRole('button', { name: '虚数单位 i', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '希腊字母 alpha', exact: true })).toBeVisible();
     await expect(grid.getByRole('button', { name: '变量 a', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '2nd', exact: true }).click();
     await expect(grid.getByRole('button', { name: '变量 a', exact: true })).toBeVisible();
-    await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
-    await expect(grid.getByRole('button', { name: '虚数单位 i', exact: true })).toHaveCount(0);
+    await expect(grid.getByRole('button', { name: '自然常数 e', exact: true })).toHaveCount(0);
+    const constants = page.locator('.science-deck .science-constants');
+    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await expect(constants.getByRole('button', { name: '虚数单位 i', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '2nd', exact: true }).click();
-    await expect(grid.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '希腊字母 tau', exact: true })).toBeVisible();
+    await expect(grid.getByRole('button', { name: '圆周率', exact: true })).toHaveCount(0);
     await tab('幂根');
     await expect(page.getByRole('button', { name: '2nd', exact: true })).toHaveCount(0);
     await expect(grid.getByRole('button', { name: '平方', exact: true })).toBeVisible();
+    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
   });
 
   test('cloud AI only sends after explicit confirmation and renders the structured reply', async ({ page }) => {
@@ -918,6 +923,88 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.solver-result')).toContainText('x');
     await expect(page.locator('.solver-result')).toContainText('y');
     await expect(page.locator('.solver-result')).toContainText('z');
+  });
+
+  test('function editor keypad builds, saves and inserts a function call', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.locator('.calc-stage math-field').click();
+    await page.getByRole('button', { name: /自定义函数/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    const keypad = dialog.locator('.function-editor__keypad');
+    await expect(keypad).toBeVisible();
+    const key = async (name: string) => { await keypad.getByRole('button', { name, exact: true }).click(); };
+    const tab = async (name: string) => { await keypad.getByRole('tab', { name, exact: true }).click(); };
+    const constants = keypad.locator('.science-constants');
+    await expect(constants.getByRole('button', { name: '圆周率', exact: true })).toBeVisible();
+    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+
+    await key('全部清除');
+    await tab('变量');
+    await key('变量 g');
+    await key('左括号');
+    await key('变量 x');
+    await key('右括号');
+    await key('等于');
+    await key('变量 x');
+    await tab('幂根');
+    await key('平方');
+    const draftField = dialog.locator('.function-editor math-field');
+    await expect.poll(async () => draftField.evaluate((el: any) => el.value)).toContain('x^2');
+    await expect.poll(async () => draftField.evaluate((el: any) => el.value)).toContain('=');
+    await expect(dialog.locator('.function-editor__preview .math-formula')).toBeVisible();
+
+    await dialog.getByRole('button', { name: /保存函数/ }).click();
+    await expect(dialog.locator('.function-list')).toContainText('g');
+    await dialog.getByRole('button', { name: '插入函数 g 的调用', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const calcField = page.locator('.calc-stage math-field');
+    await expect.poll(async () => calcField.evaluate((el: any) => el.value)).toContain('g\\left(');
+    await page.keyboard.type('3');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('9', { timeout: 8000 });
+  });
+
+  test('common constants remain pinned in the keypad and evaluate', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const constants = page.locator('.science-deck .science-constants');
+    for (const name of ['圆周率', '自然常数 e', '虚数单位 i', '无穷', '度']) {
+      await expect(constants.getByRole('button', { name, exact: true })).toBeVisible();
+    }
+    await expect(page.locator('.science-grid').getByRole('button', { name: '圆周率', exact: true })).toHaveCount(0);
+    await page.getByRole('tab', { name: '变量', exact: true }).click();
+    await expect(page.locator('.science-grid').getByRole('button', { name: '虚数单位 i', exact: true })).toHaveCount(0);
+    await expect(constants.getByRole('button', { name: '自然常数 e', exact: true })).toBeVisible();
+
+    await constants.getByRole('button', { name: '圆周率', exact: true }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('3.14159', { timeout: 8000 });
+    await page.getByRole('button', { name: '全部清除', exact: true }).click();
+    await constants.getByRole('button', { name: '自然常数 e', exact: true }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('2.71828', { timeout: 8000 });
+  });
+
+  test('solver inserts an equation-system template that solves after keyboard entry', async ({ page }) => {
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    const field = page.locator('.solver-stage math-field');
+    await field.click();
+    await page.getByRole('button', { name: '插入方程组模板', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('\\begin{cases}');
+    expect(await field.evaluate((el: any) => el.value)).toContain('\\\\');
+    await page.keyboard.type('x+y=1');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('x-y=3');
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+    await expect(page.locator('.solver-result')).toContainText('x');
+    await expect(page.locator('.solver-result')).toContainText('y');
+    await expect(page.locator('.solver-result')).toContainText('2');
+    await expect(page.locator('.solver-result')).toContainText('1');
   });
 
 });

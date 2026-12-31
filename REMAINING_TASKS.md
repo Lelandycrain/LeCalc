@@ -1,11 +1,21 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2026-12-31（第十九轮：v1.18 截图输入、方程组 OCR 修复与多函数补强）。
+更新时间：2026-12-31（第二十轮：v1.19 输入体验——函数面板键盘、常驻常数行与方程组模板）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2026-12-31）
+
+### v1.19 第二十轮（函数面板输入、常驻常数与方程组模板）
+
+- **用户反馈**：方程组大括号如何用键盘输入；自定义函数面板没有输入工具；如何键盘输入 g(x)、f(x²)、[f(x)]² 等组合；π、e 等常用常数要像卡西欧科学计算器一样方便。
+- **函数面板键盘**：在 `FunctionPanel` 内嵌现有 `MathKeypad`（三角/对数/幂根/微积分/函数/变量分类、2nd、数字键与常数行）；草稿输入框改为 `autoRegister` 且 `allowSoftKeyboard={false}`，用 `onPointerDownCapture`/`onFocusCapture` 将本地键盘路由到草稿。`MathField` 新增 `onEditorReady` 暴露编辑器句柄。
+- **插入调用不串框**：`MathInputTools` 打开函数面板前记录当前页面编辑器并作为 `insertTarget` 传入；函数面板的“插入调用”始终写入该页面输入框，关闭时恢复其标题活动状态。`Modal` 仅当焦点仍在弹窗内/页面无焦点时恢复触发按钮，以免抢走刚聚焦的输入框；同时改用 onClose ref，避免父级重渲染时 effect 反复重跑。
+- **常驻常数行**：`keypadLayout` 新增 `constantKeys`（π、e、i、∞、°），`MathKeypad` 在科学分类下始终显示一行常数；变量普通层移出 e、i（24 个字母），2nd 只保留 11 个希腊字母；删除跨层重复键并更新英文与 aria。
+- **方程组模板**：求解输入框下新增“插入方程组模板”按钮，插入 `\begin{cases}\placeholder{}\\ \placeholder{}\end{cases}`（两行占位，Tab 切换），并提示也可用逗号分隔；增加英文翻译与响应式样式。
+- **键盘输入结论**：物理键盘在 MathLive 输入框内可直接键入 `g(x)`、`f(x^2)`、`[f(x)]^2`（会自动规范为 `\left\lbrack … \right\rbrack`），实测代入 f(x)=x+1、g(x)=2x 时 g(3)=6、f(3²)=10、[f(3)]²=16、f(g(2))=5；屏幕键盘用“函数→f(x)”“变量”“幂根→x²”补全，`(f(x))^2` 与 `[f(x)]²` 等价。
+- **版本/测试**：`versionCode 20`、`versionName 1.19`、`package.json` 1.19.0；新增 3 项 Playwright（函数面板键盘、常驻常数、方程组模板），合计 32 项端到端。
 
 ### v1.18 第十九轮（桌面截屏/粘贴、方程组 OCR 修复与多函数补强）
 
@@ -286,6 +296,18 @@
 **待用户确认**：① 是否先做 POC；② 个人还是企业主体；③ 第一版必须包含哪些工作区；④ 扫描/手写是否必须；⑤ 是否接受注册、备案、审核；⑥ 是否接受一个只做核心功能、不是全功能的版本。确认前不写小程序代码。
 
 ## 本轮验证结果
+
+### v1.19 第二十轮
+
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（独立预览服务器、本次端口 46931）；包含 typecheck、单元、构建、Playwright、布局矩阵与离线/模型验证。
+- 单元测试：99 项（14 个文件）全部通过；键盘测试更新为 5 个常驻常数、变量层 24 字母、2nd 层 11 个希腊字母，继续验证 ID/aria/LaTeX 唯一性。
+- Playwright：32 项 × 2 轮全部通过；新增：函数面板键盘输入 g(x)=x²、保存、插入调用后聚焦页面输入框并算出 g(3)=9；π/e 常驻常数在切换分类后仍可见并得到 3.14159 / 2.71828；插入方程组模板后键入 x+y=1、x−y=3 并求解。
+- 响应式：中文、English 各 18 个视口 × 7 个工作区 = 各 126 项（共 252 项）全部通过。另以 Playwright 截图检查 320×700、390×844、1280×950 的计算页/函数面板/求解页：无横向溢出，320×700 数值键高约 49px，函数弹窗内部可滚动，常数行高 30px。
+- 离线：真实 Service Worker 预缓存 184 项、下载两套模型、断网重载；计算 14、OCR `x + 1 = 2`、手写、程序员、求解、绘图、笔记、换算全部通过；无 pageerror。
+- 物理键盘实测（f(x)=x+1、g(x)=2x）：代数结果 g(3)=6、f(3²)=10、[f(3)]²=16、f(g(2))=5；`[f(x)]²` 由 MathLive 规范化为 `\left\lbrack f\left(x\right)\right\rbrack^2`。
+- 英文界面实测：新常数行显示 Common constants / Constants，键名 Pi、Euler's number e、Imaginary unit i、Infinity、Degree；求解按钮为 Insert equation-system template；在 390px 宽度无横向溢出。
+- Android 本地 clean 构建：`LeCalc-1.19.apk` 147,618,611 字节（SHA-256 `F1D3CF269E2383EF5C20FC6493A97CBF20B3ACE561714CD590902F5EC6F9AD8C`）；AAB 148,134,290 字节（SHA-256 `14F3AC3B8D332A48E0677C30347C30C19D9C36E354DEC31AD8AC4AB8D8AC6264`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 20 / versionName 1.19；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。
+- CI/Release：待推送 `v1.19` 标签后补充。
 
 ### v1.18 第十九轮
 

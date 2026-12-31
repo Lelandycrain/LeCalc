@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { sectionsFor, type FunctionKey, type ScienceCategoryId, type SubmitKind } from '../core/input/keypadLayout';
-export { scienceKeyGroups, sectionsFor, trigKeys, logKeys, powerKeys, calculusKeys, functionKeys, variableBaseKeys, variableSecondKeys, relationKeys } from '../core/input/keypadLayout';
+import { constantKeys, sectionsFor, type FunctionKey, type ScienceCategoryId, type SubmitKind } from '../core/input/keypadLayout';
+export { scienceKeyGroups, sectionsFor, trigKeys, logKeys, powerKeys, calculusKeys, functionKeys, constantKeys, variableBaseKeys, variableSecondKeys, relationKeys } from '../core/input/keypadLayout';
 export type { SubmitKind, ScienceCategoryId, FunctionKey } from '../core/input/keypadLayout';
 import { Delete, RefreshCw } from 'lucide-react';
 import { getActiveMathEditor } from '../input/mathEditorBus';
@@ -127,11 +127,19 @@ export function MathKeypad({ submitKind = 'equals', showScience = true, showRela
                 className={'second-toggle ' + (second ? 'second-toggle--active' : '')}
                 aria-pressed={second}
                 onClick={() => { press(() => onToggleSecond()); }}
-                title={active.id === 'trig' ? '第二层：反函数' : active.id === 'vars' ? '第二层：希腊字母与常数' : '第二功能'}
+                title={active.id === 'trig' ? '第二层：反函数' : active.id === 'vars' ? '第二层：希腊字母' : '第二功能'}
               >
                 <RefreshCw size={13} /> 2nd
               </button>
             )}
+          </div>
+          <div className="science-constants" role="group" aria-label="常用常数">
+            <span className="science-constants__label">常数</span>
+            {constantKeys.map(key => (
+              <button key={key.id} type="button" className="sci-key" aria-label={key.aria} onClick={() => press(() => handleFunction(key))}>
+                {key.label}
+              </button>
+            ))}
           </div>
           <div className={gridClass}>
             {keys.map(key => (

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ClipboardPaste, Keyboard, PenLine, ScanLine, SquareFunction } from 'lucide-react';
-import { getActiveMathEditor } from './mathEditorBus';
+import { activateMathEditor, getActiveMathEditor, type MathEditorHandle } from './mathEditorBus';
 import { HandwritingPanel } from './HandwritingPanel';
 import { ScanPanel } from './ScanPanel';
 import { LatexPanel } from './LatexPanel';
@@ -18,11 +18,18 @@ interface MathInputToolsProps {
 
 export function MathInputTools({ compact = false, className = '' }: MathInputToolsProps) {
   const [tool, setTool] = useState<Tool>(null);
+  const functionTargetRef = useRef<MathEditorHandle | null>(null);
   const showToast = useToastStore(state => state.showToast);
   const functionCount = useAppStore(state => state.functions.length);
 
   const requireEditor = (next: Exclude<Tool, null>) => {
-    if (next === 'functions') { setTool(next); return; }
+    if (next === 'functions') {
+      // Remember the page field that was active before the function editor's
+      // own keypad takes over the global editor focus.
+      functionTargetRef.current = getActiveMathEditor();
+      setTool(next);
+      return;
+    }
     if (!getActiveMathEditor()) {
       showToast('先点一下数学输入框，再选择输入方式');
       return;
@@ -71,7 +78,17 @@ export function MathInputTools({ compact = false, className = '' }: MathInputToo
       {tool === 'handwriting' && <HandwritingPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
-      {tool === 'functions' && <FunctionPanel open onClose={() => setTool(null)} />}
+      {tool === 'functions' && (
+        <FunctionPanel
+          open
+          insertTarget={functionTargetRef.current}
+          onClose={() => {
+            setTool(null);
+            const target = functionTargetRef.current;
+            if (target) activateMathEditor(target);
+          }}
+        />
+      )}
     </>
   );
 }

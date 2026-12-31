@@ -21,6 +21,8 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', var
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +33,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', var
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -58,9 +60,13 @@ export function Modal({ open, onClose, title, children, footer, size = 'md', var
       window.clearTimeout(focusTimer);
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
-      previous?.focus?.();
+      // A panel may deliberately move focus back into the page while closing
+      // (for example after inserting a function call). Only restore the
+      // trigger when focus has not already been placed somewhere useful.
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || active === document.body || ref.current?.contains(active)) previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(

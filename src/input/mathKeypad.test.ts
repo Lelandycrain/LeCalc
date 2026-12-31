@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculusKeys,
+  constantKeys,
   functionKeys,
   logKeys,
   powerKeys,
@@ -39,10 +40,13 @@ describe('math keypad template health', () => {
     expect(powerKeys.map(key => key.aria)).toEqual(['平方', '立方', '乘方', '平方根', '立方根', '任意次根', '倒数', '绝对值']);
     expect(calculusKeys.map(key => key.aria)).toEqual(['求导', '求导（自定义变量）', '不定积分', '定积分', '极限', '求和', '连乘']);
     expect(functionKeys.map(key => key.aria)).toEqual(['最大值', '最小值', '最大公约数', '最小公倍数', '排列', '组合', '向下取整', '向上取整', '阶乘', '定义函数', '调用函数', '随机数']);
-    expect(variableBaseKeys).toHaveLength(25);
-    expect(variableBaseKeys.some(key => key.aria === '变量 i')).toBe(false);
-    expect(variableSecondKeys).toHaveLength(15);
-    expect(variableSecondKeys.map(key => key.aria)).toEqual(expect.arrayContaining(['希腊字母 alpha', '希腊字母 tau', '圆周率', '虚数单位 i', '无穷', '度']));
+    expect(variableBaseKeys).toHaveLength(24);
+    expect(variableBaseKeys.some(key => key.aria === '变量 e' || key.aria === '变量 i')).toBe(false);
+    expect(variableBaseKeys.map(key => key.aria)).toEqual(expect.arrayContaining(['变量 a', '变量 x', '变量 z']));
+    expect(variableSecondKeys).toHaveLength(11);
+    expect(variableSecondKeys.map(key => key.aria)).toEqual(expect.arrayContaining(['希腊字母 alpha', '希腊字母 tau']));
+    expect(constantKeys.map(key => key.aria)).toEqual(['圆周率', '自然常数 e', '虚数单位 i', '无穷', '度']);
+    expect(constantKeys.map(key => key.latex)).toEqual(['\\pi', 'e', 'i', '\\infty', '^{\\circ}']);
     expect(relationKeys(true).map(key => key.aria)).toEqual(['等于', '小于', '大于', '小于等于', '大于等于', '不等于', '趋于']);
     expect(relationKeys(false).map(key => key.aria)).toEqual(['小于', '大于', '小于等于', '大于等于', '不等于', '趋于']);
   });

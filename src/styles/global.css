@@ -1446,3 +1446,12 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .topbar { gap: 6px; padding-left: 8px; padding-right: 8px; }
   .topbar .nav-link { padding-left: 6px; padding-right: 6px; gap: 4px; font-size: 0.72rem; }
 }
+
+/* v1.19: convenient constants row and keypad inside the function editor */
+.science-deck .science-constants { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+.science-deck .science-constants__label { flex: 0 0 auto; margin-right: 1px; color: var(--muted); font-size: 0.66rem; font-weight: 650; white-space: nowrap; }
+.science-deck .science-constants > .sci-key { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 3px 2px; border-radius: 11px; font-size: 0.8rem; }
+.function-editor__keypad { margin-top: 10px; }
+.function-editor__keypad .keypad-wrap { margin-top: 8px; }
+.solver-template-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.solver-template-row__hint { flex: 1 1 200px; min-width: 0; color: var(--muted-2); font-size: 0.72rem; line-height: 1.5; }

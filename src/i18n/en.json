@@ -1670,5 +1670,12 @@
   "三元方程组": "Three-variable system",
   "方程组用花括号、cases 环境或逗号分隔输入；可点“三元方程组”查看模板。": "Enter systems with braces, a cases environment, or commas; tap the three-variable system example for a template.",
   "组合示例：f(x^2)、(f(x))^2、g(f(x))、f(3)+g(4)；多个函数请分别保存，函数名和参数目前是单个字母。": "Composition examples: f(x^2), (f(x))^2, g(f(x)), f(3)+g(4). Save multiple functions one at a time; function names and parameters are currently single letters.",
-  "LeCalc v1.18 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.18 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
+  "常用常数": "Common constants",
+  "常数": "Constants",
+  "第二层：希腊字母": "Second layer: Greek letters",
+  "插入方程组模板": "Insert equation-system template",
+  "方程组用 cases 大括号包住；每行一个方程，也可用逗号分隔。": "Wrap equation systems in cases braces; put one equation per line, or separate them with commas.",
+  "先点一下求解输入框，再插入方程组模板": "Tap the solver input field first, then insert the equation-system template",
+  "已插入方程组模板；可继续添加方程，或用逗号分隔输入": "Equation-system template inserted; add more equations or separate them with commas",
+  "LeCalc v1.19 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.18 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
 }

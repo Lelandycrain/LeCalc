@@ -12,6 +12,8 @@ interface MathFieldProps {
   ariaLabel?: string;
   onSubmit?: () => void;
   onFocus?: () => void;
+  /** Exposes the editor handle to callers that need to route a local keypad to this field. */
+  onEditorReady?: (handle: MathEditorHandle) => void;
   readOnly?: boolean;
   /** Smaller typography for list rows and notes. */
   compact?: boolean;
@@ -19,17 +21,19 @@ interface MathFieldProps {
   allowSoftKeyboard?: boolean;
 }
 
-export function MathField({ value, onChange, placeholder = '输入数学表达式', className = '', ariaLabel, onSubmit, onFocus, readOnly = false, compact = false, autoRegister = true, allowSoftKeyboard = false }: MathFieldProps) {
+export function MathField({ value, onChange, placeholder = '输入数学表达式', className = '', ariaLabel, onSubmit, onFocus, onEditorReady, readOnly = false, compact = false, autoRegister = true, allowSoftKeyboard = false }: MathFieldProps) {
   const id = useMemo(() => 'mf-' + (++editorCounter), []);
   const hostRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<any>(null);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
   const onFocusRef = useRef(onFocus);
+  const onEditorReadyRef = useRef(onEditorReady);
   const busyRef = useRef(false);
   onChangeRef.current = onChange;
   onSubmitRef.current = onSubmit;
   onFocusRef.current = onFocus;
+  onEditorReadyRef.current = onEditorReady;
 
   const handle = useMemo<MathEditorHandle>(() => ({
     id,
@@ -121,6 +125,7 @@ export function MathField({ value, onChange, placeholder = '输入数学表达�
     node.addEventListener('focus', handleFocus);
     node.addEventListener('pointerdown', handlePointer);
     node.addEventListener('keydown', handleKeyDown);
+    onEditorReadyRef.current?.(handle);
     const unregister = autoRegister ? registerMathEditor(handle) : () => undefined;
     return () => {
       unregister();
