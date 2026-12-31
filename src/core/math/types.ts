@@ -106,9 +106,14 @@ export interface AiHistoryData {
   answerLatex?: string;
 }
 
+/** Workspaces that record a submitted result; their order mirrors the sidebar. */
+export const HISTORY_WORKSPACES = ['calc', 'programmer', 'solve', 'ai'] as const;
+
+export type HistoryWorkspace = (typeof HISTORY_WORKSPACES)[number];
+
 export interface HistoryEntry {
   id: string;
-  workspace: 'calc' | 'solve' | 'graph' | 'programmer' | 'ai';
+  workspace: HistoryWorkspace;
   inputLatex: string;
   inputPlain: string;
   label: '=' | '≈';

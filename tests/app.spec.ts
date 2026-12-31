@@ -671,7 +671,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByRole('button', { name: '以 DEC 为输入进制，当前值 8' })).toBeVisible();
     await press('全部清除');
     await page.getByRole('button', { name: '历史记录', exact: true }).click();
-    await expect(page.locator('.history-toolbar .chip-row [role="tab"]')).toHaveText(['全部', '计算', '程序员', '求解', '云端 AI', '绘图']);
+    await expect(page.locator('.history-toolbar .chip-row [role="tab"]')).toHaveText(['全部', '计算', '程序员', '求解', '云端 AI']);
     await page.getByRole('tab', { name: '程序员', exact: true }).click();
     const item = page.locator('.history-item').first();
     await expect(item).toContainText('5 + 3');

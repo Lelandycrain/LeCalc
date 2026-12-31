@@ -1,7 +1,8 @@
-import type { HistoryEntry, MathSuccess } from '../math/types';
+import type { HistoryEntry, HistoryWorkspace, MathSuccess } from '../math/types';
 import type { CopyFormat, MarkdownDelimiter, NoteBlock, NotePage, SharePayload } from '../model/app';
 
-export const HISTORY_SOURCE_LABEL: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
+/** Labels are listed in sidebar order so history filters and exports stay in sync. */
+export const HISTORY_SOURCE_LABEL: Record<HistoryWorkspace, string> = { calc: '计算', programmer: '程序员', solve: '求解', ai: '云端 AI' };
 
 export interface PickedResult {
   plain: string;

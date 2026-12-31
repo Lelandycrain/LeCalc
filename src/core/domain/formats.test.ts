@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
+import { HISTORY_SOURCE_LABEL, historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex, recognizedLatexQuality } from '../input/latexText';
-import type { HistoryEntry, MathSuccess } from '../math/types';
+import { HISTORY_WORKSPACES, type HistoryEntry, type MathSuccess } from '../math/types';
 import type { NotePage } from '../model/app';
 
 const result: MathSuccess = {
@@ -29,6 +29,11 @@ describe('copy and export formats', () => {
     expect(md).toContain('| 时间 | 来源 | 表达式 | 结果 |');
     expect(md).toContain('$1\\div3$');
     expect(md).toContain('\\approx');
+  });
+  it('lists only submitted-result history sources in sidebar order', () => {
+    expect(HISTORY_WORKSPACES).toEqual(['calc', 'programmer', 'solve', 'ai']);
+    expect(Object.keys(HISTORY_SOURCE_LABEL)).toEqual([...HISTORY_WORKSPACES]);
+    expect(HISTORY_SOURCE_LABEL).toMatchObject({ calc: '计算', programmer: '程序员', solve: '求解', ai: '云端 AI' });
   });
   it('exports programmer and AI history entries as plain records', () => {
     const programmer: HistoryEntry = {

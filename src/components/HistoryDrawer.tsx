@@ -5,7 +5,7 @@ import { Modal } from './Modal';
 import { MathFormula } from './MathFormula';
 import { ResultDisplay } from './ResultDisplay';
 import { useAppStore } from '../store/appStore';
-import type { HistoryEntry } from '../core/math/types';
+import { HISTORY_WORKSPACES, type HistoryEntry } from '../core/math/types';
 import { historyEntryToResult, formatTimestamp, HISTORY_SOURCE_LABEL } from '../core/domain/formats';
 import { formatBase } from '../core/domain/programmer';
 import { copyText } from '../lib/platform';
@@ -17,6 +17,7 @@ interface HistoryDrawerProps {
 }
 
 const SOURCE_LABEL = HISTORY_SOURCE_LABEL;
+const SOURCE_FILTERS = HISTORY_WORKSPACES.map(id => ({ id, label: SOURCE_LABEL[id] }));
 const BASE_LABEL: Record<number, string> = { 2: 'BIN', 8: 'OCT', 10: 'DEC', 16: 'HEX' };
 
 export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
@@ -47,10 +48,6 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
       setSolveResult(historyEntryToResult(entry));
       navigate('/solve');
       showToast('已回填到求解');
-    } else if (entry.workspace === 'graph') {
-      addGraphExpression(entry.inputLatex);
-      navigate('/graph');
-      showToast('已重新加入绘图');
     } else if (entry.workspace === 'calc') {
       setCalcLatex(entry.inputLatex);
       navigate('/calc');
@@ -83,14 +80,8 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
     <Modal open={open} onClose={onClose} title="历史记录" variant="drawer" size="md" bodyClassName="history-drawer__body" headerExtra={<span className="modal-count">{entries.length} 条</span>}>
       <div className="history-toolbar">
         <div className="chip-row" role="tablist" aria-label="按来源筛选">
-          {([
-            ['all', '全部'],
-            ['calc', '计算'],
-            ['programmer', '程序员'],
-            ['solve', '求解'],
-            ['ai', '云端 AI'],
-            ['graph', '绘图']
-          ] as const).map(([id, label]) => (
+          <button type="button" role="tab" aria-selected={filter === 'all'} className={'chip ' + (filter === 'all' ? 'chip--active' : '')} onClick={() => setFilter('all')}>全部</button>
+          {SOURCE_FILTERS.map(({ id, label }) => (
             <button key={id} type="button" role="tab" aria-selected={filter === id} className={'chip ' + (filter === id ? 'chip--active' : '')} onClick={() => setFilter(id)}>
               {label}
             </button>
@@ -173,9 +164,9 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
                       inputLatex={entry.inputLatex}
                       inputPlain={entry.inputPlain}
                       source={'LeCalc ' + (SOURCE_LABEL[entry.workspace] ?? '计算')}
-                      useLabel={entry.workspace === 'graph' ? '载入绘图' : '回填'}
+                      useLabel="回填"
                       onUse={() => loadEntry(entry)}
-                      onGraph={entry.workspace !== 'graph' ? () => plotEntry(entry) : undefined}
+                      onGraph={() => plotEntry(entry)}
                       className="history-item__result"
                     />
                   </>
