@@ -369,7 +369,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 英文界面：数据表格页面与核心错误新增 33 条词典项；验证见 English 用例。
 - Android 本地 clean 构建：`LeCalc-1.24.apk` 147,650,003 字节（SHA-256 `3E48F6A90F9467C9EA89D38A2A1A82D695A0FC35E69FB5D90D93E3B12E180137`）；AAB 148,165,698 字节（SHA-256 `75C2F1B7ED9ED69E939D2A1498430738F883CFD57209B9B667814F087A8FC7BF`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 25 / versionName 1.24；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.23 本地 APK 增加 5,484 字节。
-- CI/Release：待推送 `v1.24` 标签后补充。
+- CI/Release：`v1.24` 标签（commit `67b0577`）run 53000475087 全步骤成功，发布 [Release v1.24](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.24)，附件 `LeCalc-1.24.apk` 147,649,995 字节，SHA-256 `32823CA9996F702EDA21CD92CA164E8EC8BE588478D53B99E45A011597F8AA4F`（本地 147,650,003 字节，差 8 字节）；Pages run 53000461272 成功，线上主 JS `assets/index-Qiz-sRYA.js` 含 `LeCalc v1.24` 与数据表格。
 
 ### v1.23 第二十四轮
 
