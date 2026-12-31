@@ -85,7 +85,7 @@ git push -u origin feature/english-ui
 
 - 日常提交与 PR 不需要发布密钥。
 - 正式 Android 发布由 GitHub Actions 的标签工作流完成；签名密钥只保存在 GitHub Actions Secrets 中，不在任何一台电脑的仓库里。
-- 发布步骤：修改 `android/app/build.gradle` 的 `versionCode`/`versionName` 与 `package.json` 的版本 → 提交并推送到 `main` → 推送一个新的 `v*` 标签（例如 `v1.16`）。工作流会构建签名的 APK/AAB 并发布到 GitHub Release，`main` 的 Pages 工作流同时更新在线站点。
+- 发布步骤：修改 `android/app/build.gradle` 的 `versionCode`/`versionName` 与 `package.json` 的版本 → 提交并推送到 `main` → 推送一个新的 `v*` 标签（例如 `v1.17`）。工作流会构建签名的 APK/AAB 并发布到 GitHub Release，`main` 的 Pages 工作流同时更新在线站点。
 - 不要把 `android/keystore.properties`、`*.jks`、`*.keystore`、`*.p12`、`.env*` 提交到仓库。
 
 ## 冲突与回退

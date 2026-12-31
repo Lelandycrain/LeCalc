@@ -1,5 +1,7 @@
 import type { HistoryEntry, MathSuccess } from '../math/types';
-import type { CopyFormat, MarkdownDelimiter, NoteBlock, NotePage, SharePayload } from '../store/appStore';
+import type { CopyFormat, MarkdownDelimiter, NoteBlock, NotePage, SharePayload } from '../model/app';
+
+export const HISTORY_SOURCE_LABEL: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
 
 export interface PickedResult {
   plain: string;
@@ -60,12 +62,11 @@ function escapeMarkdownTableCell(text: string): string {
 }
 
 export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDelimiter): string {
-  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
   const lines = ['# LeCalc 计算记录', '', '| 时间 | 来源 | 表达式 | 结果 |', '| --- | --- | --- | --- |'];
   for (const entry of entries) {
     const when = new Date(entry.createdAt).toLocaleString('zh-CN', { hour12: false });
     if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
-      lines.push('| ' + [when, sourceName[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(entry.inputPlain), escapeMarkdownTableCell(entry.label + ' ' + entry.exactPlain)].join(' | ') + ' |');
+      lines.push('| ' + [when, HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(entry.inputPlain), escapeMarkdownTableCell(entry.label + ' ' + entry.exactPlain)].join(' | ') + ' |');
       continue;
     }
     const useApprox = !!entry.preferApprox && !!entry.approxLatex;
@@ -73,7 +74,7 @@ export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDeli
     const label = useApprox && entry.label === '≈' ? '\\approx' : '=';
     const expr = wrapMath(entry.inputLatex, false, delimiter);
     const result = wrapMath(resultLatex, false, delimiter);
-    lines.push('| ' + [when, sourceName[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(expr), escapeMarkdownTableCell(label + ' ' + result)].join(' | ') + ' |');
+    lines.push('| ' + [when, HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(expr), escapeMarkdownTableCell(label + ' ' + result)].join(' | ') + ' |');
   }
   return lines.join('\n') + '\n';
 }
@@ -92,10 +93,9 @@ export function historyLatex(entries: HistoryEntry[]): string {
 }
 
 export function historyPlain(entries: HistoryEntry[]): string {
-  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
   return entries.map(entry => {
     const useApprox = !!entry.preferApprox && !!entry.approxPlain;
-    return '[' + (sourceName[entry.workspace] ?? entry.workspace) + '] ' + entry.inputPlain + ' ' + entry.label + ' ' + (useApprox ? entry.approxPlain : entry.exactPlain);
+    return '[' + (HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace) + '] ' + entry.inputPlain + ' ' + entry.label + ' ' + (useApprox ? entry.approxPlain : entry.exactPlain);
   }).join('\n');
 }
 
@@ -216,11 +216,10 @@ function OP_HEAD(latex: string): string {
 }
 
 export function buildSharePayloadFromHistoryEntry(entry: HistoryEntry): SharePayload {
-  const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图' };
   return buildSharePayloadFromResult(historyEntryToResult(entry), {
     inputLatex: entry.inputLatex,
     inputPlain: entry.inputPlain,
-    source: 'LeCalc ' + (sourceName[entry.workspace] ?? entry.workspace),
+    source: 'LeCalc ' + (HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace),
     useApprox: !!entry.preferApprox
   });
 }

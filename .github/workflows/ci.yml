@@ -24,6 +24,8 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Check architecture boundaries
+        run: pnpm architecture:check
       - name: Typecheck
         run: pnpm typecheck
       - name: Unit tests

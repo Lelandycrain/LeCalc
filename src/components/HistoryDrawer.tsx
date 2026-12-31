@@ -5,9 +5,9 @@ import { Modal } from './Modal';
 import { MathFormula } from './MathFormula';
 import { ResultDisplay } from './ResultDisplay';
 import { useAppStore } from '../store/appStore';
-import type { HistoryEntry } from '../math/types';
-import { historyEntryToResult, formatTimestamp } from '../lib/formats';
-import { formatBase } from '../lib/programmer';
+import type { HistoryEntry } from '../core/math/types';
+import { historyEntryToResult, formatTimestamp, HISTORY_SOURCE_LABEL } from '../core/domain/formats';
+import { formatBase } from '../core/domain/programmer';
 import { copyText } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 
@@ -16,7 +16,7 @@ interface HistoryDrawerProps {
   onClose: () => void;
 }
 
-const SOURCE_LABEL: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
+const SOURCE_LABEL = HISTORY_SOURCE_LABEL;
 const BASE_LABEL: Record<number, string> = { 2: 'BIN', 8: 'OCT', 10: 'DEC', 16: 'HEX' };
 
 export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {

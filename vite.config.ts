@@ -66,6 +66,18 @@ export default defineConfig({
   plugins: [
     react(),
     modelManifestPlugin(),
+    // Both OCR engines use the ORT runtime in public/ort. Drop the duplicate
+    // wasm files that Vite would otherwise emit from the package imports; the
+    // engines point ort.env.wasm.wasmPaths at public/ort at runtime.
+    {
+      name: 'lecalc-strip-bundled-ort-wasm',
+      enforce: 'post',
+      generateBundle(_options, bundle) {
+        for (const fileName of Object.keys(bundle)) {
+          if (/^assets\/ort-wasm-.*\.wasm$/.test(fileName)) delete bundle[fileName];
+        }
+      }
+    },
     VitePWA({
       registerType: 'prompt',
       injectRegister: null,

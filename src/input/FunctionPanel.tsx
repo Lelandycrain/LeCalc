@@ -6,7 +6,7 @@ import { MathField } from './MathField';
 import { getActiveMathEditor } from './mathEditorBus';
 import { useAppStore, type StoredUserFunction } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
-import { formatUserFunction, parseFunctionDefinition } from '../math/userFunctions';
+import { formatUserFunction, parseFunctionDefinition } from '../core/math/userFunctions';
 
 const DEFAULT_DRAFT = 'f\\left(x\\right)=';
 

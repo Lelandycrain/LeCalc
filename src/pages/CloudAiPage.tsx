@@ -7,7 +7,7 @@ import { SolutionThinking } from '../components/SolutionThinking';
 import { AiSettingsSection } from '../components/AiSettingsSection';
 import { askAiStream, aiIsConfigured, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
 import { prepareAiImage, type PreparedAiImage } from '../lib/aiImage';
-import type { SolutionGuide } from '../math/solutionGuide';
+import type { SolutionGuide } from '../core/math/solutionGuide';
 import { useAppStore } from '../store/appStore';
 
 function guideFromSolution(solution: AiSolution): SolutionGuide | null {

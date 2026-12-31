@@ -9,15 +9,15 @@ import { MathInputTools } from '../input/MathInputTools';
 import { ResultDisplay } from '../components/ResultDisplay';
 import { NoteGraph } from '../notes/NoteGraph';
 import { InkPad } from '../notes/InkPad';
-import { extractAssignment, substituteVariables } from '../notes/variables';
+import { extractAssignment, substituteVariables } from '../core/notes/variables';
 import { calculate, solve } from '../math/client';
-import { userFunctionsSignature } from '../math/userFunctions';
-import { notesLatex, notesMarkdown } from '../lib/formats';
+import { userFunctionsSignature } from '../core/math/userFunctions';
+import { notesLatex, notesMarkdown } from '../core/domain/formats';
 import { copyText, downloadBlob, shareFile } from '../lib/platform';
 import { useAppStore, newId, type NoteBlock, type NotePage } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { getLanguage } from '../i18n/language';
-import { formatTimestamp } from '../lib/formats';
+import { formatTimestamp } from '../core/domain/formats';
 
 function clonePage(page: NotePage): NotePage {
   return JSON.parse(JSON.stringify(page)) as NotePage;

@@ -1658,5 +1658,6 @@
   "识别结果可能有误，请对照原图核对，可直接修改 LaTeX 或点“重试”。": "The recognition may be wrong. Check it against the image; you can edit the LaTeX directly or tap Retry.",
   "LeCalc v1.16 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.16 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models.",
   "尚未配置：填写 API Key 后即可使用": "Not configured yet: enter your API key to continue",
-  "还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写 API Key 后即可使用。": "No AI service configured yet. Enter your API key under “AI model settings” on the right (below on mobile) to get started."
+  "还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写 API Key 后即可使用。": "No AI service configured yet. Enter your API key under “AI model settings” on the right (below on mobile) to get started.",
+  "LeCalc v1.17 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.17 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
 }

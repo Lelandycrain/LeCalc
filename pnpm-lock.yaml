@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  onnxruntime-web: 1.31.1
+
 importers:
 
   .:
@@ -30,9 +33,6 @@ importers:
         specifier: 9.0.0
         version: 9.0.0(@capacitor/core@9.2.1)
       '@capacitor/share':
-        specifier: 9.0.3
-        version: 9.0.3(@capacitor/core@9.2.1)
-      '@capacitor/status-bar':
         specifier: 9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
       '@cortex-js/compute-engine':
@@ -700,11 +700,6 @@ packages:
 
   '@capacitor/share@9.0.3':
     resolution: {integrity: sha512-0vpyFfZob0f0dLu2ZnDkVwBb926eqMPg6hrHM2/fJ32XpVMO90PXJZt6QHOjtmU1c8RjM2hSjzLIMlHBi1n0EA==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
-
-  '@capacitor/status-bar@9.0.3':
-    resolution: {integrity: sha512-hmvIxOZR/wOLOtpjrM0jju41f1iffsbRG8MfqtcmHTduUE7k/z2tCu6DF5aNQ3J49ht+x65vv3tmRV8hgdoqoA==}
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
@@ -1970,7 +1965,7 @@ packages:
   ink-on@0.1.0:
     resolution: {integrity: sha512-2+7reerCSWrpgOUG51bk+Xj7whmkcXrO0f6e6/9LrpHwAcmHMr19RDfJjesgvhYGSFRxo+lmp3BinM0Qc1gb0A==}
     peerDependencies:
-      onnxruntime-web: ^1.17.0
+      onnxruntime-web: 1.31.1
       vue: ^3.3.0
     peerDependenciesMeta:
       vue:
@@ -2368,18 +2363,12 @@ packages:
   onnxruntime-common@1.21.0:
     resolution: {integrity: sha512-Q632iLLrtCAVOTO65dh2+mNbQir/QNTVBG3h/QdZBpns7mZ0RYbLRBgGABPbpU9351AgYy7SJf1WaeVwMrBFPQ==}
 
-  onnxruntime-common@1.22.0-dev.20250409-89f8206ba4:
-    resolution: {integrity: sha512-vDJMkfCfb0b1A836rgHj+ORuZf4B4+cc2bASQtpeoJLueuFc5DuYwjIZUBrSvx/fO5IrLjLz+oTrB3pcGlhovQ==}
-
   onnxruntime-common@1.31.1:
     resolution: {integrity: sha512-F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg==}
 
   onnxruntime-node@1.21.0:
     resolution: {integrity: sha512-NeaCX6WW2L8cRCSqy3bInlo5ojjQqu2fD3D+9W5qb5irwxhEyWKXeH2vZ8W9r6VxaMPUan+4/7NDwZMtouZxEw==}
     os: [win32, darwin, linux]
-
-  onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
-    resolution: {integrity: sha512-0uS76OPgH0hWCPrFKlL8kYVV7ckM7t/36HfbgoFw6Nd0CZVVbQC4PkrR8mBX8LtNUFZO25IQBqV2Hx2ho3FlbQ==}
 
   onnxruntime-web@1.31.1:
     resolution: {integrity: sha512-5GeH+bWQ+HxM10z7erGlsWqryrwMbSvm/1tkIsKTT48g0fI19VXVVC435t4t7VsPdSQeS7NmuZPXrQ73k82URw==}
@@ -3931,10 +3920,6 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.2.1
 
-  '@capacitor/status-bar@9.0.3(@capacitor/core@9.2.1)':
-    dependencies:
-      '@capacitor/core': 9.2.1
-
   '@capacitor/synapse@1.0.4': {}
 
   '@cortex-js/compute-engine@0.238.0':
@@ -3983,7 +3968,7 @@ snapshots:
     dependencies:
       '@huggingface/jinja': 0.5.13
       onnxruntime-node: 1.21.0
-      onnxruntime-web: 1.22.0-dev.20250409-89f8206ba4
+      onnxruntime-web: 1.31.1
       sharp: 0.34.5
 
   '@img/colour@1.1.0': {}
@@ -5419,8 +5404,6 @@ snapshots:
 
   onnxruntime-common@1.21.0: {}
 
-  onnxruntime-common@1.22.0-dev.20250409-89f8206ba4: {}
-
   onnxruntime-common@1.31.1: {}
 
   onnxruntime-node@1.21.0:
@@ -5428,15 +5411,6 @@ snapshots:
       global-agent: 3.0.0
       onnxruntime-common: 1.21.0
       tar: 7.5.24
-
-  onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
-    dependencies:
-      flatbuffers: 25.9.23
-      guid-typescript: 1.0.9
-      long: 5.3.2
-      onnxruntime-common: 1.22.0-dev.20250409-89f8206ba4
-      platform: 1.3.6
-      protobufjs: 7.6.6
 
   onnxruntime-web@1.31.1:
     dependencies:

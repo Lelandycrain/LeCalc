@@ -7,12 +7,12 @@ import { MathInputTools } from '../input/MathInputTools';
 import { ResultDisplay } from '../components/ResultDisplay';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { calculate } from '../math/client';
-import { fail, type MathFailure, type MathSuccess } from '../math/types';
-import { translateError } from '../math/errors';
+import { fail, type MathFailure, type MathSuccess } from '../core/math/types';
+import { translateError } from '../core/math/errors';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
-import { displayExponent, displayExponent as showExp } from '../math/format';
-import { parseFunctionDefinition } from '../math/userFunctions';
+import { displayExponent, displayExponent as showExp } from '../core/math/format';
+import { parseFunctionDefinition } from '../core/math/userFunctions';
 
 function parseFiniteNumber(plain: string | null | undefined): number | null {
   if (!plain) return null;

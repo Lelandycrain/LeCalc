@@ -1,7 +1,7 @@
 {
   "name": "lecalc",
   "private": true,
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "scripts": {
@@ -13,11 +13,17 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "verify:all": "node scripts/verify-all.mjs",
+    "architecture:check": "node scripts/check-architecture.mjs",
+    "audit:android": "node scripts/audit-android-bundle.mjs",
     "cap:sync": "cap sync android",
     "android:build": "cd android && gradlew.bat :app:assembleDebug"
   },
   "pnpm": {
-    "ignoredBuiltDependencies": ["onnxruntime-node", "protobufjs", "sharp"]
+    "ignoredBuiltDependencies": [
+      "onnxruntime-node",
+      "protobufjs",
+      "sharp"
+    ]
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
@@ -28,7 +34,6 @@
     "@capacitor/filesystem": "9.0.0",
     "@capacitor/haptics": "9.0.0",
     "@capacitor/share": "9.0.3",
-    "@capacitor/status-bar": "9.0.3",
     "@cortex-js/compute-engine": "0.238.0",
     "@fontsource-variable/noto-sans-sc": "6.0.0",
     "@fontsource/lxgw-wenkai": "6.0.0",

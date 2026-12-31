@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ClipboardPaste, Copy } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
-import { extractFormulaText } from './latexText';
+import { extractFormulaText } from '../core/input/latexText';
 import { useToastStore } from '../store/toastStore';
 
 interface LatexPanelProps {

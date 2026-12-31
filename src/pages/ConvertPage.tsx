@@ -3,10 +3,10 @@ import { ArrowLeftRight, Check, ClipboardCopy, RefreshCw, Share2, WifiOff } from
 import { CopyMenu, type CopyOption } from '../components/CopyMenu';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
-import { formatNumber, displayExponent, groupForDisplay } from '../math/format';
-import { wrapMath } from '../lib/formats';
+import { formatNumber, displayExponent, groupForDisplay } from '../core/math/format';
+import { wrapMath } from '../core/domain/formats';
 import { ConvertToolPanel } from '../components/ConvertToolPanel';
-import type { CustomToolId } from '../lib/convertTools';
+import type { CustomToolId } from '../core/domain/convertTools';
 
 type UnitKind = 'linear' | 'temperature' | 'currency';
 

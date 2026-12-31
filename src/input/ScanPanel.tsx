@@ -5,9 +5,9 @@ import { MathFormula } from '../components/MathFormula';
 import { assetUrl } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 import { newId } from '../store/appStore';
-import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex } from './latexText';
+import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex } from '../core/input/latexText';
 import { MODEL_CACHE_NAME } from '../lib/modelPacks';
-import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from './scanCrop';
+import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from '../core/input/scanCrop';
 
 let recognizerPromise: Promise<any> | null = null;
 let recognizerInstance: any = null;
@@ -16,7 +16,7 @@ async function getOcrRecognizer(): Promise<any> {
   if (!recognizerPromise) {
     recognizerPromise = (async () => {
       const mod = await import('pix2text-mfr-web');
-      const loaded = await mod.MfrRecognizer.load({ modelBaseUrl: assetUrl('models/pix2text-mfr-1.5'), cacheName: MODEL_CACHE_NAME, executionProviders: ['wasm'] });
+      const loaded = await mod.MfrRecognizer.load({ modelBaseUrl: assetUrl('models/pix2text-mfr-1.5'), cacheName: MODEL_CACHE_NAME, executionProviders: ['wasm'], wasmPaths: assetUrl('ort/') });
       recognizerInstance = loaded;
       return loaded;
     })().catch(error => {

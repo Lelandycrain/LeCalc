@@ -71,12 +71,13 @@ Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可
 
 `pnpm verify:all` 会自己寻找空闲端口、启动隔离的预览服务器，并用独立的子进程依次执行：
 
-1. `pnpm typecheck`
-2. `pnpm test`（当前 93 项）
-3. `pnpm build`
-4. Playwright 功能测试，默认连续跑 **2 轮**（可用 `--rounds=N` 调整）
-5. `scripts/check-layouts.mjs`：中文、English 各跑一次，18 种手机/平板/横屏尺寸 × 7 个工作区 × 2 种语言 = 252 项布局检查
-6. `scripts/check-offline.mjs`：真实注册 Service Worker、下载两套模型、切入断网后重载，再验证计算、OCR、手写、程序员、求解、绘图、笔记、换算和云端 AI 设置页
+1. `pnpm architecture:check`：检查 `src/core` 不依赖 React/Capacitor/DOM/浏览器存储
+2. `pnpm typecheck`
+3. `pnpm test`（当前 93 项）
+4. `pnpm build`，随后断言 `dist` 中只有共享的单个 ORT WASM、没有 Vite 重复输出的 wasm
+5. Playwright 功能测试，默认连续跑 **2 轮**（可用 `--rounds=N` 调整）
+6. `scripts/check-layouts.mjs`：中文、English 各跑一次，18 种手机/平板/横屏尺寸 × 7 个工作区 × 2 种语言 = 252 项布局检查
+7. `scripts/check-offline.mjs`：真实注册 Service Worker、下载两套模型、切入断网后重载，再验证计算、OCR、手写、程序员、求解、绘图、笔记、换算和云端 AI 设置页
 
 可用参数：`--rounds=N` 调整功能测试轮数；`--skip-offline` 跳过会下载约 128 MB 模型的离线测试；`PW_CHANNEL` 选择浏览器通道（默认 `chrome`）。任何一步失败都会以非零状态退出并打印失败步骤，不会发布或安装任何东西。因此 DSH 可以直接开子进程跑这套验证，不需要逐项手工点测；三重积分、英文切换、分享图片、布局和离线能力都纳入自动化。
 
@@ -131,7 +132,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 - 识别在 WASM 上单线程运行，首次加载与推理耗时取决于设备；目标真机上的性能与稳定性仍需进一步验收（见验证状态）；
 - 求解页可展开的“解题思路”是按题型规则生成的本地方法提纲，不是云端大模型；它不理解中文应用题的叙述，扫描也只识别印刷体公式，需要先把题意提炼成数学表达式；需要整题图片/文字理解时可选用独立的“云端 AI”工作区，但必须由用户自行配置 API Key，并逐次确认发送；
 - 云端 AI 的测试连接、常用模型建议、流式输出与停止生成已由本地模拟测试覆盖；用户已在真机完成真实服务验证。部分厂商的浏览器端 CORS 策略、图片输入支持、地区网络与计费仍以各服务商为准，必要时可填写兼容中转地址；
-- CoMER 权重再分发许可尚不明确，v1.16 仍内置了手写模型；公开发布前需替换或取得授权。**若仓库与 Release 保持公开，仍属于公开分发**；只有把仓库改为私有、下架含权重的公开 Release/网页并仅在本机自用，通常才不再涉及再分发许可（个人使用例外是否适用仍需按当地法律判断，不等于作者许可）。
+- CoMER 权重再分发许可尚不明确，v1.17 仍内置了手写模型；公开发布前需替换或取得授权。**若仓库与 Release 保持公开，仍属于公开分发**；只有把仓库改为私有、下架含权重的公开 Release/网页并仅在本机自用，通常才不再涉及再分发许可（个人使用例外是否适用仍需按当地法律判断，不等于作者许可）。
 
 ## 数学约定
 
@@ -150,26 +151,29 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
 
 - React 19 + TypeScript + Vite 8 + React Router（hash 路由，适配静态托管与 Android 资产）+ Zustand
 - MathLive 负责自然输入；Compute Engine 解析/数值与部分微积分；Nerdamer 负责符号化简、方程/方程组求解；KaTeX 显示静态公式
-- 数值/CAS/图形采样在 src/math/math.worker.ts；用户函数在 src/math/userFunctions.ts 中做定义解析、参数替换、循环检测后再进入引擎
-- 数学键盘的按键定义集中在 `src/input/MathKeypad.tsx`：三角（六个三角 + 四个双曲，2nd 为对应反函数）、对数 / 指数、幂 / 根、微积分、函数 / 其他、变量 / 常数（2nd 为希腊字母与 π/e/i/∞/°）、关系（仅求解/绘图；求解页含等号，绘图页用底部等号避免重复）；按内容量使用 3/4/5 列，末行居中；`scienceKeyGroups` 供单元测试检查无重复 ID/aria/LaTeX 与控制字符
-- 绘图是自研 Canvas 渲染与采样；隐式关系使用 marching squares；追踪读数由 `src/math/trace.ts` 对所有可见曲线做显式插值或隐式线段求交（隐式关系可给出多个 y），绘图页的键盘位于独立 `.graph-keypad` 区块，表达式列表固定高度并在内部滚动
-- Pix2Text-MFR（pix2text-mfr-web）做印刷公式 OCR；ink-on 的 CoMER ONNX 模型做手写；扫描裁剪、并排分栏与四角透视（单应性变换 + 双线性采样）在 src/input/scanCrop.ts
+- 纯数学核心位于 `src/core/math`（evaluate / format / graph / trace / userFunctions / solutionGuide 等）；Worker 适配在 `src/math/math.worker.ts`，客户端在 `src/math/client.ts`；用户函数在 `src/core/math/userFunctions.ts` 中做定义解析、参数替换、循环检测后再进入引擎
+- 数学键盘的按键数据集中在 `src/core/input/keypadLayout.ts`，React 组件在 `src/input/MathKeypad.tsx`：三角（六个三角 + 四个双曲，2nd 为对应反函数）、对数 / 指数、幂 / 根、微积分、函数 / 其他、变量 / 常数（2nd 为希腊字母与 π/e/i/∞/°）、关系（仅求解/绘图；求解页含等号，绘图页用底部等号避免重复）；按内容量使用 3/4/5 列，末行居中；`scienceKeyGroups` 供单元测试检查无重复 ID/aria/LaTeX 与控制字符
+- 绘图是自研 Canvas 渲染与采样；隐式关系使用 marching squares；追踪读数由 `src/core/math/trace.ts` 对所有可见曲线做显式插值或隐式线段求交（隐式关系可给出多个 y），绘图页的键盘位于独立 `.graph-keypad` 区块，表达式列表固定高度并在内部滚动
+- Pix2Text-MFR（pix2text-mfr-web）做印刷公式 OCR；ink-on 的 CoMER ONNX 模型做手写；扫描裁剪、并排分栏与四角透视（单应性变换 + 双线性采样）在 src/core/input/scanCrop.ts
 - 记忆寄存器只保留在合理的位置：计算页（科学键盘共用同一个 M 寄存器）与程序员页（按进制/字长的多槽记忆）。求解通常输出多解、区间或表达式，绘图用追踪读数，笔记用 `x = …` 变量赋值，换算是一次性结果——它们没有单一可累加的“当前值”，因此不设通用 M 寄存器，避免跨工作区的隐式状态和进制/角度歧义
-- LaTeX 预处理（`src/math/percent.ts`）补全隐式乘法时会识别函数命令的下标/上标：`\log_8(8)`、`\log_2\sin(30)`、`\sin^2(x)` 等不会在参数前误插 `\times`；独立数字后的乘法（如 `2(3+4)`、`2^{2}(3)`、`6\div2(1+2)`）仍按左到右约定补全。解析失败只显示中文提示，不向用户暴露引擎的 MathJSON 错误详情
+- LaTeX 预处理（`src/core/math/percent.ts`）补全隐式乘法时会识别函数命令的下标/上标：`\log_8(8)`、`\log_2\sin(30)`、`\sin^2(x)` 等不会在参数前误插 `\times`；独立数字后的乘法（如 `2(3+4)`、`2^{2}(3)`、`6\div2(1+2)`）仍按左到右约定补全。解析失败只显示中文提示，不向用户暴露引擎的 MathJSON 错误详情
 - 语音输入已在 v1.4 移除（对应 Worker、模型、解析器与麦克风权限均已删除）
 - 状态保存在 IndexedDB（设置、全局历史（含程序员与云端 AI 记录）、草稿、页面、图形、自定义函数、程序员偏好/记忆与云端 AI 配置与 API Key）；应用壳离线由 Workbox 缓存
-- 云端 AI 在 `src/lib/aiSolver.ts`（OpenAI/Anthropic/Gemini 三种协议、SSE 流式解析、测试连接、JSON 解析与 LaTeX 修复）、`src/lib/aiImage.ts`（图片压缩）与 `src/pages/CloudAiPage.tsx`（确认、流式预览、停止与结果界面）；每次发送题目内容前必须经过确认弹窗
-- 程序员计算器的纯逻辑在 `src/lib/programmer.ts`（BigInt 字长掩码、补码、进制解析与格式化、位运算、移位模式、表达式优先级），界面在 `src/pages/ProgrammerPage.tsx`；进制、字长、移位模式、进位与多槽记忆持久化在 `src/store/appStore.ts` 的 `programmer` 状态中，计算历史写入全局 `history`（workspace: 'programmer'），历史抽屉可筛选并回填。云端 AI 成功回答也会写入全局历史（workspace: 'ai'）
+- 云端 AI 的纯协议在 `src/core/ai`（服务商预设、请求体、响应/SSE/JSON 解析与 LaTeX 修复），网络与流式传输门面在 `src/lib/aiSolver.ts`（OpenAI/Anthropic/Gemini 三种协议、测试连接），`src/lib/aiImage.ts`（图片压缩）与 `src/pages/CloudAiPage.tsx`（确认、流式预览、停止与结果界面）；每次发送题目内容前必须经过确认弹窗
+- 程序员计算器的纯逻辑在 `src/core/domain/programmer.ts`（BigInt 字长掩码、补码、进制解析与格式化、位运算、移位模式、表达式优先级），界面在 `src/pages/ProgrammerPage.tsx`；进制、字长、移位模式、进位与多槽记忆持久化在 `src/store/appStore.ts` 的 `programmer` 状态中，计算历史写入全局 `history`（workspace: 'programmer'），历史抽屉可筛选并回填。云端 AI 成功回答也会写入全局历史（workspace: 'ai'）
+- 核心分层：`src/core/{model,math,domain,input,ai}` 只放纯 TypeScript/纯数据，不依赖 React、DOM、Capacitor、Zustand、IndexedDB 或 Store（`scripts/check-architecture.mjs` 检查，已接入 `verify:all` 和 PR CI）；`src/lib/platform.ts`、`src/lib/modelPacks.ts`、OCR/手写引擎、MathLive/KaTeX 与页面组件留在平台/UI 层。迁移后现有 93 项单元测试、27 项端到端测试与离线流程不变。
+- Android 资源审计：ORT 统一到 1.31.1 的 JSEP 运行时，扫描与手写共用 `public/ort` 的单一 WASM；Vite 不再额外输出 hashed WASM。`scripts/audit-android-bundle.mjs` 用于检查 APK 中的模型/字体/ORT 体积，并断言只有一个共享 ORT WASM。
 - PWA 模型清单由 vite.config.ts 在构建时扫描 public/models 生成 model-manifest.json；模型按需下载逻辑在 src/lib/modelPacks.ts；更新提示在 src/app/pwaUpdate.ts
 
     src/
+      core/        纯领域核心（model/math/domain/input/ai）：不依赖 React、DOM、Capacitor 或存储
       app/         路由、壳层、主题、设置/历史/分享入口、PWA 更新检测
       components/  结果面板、复制菜单、分享、模态框、离线模型管理、更新横幅、分步思路卡片
-      input/       MathField、MathKeypad、函数面板、扫描/手写面板、裁剪与透视检测
-      math/        API 契约、百分比重写、用户函数、Nerdamer 适配、数学 Worker、绘图采样、分步思路生成（solutionGuide）与测试
-      notes/       变量代入、内嵌图形、墨迹画布
-       pages/       计算、程序员、求解（含可展开本地思路）、云端 AI、绘图、笔记、换算
-      lib/         格式导出、平台适配、模型包下载与缓存、云端 AI 客户端、图片压缩、程序员计算核心
+      input/       MathField、MathKeypad、函数面板、扫描/手写面板、OCR/手写运行时适配
+      math/        Web Worker 与客户端（核心计算在 core/math）
+      notes/       变量代入（core/notes）、内嵌图形、墨迹画布
+      pages/       计算、程序员、求解（含可展开本地思路）、云端 AI、绘图、笔记、换算
+      lib/         平台适配、模型包下载与缓存、云端 AI 传输、图片压缩、格式/程序员/换算核心（core）
       store/       Zustand 持久状态、提示
     public/
       models/      本地模型、NOTICE
@@ -190,7 +194,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-1.16.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-1.16-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-1.17.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-1.17-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 > 说明：`pnpm cap:sync` 会把 `dist` 里的扫描、手写模型复制进 Android assets（语音输入与 Whisper 模型已在 v1.4 移除）；`cap sync` 不会删除旧资产，升级后请确认 `android/app/src/main/assets/public/models` 里只有 `pix2text-mfr-1.5` 与 `comer`，如残留旧目录请删除整个生成目录 `android/app/src/main/assets/public` 后重新同步。v1.1 尝试过的 Android 模型按需下载已撤回。
 
@@ -208,10 +212,10 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 
 - 单元测试：`pnpm test`，93 项全部通过（13 个测试文件；数学核心、百分比/角度/复数/解方程/不等式、根的化简与排序、绘图采样、绘图追踪（显式插值、空值断点、隐式多交点去重与上限）、格式导出（含程序员/云端 AI 历史导出）、OCR 结果归一化（aligned/array/boxed 包装清理、可疑结果判断与候选选择）、用户函数、函数下标/上标与隐式乘法（`\log_8(8)`、`\log_2^2(8)`、`\sin^2(x)` 不被误插 `\times`，原始错误详情不外泄）、扫描裁剪/并排分栏/四角透视变换、解题思路生成、默认设置迁移、旧版 DeepSeek 预设迁移、AI 默认预设（`https://api.deepseek.com` / `deepseek-flash`）与模型建议、键盘分类与唯一性（三角函数/反函数、变量/希腊与常数、无重复 ID/aria/LaTeX、无控制字符）、云端 AI 三种协议/SSE 流式/测试连接/JSON 修复、程序员计算器的字长/补码/六种位运算/四种移位模式/进位/优先级、换算页生活工具（人民币大写、BMI、进制转换、个税、房贷、称呼关系）、手写坐标等比映射（高画布下横纵距离一致、形状不随画布宽高比变化、边界夹取）、迭代积分（提前微分的三重积分、标准嵌套写法与普通积分乘积区分））。
 - 端到端：Playwright 27 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX 面板插入；自定义函数与任意底数对数 UI；无花括号的函数下标/上标（`\log_8(8)`、`\log_2 8`、`\log_2^2(8)`、`\sin^2`）正确求值且原始引擎错误不外泄；扫描框选与四角透视控件；设置中的离线模型包下载（2 包）；合并后的求解页先显示结果、可展开/收起本地解题思路并通过输入工具栏扫描；网页 Android 下载链接与 RAD/14/复数默认值；分式、min、新的分类键盘、2nd 第二层切换（三角↔反函数、变量↔希腊/常数、切到无第二层分类时复位）与求和 5050 输入；云端 AI 确认前不发送、确认后结构化结果渲染并写入历史；程序员计算器的进制切换、补码、位翻转、按位与与键盘输入；NAND/NOR、四种移位模式、进位位与记忆按钮；多槽记忆/历史/偏好刷新后保留、记忆列表读取与即时单步移位；计算页记忆 MS/M+/M−/MR/MC；绘图页屏幕数学键盘、独立键盘区块位置稳定与键盘工具聚焦；绘图追踪同时读取两条默认曲线并随指针更新；历史抽屉分栏顺序与工作区一致、程序员筛选与回填，以及云端 AI 历史条目；手机壳只保留计算/程序员主标签与菜单、390×844 与 360×800 下计算页与程序员页无页面级纵向滚动且卡片撑满视口、程序员工具抽屉；Web 手写弹窗放大画布；模拟 Android 原生 390×844 全屏手写，确认竖长画布、位图宽高比与显示宽高比一致；复制格式下拉菜单在键盘上方且不超出屏幕；分享图片先生成 PNG 预览再保存/分享（屏蔽 Web Share 时回退下载）；汇率工具默认 CNY→CNY；程序员页在 DEC/HEX 下铺满宽度；换算页 19 个工具及个税/房贷/称呼/大写数字/BMI/进制计算；旧版 Web 状态迁移后保留笔记与历史，并把旧记录中的品牌文字更新为 LeCalc；三重积分提前微分记号在求解页得到 1/48（近似 0.020833）；设置中切换到 English 后用英文键盘计算 2+3×4=14，再切回中文；云端 AI 默认 DeepSeek 预设（`https://api.deepseek.com` / `deepseek-flash`，常用模型 deepseek-chat、deepseek-reasoner），切换预设后模型会回填，填写 API Key 后状态变为已配置）。
-- PWA 离线（v1.15 真实断网复测；v1.16 最终 verify:all 再次通过）：预缓存 188 项（约 119 MB，应用壳+数学引擎+ONNX Runtime，不含扫描/手写权重）；从“设置 → 离线模型”下载 2 包后，断网重载仍可计算 2+3×4=14；断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`；手写模型完成本地离线推理；程序员位运算、求解（x²−4=0 得 −2、2）、绘图、笔记和换算（2 m → 200 cm）均在断网状态验证；云端 AI 设置页可以离线打开，但发送请求按设计需要网络。
+- PWA 离线（v1.15 真实断网复测；v1.17 最终 verify:all 再次通过）：预缓存 184 项（约 56 MB，应用壳+数学引擎+ONNX Runtime，不含扫描/手写权重）；从“设置 → 离线模型”下载 2 包后，断网重载仍可计算 2+3×4=14；断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`；手写模型完成本地离线推理；程序员位运算、求解（x²−4=0 得 −2、2）、绘图、笔记和换算（2 m → 200 cm）均在断网状态验证；云端 AI 设置页可以离线打开，但发送请求按设计需要网络。
 - 本地模型：Chrome 中验证过 Pix2Text 与 CoMER 推理；v1.4 移除了 Whisper 与全部语音输入代码/测试。并排分栏与四角透视由单元测试和扫描 UI 测试覆盖；真实手机拍照的透视校正效果尚未真机复测。
-- 安卓真机：用户反馈 v1.3 真机验收基本 OK。更早的模拟器（MI 9 / Android 9 / 旧 WebView Chrome 104）曾验证计算、返回键、`f(x)`、`log_b` 与 OCR（`x + 1 = 2`）；旧 WebView 在反复重负载 WASM 推理时曾崩溃，v1.4 已移除语音以降低负载。v1.4 新增的扫描并排分栏/四角透视、程序员多槽记忆/历史和云端 AI 流式输出尚未在真机复测；v1.5 的计算内存浮层、绘图屏幕键盘与统一历史（含程序员/AI 回填）也待真机回归；v1.6 的绘图键盘固定区块、全曲线追踪与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机计算/程序员页按屏幕高度自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）；v1.13 修复全屏手写笔迹坐标被压扁导致识别变差的问题，正确性由几何单元测试与模拟原生全屏的位图比例断言覆盖，但仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 的识别结果；v1.14 更名后的新包名 APK 需在真机上确认可独立安装、启动并访问新仓库的更新地址（Web 端旧数据迁移已由 Playwright 覆盖）；v1.15 的英文界面、平板/横屏双栏布局与分享图片加速需在真机/平板浏览器回归（Web 端已由 27 项 Playwright 与 252 项（中英文各 126）布局检查覆盖）；v1.16 的 DeepSeek 默认预设、OCR 可疑结果增强重试/警告与“重试”入口需在真机确认（桌面 Chrome 已复测截图公式并跑通 AI 预设用例）。
-- 安卓发布包：v1.16 发布包由 CI 构建（数据见下方“最新发布”）；本地清理生成 assets 后做 clean 重建 release APK `LeCalc-1.16.apk` 163,569,824 字节（约 156.0 MiB；SHA-256 `00DE06F8DF911E5F2FC113A82F3E152E260A56F7D9308E9BC8B116327FF9821B`；`apksigner` v2 签名验证通过；包名 `app.lecalc.calculator`，versionCode 17 / versionName 1.16）、AAB 164,093,435 字节（约 156.5 MiB；SHA-256 `FA57965EC0F14B36B200594DFA14E5890CD9AAB160720228197B6B5EE5A4C854`），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`；`aapt2` 确认 application-label `LeCalc`、Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。v1.4 曾出现本地 `android/app/src/main/assets/public` 残留旧 Web 资源导致包体偏大；升级前请删除该生成目录并重新同步。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
+- 安卓真机：用户反馈 v1.3 真机验收基本 OK。更早的模拟器（MI 9 / Android 9 / 旧 WebView Chrome 104）曾验证计算、返回键、`f(x)`、`log_b` 与 OCR（`x + 1 = 2`）；旧 WebView 在反复重负载 WASM 推理时曾崩溃，v1.4 已移除语音以降低负载。v1.4 新增的扫描并排分栏/四角透视、程序员多槽记忆/历史和云端 AI 流式输出尚未在真机复测；v1.5 的计算内存浮层、绘图屏幕键盘与统一历史（含程序员/AI 回填）也待真机回归；v1.6 的绘图键盘固定区块、全曲线追踪与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机计算/程序员页按屏幕高度自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）；v1.13 修复全屏手写笔迹坐标被压扁导致识别变差的问题，正确性由几何单元测试与模拟原生全屏的位图比例断言覆盖，但仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 的识别结果；v1.14 更名后的新包名 APK 需在真机上确认可独立安装、启动并访问新仓库的更新地址（Web 端旧数据迁移已由 Playwright 覆盖）；v1.15 的英文界面、平板/横屏双栏布局与分享图片加速需在真机/平板浏览器回归（Web 端已由 27 项 Playwright 与 252 项（中英文各 126）布局检查覆盖）；v1.16 的 DeepSeek 默认预设、OCR 可疑结果增强重试/警告与“重试”入口需在真机确认（桌面 Chrome 已复测截图公式并跑通 AI 预设用例）；v1.17 的 ORT 单运行时去重、状态栏插件移除已由桌面/离线自动化覆盖，仍需在 Android 真机确认扫描/手写和界面无回归（相机插件本轮保留）。
+- 安卓发布包：v1.17 发布包由 CI 构建（数据见下方“最新发布”）；本地清理生成 assets 后做 clean 重建 release APK `LeCalc-1.17.apk` 147,615,187 字节（约 140.8 MiB；SHA-256 `D707E44DA244D4805868439F086E13F7D67D72E8A448BDB1BC130EE41227AA7F`；`apksigner` v2 签名验证通过；包名 `app.lecalc.calculator`，versionCode 18 / versionName 1.17）、AAB 148,130,868 字节（约 141.3 MiB；SHA-256 `D9F36085225D7F9979A51C593753E53AB3B2B14B06057A7884BC0E766F521813`），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`；`aapt2` 确认 application-label `LeCalc`、Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。相对 v1.16 的 163,569,824 字节，本版减少 15,954,637 字节（约 15.2 MiB / 9.8%），来自 ORT 单运行时去重和未使用状态栏插件清理；模型和字体未改变。v1.4 曾出现本地 `android/app/src/main/assets/public` 残留旧 Web 资源导致包体偏大；升级前请删除该生成目录并重新同步。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
 - 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建；`v1.1`、`v1.2`、`v1.3`、`v1.4`、`v1.5`、`v1.6`、`v1.7`、`v1.8`、`v1.9`、`v1.10`、`v1.11`、`v1.12`、`v1.13`、`v1.14`、`v1.15`、`v1.16` 标签自动发布 Release，v1.16 标签 run 52910861320 全步骤成功；v1.15 标签 run 52896881967 也全步骤成功；v1.14 标签 run 52879585525 也全步骤成功）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
 - 最新发布：[v1.16](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.16) 附件 `LeCalc-1.16.apk`（163,569,816 字节，约 156.0 MiB；SHA-256 `4D9C3C652AD66F498CBE4CDE2ED866B7713F1BC39B4FE323F829FF57322D25BF`，由 CI 用 GitHub Secrets 中的密钥签名构建，含扫描/手写模型；本地 clean 构建 163,569,824 字节，仅差 8 字节）；此前 [v1.15](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.15) 附件 `LeCalc-1.15.apk`（163,568,280 字节，约 156.0 MiB；SHA-256 `B12A0B6A61ED7798F7AB9B13CEFA4BB3C68A40C2E15ABB80F2AFD09F7E0C4888`）、[v1.14](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.14) 附件 `LeCalc-1.14.apk`（163,520,016 字节，约 155.9 MiB；SHA-256 `A2BC82AD2F5BEFA3CBB0D702548B6849526D4C2C3A6E76BC6D8B61AD2FF3588E`）；[v1.13](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.13) 附件 `LeCalc-1.13.apk`（163,519,824 字节）、[v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12) 附件 `LeCalc-1.12.apk`（163,519,660 字节）、[v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11) 附件 `LeCalc-1.11.apk`（163,519,324 字节）、[v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10) 附件 `LeCalc-1.10.apk`（163,513,000 字节）、[v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9) 附件 `LeCalc-1.9.apk`（163,513,132 字节）、[v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8) 附件 `LeCalc-1.8.apk`（163,512,328 字节）、[v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7) 附件 `LeCalc-1.7.apk`（163,512,288 字节）、[v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6) 附件 `LeCalc-1.6.apk`（163,512,104 字节）、[v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5) 附件 `LeCalc-1.5.apk`（163,511,312 字节）、[v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4) 附件 `LeCalc-1.4.apk`（163,509,528 字节）、[v1.3](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.3)、[v1.2](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.2)、[v1.1](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.0) 保留旧包。
 - 线上站点：<https://lelandycrain.github.io/LeCalc/> 已部署 v1.16 构建（commit `481e00a`，主 JS `assets/index-BY66FPol.js` 含 `LeCalc v1.16`、`deepseek-flash` 与 OCR 核对警告；Pages run 52910849462 成功）。

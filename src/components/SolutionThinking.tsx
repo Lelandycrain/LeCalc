@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
-import type { SolutionGuide } from '../math/solutionGuide';
+import type { SolutionGuide } from '../core/math/solutionGuide';
 import { MathFormula } from './MathFormula';
 
 interface SolutionThinkingProps {

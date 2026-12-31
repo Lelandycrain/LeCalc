@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sampleGraph } from '../math/client';
-import { substituteVariables } from '../notes/variables';
-import type { AngleMode, SampledCurve } from '../math/types';
+import { substituteVariables } from '../core/notes/variables';
+import type { AngleMode, SampledCurve } from '../core/math/types';
 import { useResolvedTheme } from '../app/theme';
 import { useAppStore } from '../store/appStore';
-import { userFunctionsSignature } from '../math/userFunctions';
+import { userFunctionsSignature } from '../core/math/userFunctions';
 
 interface NoteGraphProps {
   latex: string;

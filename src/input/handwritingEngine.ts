@@ -1,5 +1,5 @@
 import { assetUrl } from '../lib/platform';
-import { normalizeRecognizedLatex } from './latexText';
+import { normalizeRecognizedLatex } from '../core/input/latexText';
 
 export interface RecognitionStroke {
   points: Array<{ x: number; y: number }>;

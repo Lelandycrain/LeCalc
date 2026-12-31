@@ -8,6 +8,7 @@
  * same server. Nothing is published or installed by this command.
  */
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
@@ -97,9 +98,17 @@ function runNode(label, scriptPath, args = [], extraEnv = {}) {
 }
 
 try {
+  if (!runNode('architecture boundaries', path.join(root, 'scripts', 'check-architecture.mjs'))) throw new Error('architecture check failed');
   if (!runPnpm('typecheck', ['typecheck'])) throw new Error('typecheck failed');
   if (!runPnpm('unit tests', ['test'])) throw new Error('unit tests failed');
   if (!runPnpm('web build', ['build'])) throw new Error('build failed');
+  const distAssets = path.join(root, 'dist', 'assets');
+  const emittedOrt = fs.readdirSync(distAssets).filter(name => /^ort-wasm-.*\.wasm$/.test(name));
+  const sharedOrt = fs.readdirSync(path.join(root, 'dist', 'ort')).filter(name => name.endsWith('.wasm'));
+  if (emittedOrt.length || sharedOrt.length !== 1) {
+    throw new Error('unexpected ORT wasm layout: bundled=' + emittedOrt.join(',') + ' shared=' + sharedOrt.join(','));
+  }
+  console.log('ORT_ASSETS single shared=' + sharedOrt[0]);
 
   console.log('\n=== start isolated preview on ' + baseURL + ' ===');
   preview = spawn(process.execPath, [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CornerDownLeft, LineChart, Share2 } from 'lucide-react';
-import type { MathSuccess } from '../math/types';
-import { buildSharePayloadFromResult, hasUsefulApprox, markdownForFormula, pickResultForm } from '../lib/formats';
+import type { MathSuccess } from '../core/math/types';
+import { buildSharePayloadFromResult, hasUsefulApprox, markdownForFormula, pickResultForm } from '../core/domain/formats';
 import { useAppStore } from '../store/appStore';
 import { MathFormula } from './MathFormula';
 import { CopyMenu, type CopyOption } from './CopyMenu';
-import { displayExponent, groupForDisplay } from '../math/format';
+import { displayExponent, groupForDisplay } from '../core/math/format';
 
 interface ResultDisplayProps {
   result: MathSuccess;

@@ -6,12 +6,12 @@ import { MathKeypad } from '../input/MathKeypad';
 import { MathInputTools } from '../input/MathInputTools';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { sampleGraph } from '../math/client';
-import { traceCurveAtX } from '../math/trace';
+import { traceCurveAtX } from '../core/math/trace';
 import { downloadBlob } from '../lib/platform';
 import { useAppStore, type GraphExpression, type GraphViewport } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { useResolvedTheme } from '../app/theme';
-import type { SampledCurve } from '../math/types';
+import type { SampledCurve } from '../core/math/types';
 
 interface Point { x: number; y: number | null; }
 interface Size { width: number; height: number; }

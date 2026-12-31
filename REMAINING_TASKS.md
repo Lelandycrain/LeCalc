@@ -1,11 +1,26 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2026-12-31（第十七轮：v1.16 AI 预设、OCR 识别可靠性与分享接口评估）。
+更新时间：2026-12-31（第十八轮：v1.17 顶层分层、核心复用与 APK 精简）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2026-12-31）
+
+### v1.17 第十八轮（顶层分层、核心抽取与安全 APK 精简）
+
+- **用户决定**：分享只保留系统分享，不再新增微信/朋友圈/QQ 直达接口；上一条分享建议已结案。微信小程序版本评估已记入“现在仍未完成 / 需要继续处理”的 P3 和“待决策”小节，本轮不写小程序代码。
+- **设计原则**：按“稳定领域核心 / 平台适配 / UI”分层，按变化原因而不是按页面划分；纯数学与业务计算保持无状态函数/不可变类型；平台能力留给适配器，不为了 OOP 制造空类。目标是不改 UI 样式、不改持久化、不降低性能地提高复用度，同时独立进行有实测依据的 APK 减包。
+- **核心抽取**：新增 `src/core`。纯模块迁移到 `src/core/math`（evaluate/errors/format/graph/iteratedIntegrals/mathjson/percent/solutionGuide/trace/types/userFunctions 及其测试）、`src/core/domain`（programmer/convertTools/formats 及测试）、`src/core/input`（latexText/scanCrop/handwritingGeometry 及测试）、`src/core/notes`（variables）；Web Worker 客户端/worker 留在 `src/math`，平台/UI 文件留在原处。
+- **模型与 AI**：领域类型从 store 移到 `src/core/model/app.ts`；store 重新导出类型以保持现有页面导入，formats 不再反向依赖 store。AI 拆为 `src/core/ai/{types,config,protocol}.ts`（预设、默认配置、请求体、响应/JSON/SSE 解析、测试请求）与 `src/lib/aiSolver.ts` 的 fetch/SSE 传输门面；页面与测试 API 保持兼容。
+- **去重与简化**：数学键盘布局/分类数据抽到 `src/core/input/keypadLayout.ts`（React 组件仍负责渲染和事件）；历史来源标签收拢为 `HISTORY_SOURCE_LABEL` 单一来源；`src/store/appStore.ts` 不再定义领域模型类型；新增 `scripts/check-architecture.mjs` 检查 core 不导入 React/Capacitor/Zustand/DOM/浏览器存储，并接入 `verify:all` 和 PR CI。
+- **APK 安全减包（已做）**：
+  - ORT 统一到 1.31.1（`pnpm-workspace.yaml` override），消除 `@huggingface/transformers` 传递的 ORT 1.22 重复运行时；扫描 `MfrRecognizer.load` 与手写引擎都显式指向 `public/ort`，Vite 插件删除默认输出的重复 hashed wasm；删除未使用的非 JSEP `ort-wasm-simd-threaded.{mjs,wasm}`。
+  - 移除未使用的 `@capacitor/status-bar` 依赖；`@capacitor/camera` 虽未在源码导入，但为避免没有真机验证就影响 WebView `<input capture>` 拍照，**本轮保留**，待真机确认后再决定。
+  - 没有删除模型、没有改字体、没有改 CSS/JSX 结构、没有改持久化 schema；PWA 预缓存从 188 项降为 184 项。
+- **验证**：`pnpm architecture:check` 通过；`pnpm verify:all --rounds=2` 全部通过（见下方 v1.17 验证记录）；扫描和手写真实离线测试仍通过。Android release APK/AAB 本地 clean 构建已完成（见下）；CI/Release 待补。
+- **Android 本地构建**：clean 重建 `LeCalc-1.17.apk` 147,615,187 字节（约 140.8 MiB，SHA-256 `D707E44DA244D4805868439F086E13F7D67D72E8A448BDB1BC130EE41227AA7F`）；`app-release.aab` 148,130,868 字节（约 141.3 MiB，SHA-256 `D9F36085225D7F9979A51C593753E53AB3B2B14B06057A7884BC0E766F521813`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 通过；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 18 / versionName 1.17；权限仍为 INTERNET / CAMERA / VIBRATE（相机插件未移除）。相对 v1.16 的 163,569,824 字节，APK 减少 15,954,637 字节（约 15.2 MiB / 9.8%）；审计脚本确认 `ORT_WASM_COUNT 1`。
+- **CI/Release**：待推送 `v1.17` 标签后补充。
 
 ### v1.16 第十七轮（AI 默认预设、OCR 识别可靠性与分享接口评估）
 
@@ -223,8 +238,52 @@
 | P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
 | P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4)（`LeCalc-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。v1.5 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5)（`LeCalc-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`）；Pages 部署成功。v1.6 标签 run 52673446838 全步骤成功并发布 [Release v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6)（`LeCalc-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`）；Pages 部署成功。v1.7 标签 run 52677193498 全步骤成功并发布 [Release v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7)（`LeCalc-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`）；Pages 部署成功。v1.8 标签 run 52681014318 全步骤成功并发布 [Release v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8)（`LeCalc-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`）；Pages 部署成功。v1.9 标签 run 52691603034 全步骤成功并发布 [Release v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9)（`LeCalc-1.9.apk` 163,513,132 字节，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`）；Pages 部署成功。v1.10 标签 run 52697945607 全步骤成功并发布 [Release v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10)（`LeCalc-1.10.apk` 163,513,000 字节，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`）；Pages 部署成功。v1.11 标签 run 52704941880 全步骤成功并发布 [Release v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11)（`LeCalc-1.11.apk` 163,519,324 字节，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`）；Pages 部署成功。v1.12 标签 run 52713131465 全步骤成功并发布 [Release v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12)（`LeCalc-1.12.apk` 163,519,660 字节，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`）；Pages 部署成功。 |
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
+| P3 | 微信小程序版本（待决策） | **仅记录评估，尚未开始，后续由用户决定。** 不能把现有页面直接用 web-view 套壳：个人类型小程序不支持 web-view，业务域名还需要 ICP 备案。核心风险是 MathLive/KaTeX DOM 渲染不可用、数学库可能有小程序禁止的 eval/new Function、单包 2 MB/总包 30 MB、121 MB 本地 OCR 模型无法直接入包，以及云 AI 请求域名白名单。先做 2–4 天 POC（0.3–0.6M token）验证数学核心、公式显示、分包、分享和请求，再决定是否做核心工具版（1.5–3M token，3–5 周）；详见下方评估。 |
+
+### 待决策：微信小程序版本（2026-12-31 评估）
+
+**结论：可以做，但不建议直接做全功能移植；先做 POC，再决定核心工具版。** 现有 Web/Android 的 UI、React 组件、MathLive、KaTeX DOM、Capacitor/IndexedDB、ONNX OCR 运行时都不能直接搬；纯数学、程序员、换算、格式化、AI 协议和部分输入几何逻辑可优先考虑复用。本轮不实现小程序，不改分享（分享只保留系统分享）。
+
+**优点**
+
+- 微信内独立入口，无需安装 APK，iOS 也可用；原生支持分享给好友和朋友圈（onShareAppMessage / onShareTimeline）。
+- 无需携带 156 MB APK；纯计算核心可脱离模型运行。
+- 长期可将纯领域核心抽为共享包，供 Web/Android、小程序和测试共用。
+
+**缺点与平台限制（需在立项前确认）**
+
+- 小程序没有 DOM；MathLive 自定义元素和当前 KaTeX HTML/CSS 渲染不能原样运行，数学键盘、公式渲染、结果展示都要重写。
+- 小程序禁止 eval 和 new Function；当前 Compute Engine/Nerdamer 原始依赖中可见这类用法，Web 构建是否已裁剪仍需实测。若无法兼容，只能替换引擎或改服务端计算。
+- 官方当前限制：整个小程序所有分包不超过 30 MB，单个主包/分包不超过 2 MB；扫描/手写模型约 121 MB，不能直接入包，且本地文件（200 MB）能下载不等于能在 WXWebAssembly 中运行。
+- 小程序网络请求只能访问已配置的 HTTPS 域名且需 ICP 备案；自定义 API 地址无法保留，国外 AI 服务可能无法使用；需要自己的服务器代理时会增加成本和隐私问题。
+- 没有 Service Worker；离线能力不能与当前 PWA/Android 完整对齐。云 AI 仍需网络。
+- 需要单独维护 UI 和测试（微信开发者工具、真机；现有 Playwright 不能覆盖小程序 UI），后续每个功能要双端维护。
+- 个人主体不能用 web-view；上线需微信公众平台注册、备案、服务类目和审核。企业 web-view 仍要求业务域名 ICP 备案，且体验不如原生。
+
+**复杂度、token 与耗时估算（开发阶段输入+输出，粗略，不含注册/备案/审核等待）**
+
+| 方案 | 范围 | 复杂度 | Token 预估 | 开发+调试耗时 | 评价 |
+| --- | --- | --- | --- | --- | --- |
+| POC 验证 | 抽取数学/程序员/换算核心，验证无 eval、公式显示、2 MB 分包、分享和请求 | 中低 | 0.3–0.6M | 2–4 天 | 先做，失败及时止损 |
+| 核心工具版 | 计算、程序员、求解、换算、历史、设置、自研数学键盘/公式显示、原生分享；不含 OCR/手写/笔记/绘图/完整云 AI | 中高 | 1.5–3M | 3–5 周 | 最现实的可发布版本 |
+| 标准版 | 核心版 + 绘图 + 简化笔记 + 只支持可备案域名及国内云 AI | 高 | 3–6M | 6–10 周 | 双端维护成本明显增加 |
+| 全功能版 | 本地扫描/手写模型、完整离线、全部云 AI/自定义中转 | 很高，部分高风险 | 8–15M 起，可能更高 | 3–6 个月以上 | 不建议现在做，可能受模型体积、WXWebAssembly/ORT 适配和审核限制 |
+
+**建议**：先做 POC（2–4 天，0.3–0.6M token）。POC 通过后优先做核心工具版；OCR/手写、笔记、绘图和完整云 AI 留到后续版本。若只是想在微信用得更顺，现有 PWA + 系统分享已足够；小程序的主要价值是微信内独立入口，不是分享能力。
+
+**待用户确认**：① 是否先做 POC；② 个人还是企业主体；③ 第一版必须包含哪些工作区；④ 扫描/手写是否必须；⑤ 是否接受注册、备案、审核；⑥ 是否接受一个只做核心功能、不是全功能的版本。确认前不写小程序代码。
 
 ## 本轮验证结果
+
+### v1.17 第十八轮
+
+- `pnpm architecture:check`：`ARCHITECTURE_OK core files=33 bare imports=@cortex-js/compute-engine,nerdamer,vitest`。
+- 单元测试：93 项全部通过（13 个文件）；AI 预设/迁移、OCR 归一化/质量判断、数学纯核心测试均已随模块迁移并通过。
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（独立预览服务器、端口 31430 的本次运行）。通过 architecture、typecheck、unit、build、ORT 资产断言、Playwright 27 项 × 2 轮、中文/English 各 126 项布局（共 252）和离线/模型测试。
+- OCR/手写：最终构建中扫描 `x + 1 = 2` 与手写模型推理仍在真实断网下通过；扫描与手写使用同一份 JSEP ORT 运行时和 `public/ort` 的单一 wasm。
+- 截图：v1.17 已重新拍摄，页面样式、布局、字体不变（仅版本页脚/关于文本变化）；所有截图仍为浅色、按标签顺序。
+- Android 本地构建：clean 生成 `LeCalc-1.17.apk` 147,615,187 字节（SHA-256 `D707E44DA244D4805868439F086E13F7D67D72E8A448BDB1BC130EE41227AA7F`）和 `app-release.aab` 148,130,868 字节（SHA-256 `D9F36085225D7F9979A51C593753E53AB3B2B14B06057A7884BC0E766F521813`）；`apksigner`/`aapt2` 通过，模型 12 项，API 权限仍为 INTERNET/CAMERA/VIBRATE。相对 v1.16 减少 15,954,637 字节（约 15.2 MiB / 9.8%）；`audit-android-bundle.mjs` 显示 `ORT_WASM_COUNT 1`、模型 110.79 MB、字体 16.42 MB 未变。
+- CI/Release：待推送 `v1.17` 标签后补充。
 
 ### v1.16 第十七轮
 

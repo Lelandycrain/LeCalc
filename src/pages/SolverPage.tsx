@@ -9,9 +9,9 @@ import { ResultDisplay } from '../components/ResultDisplay';
 import { SolutionThinking } from '../components/SolutionThinking';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { solve } from '../math/client';
-import { translateError } from '../math/errors';
-import { fail, type MathFailure } from '../math/types';
-import { buildSolutionGuide, type SolutionGuide } from '../math/solutionGuide';
+import { translateError } from '../core/math/errors';
+import { fail, type MathFailure } from '../core/math/types';
+import { buildSolutionGuide, type SolutionGuide } from '../core/math/solutionGuide';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 

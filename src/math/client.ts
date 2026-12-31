@@ -1,4 +1,4 @@
-import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from './types';
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from '../core/math/types';
 import type { MathWorkerRequest, MathWorkerResponse } from './math.worker';
 
 interface Pending {

@@ -4,7 +4,7 @@ import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { useToastStore } from '../store/toastStore';
 import { recognizeStrokes, releaseHandwritingEngine } from './handwritingEngine';
-import { clientToHandwritingPoint, HANDWRITING_LOGICAL_WIDTH } from './handwritingGeometry';
+import { clientToHandwritingPoint, HANDWRITING_LOGICAL_WIDTH } from '../core/input/handwritingGeometry';
 import { isNative } from '../lib/platform';
 
 interface HandwritingStroke {

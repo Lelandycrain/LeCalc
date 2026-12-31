@@ -1,6 +1,6 @@
-import { calculateLatex, inputTextFromLatex, solveLatex } from './evaluate';
-import { sampleGraphExpressions } from './graph';
-import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from './types';
+import { calculateLatex, inputTextFromLatex, solveLatex } from '../core/math/evaluate';
+import { sampleGraphExpressions } from '../core/math/graph';
+import type { AngleMode, MathOutcome, SampledCurve, SolveOptions, UserFunction } from '../core/math/types';
 
 interface GraphViewportPayload {
   xMin: number;

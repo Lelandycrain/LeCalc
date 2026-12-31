@@ -21,7 +21,7 @@ import {
   type NumBase,
   type ProgrammerToken as Token,
   type ShiftMode
-} from '../lib/programmer';
+} from '../core/domain/programmer';
 import { newId, useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 

@@ -9,7 +9,7 @@ import {
   type BaseValue,
   type CustomToolId,
   type MortgageMethod
-} from '../lib/convertTools';
+} from '../core/domain/convertTools';
 
 function parseNum(raw: string): number | null {
   const cleaned = raw.replace(/[,，\s]/g, '');

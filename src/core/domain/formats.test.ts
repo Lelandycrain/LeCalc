@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex, recognizedLatexQuality } from '../input/latexText';
 import type { HistoryEntry, MathSuccess } from '../math/types';
-import type { NotePage } from '../store/appStore';
+import type { NotePage } from '../model/app';
 
 const result: MathSuccess = {
   ok: true, kind: 'number', exactLatex: '\\frac{1}{3}', exactPlain: '1/3',

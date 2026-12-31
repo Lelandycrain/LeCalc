@@ -1,123 +1,17 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { openDB } from 'idb';
-import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../math/types';
+import type { AngleMode, HistoryEntry, MathSuccess, UserFunction } from '../core/math/types';
 import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
-import type { BitWidth, NumBase, ShiftMode } from '../lib/programmer';
+import type { BitWidth, NumBase, ShiftMode } from '../core/domain/programmer';
 import { getLanguage } from '../i18n/language';
+import type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+import { DEFAULT_PROGRAMMER_STATE } from '../core/model/app';
+export type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+export { DEFAULT_PROGRAMMER_STATE } from '../core/model/app';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
-export type ThemeSetting = 'system' | 'light' | 'dark';
-export type CopyFormat = 'plain' | 'latex' | 'markdown-inline' | 'markdown-block';
-export type MarkdownDelimiter = 'dollar' | 'paren';
-
-export interface Settings {
-  theme: ThemeSetting;
-  angleMode: AngleMode;
-  digits: number;
-  defaultCopyFormat: CopyFormat;
-  markdownDelimiter: MarkdownDelimiter;
-  haptics: boolean;
-  solverComplex: boolean;
-}
-
-export interface GraphExpression {
-  id: string;
-  latex: string;
-  color: string;
-  visible: boolean;
-}
-
-export interface GraphViewport {
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}
-
-export interface StoredUserFunction extends UserFunction {
-  id: string;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface Stroke {
-  points: Array<{ x: number; y: number; pressure?: number }>;
-}
-
-export interface InkData {
-  width: number;
-  height: number;
-  strokes: Stroke[];
-}
-
-export interface NoteBlock {
-  id: string;
-  type: 'text' | 'math' | 'graph' | 'ink';
-  text?: string;
-  latex?: string;
-  result?: MathSuccess | null;
-  computeError?: string | null;
-  /** LaTeX expressions plotted by a graph block. */
-  graphExpressions?: string[];
-  ink?: InkData;
-}
-
-export interface NotePage {
-  id: string;
-  title: string;
-  blocks: NoteBlock[];
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface ShareCardData {
-  expressionLatex: string;
-  resultLatex: string;
-  label: '=' | '≈';
-  source: string;
-  expressionPlain?: string;
-  resultPlain?: string;
-  hasResult?: boolean;
-}
-
-export interface SharePayload {
-  title: string;
-  plain: string;
-  markdown: string;
-  latex?: string;
-  card?: ShareCardData;
-}
-
-export interface SolveState {
-  latex: string;
-  result: MathSuccess | null;
-  complex: boolean;
-  variable: string;
-}
-
-export interface ProgrammerMemoryEntry {
-  id: string;
-  value: string;
-}
-
-export interface ProgrammerState {
-  inputBase: NumBase;
-  width: BitWidth;
-  shiftMode: ShiftMode;
-  carry: 0 | 1;
-  memory: ProgrammerMemoryEntry[];
-}
-
-export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
-  inputBase: 10,
-  width: 64,
-  shiftMode: 'arithmetic',
-  carry: 0,
-  memory: []
-};
-
 export interface PersistedState {
   settings: Settings;
   calcLatex: string;
