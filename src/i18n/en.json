@@ -1659,5 +1659,16 @@
   "LeCalc v1.16 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.16 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models.",
   "尚未配置：填写 API Key 后即可使用": "Not configured yet: enter your API key to continue",
   "还没有配置 AI 服务。在右侧（手机上是下方）“AI 模型配置”中填写 API Key 后即可使用。": "No AI service configured yet. Enter your API key under “AI model settings” on the right (below on mobile) to get started.",
-  "LeCalc v1.17 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.17 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
+  "LeCalc v1.17 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.17 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models.",
+  "截屏取题": "Capture screen",
+  "粘贴图片": "Paste image",
+  "屏幕截图没有成功，请确认浏览器允许捕获，或直接按 Ctrl+V 粘贴截图。": "Screen capture failed. Allow capture in the browser, or press Ctrl+V to paste a screenshot.",
+  "当前浏览器不能直接读取剪贴板图片，请直接按 Ctrl+V 粘贴。": "This browser cannot read an image from the clipboard directly. Press Ctrl+V to paste.",
+  "剪贴板里没有图片；请先截图，或按 Ctrl+V 粘贴。": "There is no image in the clipboard. Take a screenshot or press Ctrl+V.",
+  "无法读取剪贴板图片，请直接按 Ctrl+V 粘贴。": "Could not read an image from the clipboard. Press Ctrl+V to paste.",
+  "图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。桌面可截屏或按 Ctrl+V 粘贴；Android 请用系统截图后从相册选择。": "For multiple or side-by-side formulas, use Auto-split or drag a selection; use Four-corner perspective if the image is skewed. On desktop you can capture the screen or press Ctrl+V to paste; on Android take a system screenshot and choose it from the gallery.",
+  "三元方程组": "Three-variable system",
+  "方程组用花括号、cases 环境或逗号分隔输入；可点“三元方程组”查看模板。": "Enter systems with braces, a cases environment, or commas; tap the three-variable system example for a template.",
+  "组合示例：f(x^2)、(f(x))^2、g(f(x))、f(3)+g(4)；多个函数请分别保存，函数名和参数目前是单个字母。": "Composition examples: f(x^2), (f(x))^2, g(f(x)), f(3)+g(4). Save multiple functions one at a time; function names and parameters are currently single letters.",
+  "LeCalc v1.18 · 自然书写、符号求解、绘图、数学笔记与多格式分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.18 · Natural math input, symbolic solving, plotting, math notes, and multi-format sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed formula scanning and handwriting recognition run on local ONNX models."
 }

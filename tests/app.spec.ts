@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import fs from 'node:fs';
 
 test.describe('LeCalc core workspaces', () => {
   test('calculator, copy and share work together', async ({ page, context }) => {
@@ -93,6 +94,15 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByRole('button', { name: '等于', exact: true }).click();
     await expect(page.locator('.result-panel__value')).toContainText('9', { timeout: 8000 });
 
+    await page.getByRole('button', { name: /自定义函数/ }).click();
+    await setField('.function-editor math-field', 'g\\left(x\\right)=2x');
+    await page.getByRole('button', { name: /保存函数/ }).click();
+    await expect(page.locator('.function-list')).toContainText('g');
+    await page.keyboard.press('Escape');
+    await setField('.calc-stage math-field', 'g\\left(f\\left(3\\right)\\right)');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('18', { timeout: 8000 });
+
     await page.getByRole('button', { name: '全部清除', exact: true }).click();
     await page.getByRole('tab', { name: '对数', exact: true }).click();
     await page.getByRole('button', { name: '任意底数对数' }).first().click();
@@ -155,6 +165,47 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByRole('button', { name: '透视裁剪并识别', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '退出四角透视', exact: true }).click();
     await expect(page.locator('.scan-quad__handle')).toHaveCount(0);
+  });
+
+  test('scan panel captures a screen frame and pastes an image from the clipboard', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '扫描输入' }).click();
+    await expect(page.getByRole('button', { name: '粘贴图片', exact: true })).toBeVisible();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', {
+        configurable: true,
+        value: async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 640;
+          canvas.height = 240;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('no canvas context');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#111111';
+          ctx.font = '48px serif';
+          ctx.fillText('x + 1 = 2', 40, 140);
+          return canvas.captureStream(1);
+        }
+      });
+    });
+    await page.getByRole('button', { name: '截屏取题', exact: true }).click();
+    await expect(page.locator('.scan-crop img')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: '移除图片', exact: true }).click();
+    await expect(page.locator('.scan-crop img')).toHaveCount(0);
+    const base64 = fs.readFileSync('fixtures/scan-xplus1.png').toString('base64');
+    await page.evaluate((data) => {
+      const binary = atob(data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { read: async () => [{ types: ['image/png'], getType: async () => new Blob([bytes], { type: 'image/png' }) }] }
+      });
+    }, base64);
+    await page.getByRole('button', { name: '粘贴图片', exact: true }).click();
+    await expect(page.locator('.scan-crop img')).toBeVisible({ timeout: 10000 });
   });
 
   test('settings lists offline model packs and can download a pack', async ({ page }) => {
@@ -855,6 +906,18 @@ test.describe('LeCalc core workspaces', () => {
 
     await page.getByLabel('API Key').fill('sk-test');
     await expect(page.locator('.ai-ready')).toContainText('已配置：DeepSeek · deepseek-flash');
+  });
+
+  test('solver provides a three-variable system example and solves it', async ({ page }) => {
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: /三元方程组/ }).first().click();
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+    await expect(page.locator('.solver-result')).toContainText('x');
+    await expect(page.locator('.solver-result')).toContainText('y');
+    await expect(page.locator('.solver-result')).toContainText('z');
   });
 
 });

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, LoaderCircle, ScanLine, SplitSquareHorizontal, Trash2, Wand2 } from 'lucide-react';
+import { Camera, ClipboardPaste, ImagePlus, LoaderCircle, MonitorUp, ScanLine, SplitSquareHorizontal, Trash2, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
 import { assetUrl } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
+import { canCaptureScreen, canReadClipboardImage, captureScreenImage, readClipboardImage } from '../lib/screenCapture';
 import { newId } from '../store/appStore';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex } from '../core/input/latexText';
 import { MODEL_CACHE_NAME } from '../lib/modelPacks';
@@ -242,10 +243,13 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
   const [phase, setPhase] = useState<'idle' | 'loading' | 'recognizing'>('idle');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [captureBusy, setCaptureBusy] = useState(false);
   const toast = useToastStore(state => state.showToast);
   imageRef.current = image;
 
   const busy = phase !== 'idle';
+  const controlsBusy = busy || captureBusy;
+  const captureSupported = canCaptureScreen();
 
   useEffect(() => {
     if (open) return;
@@ -314,6 +318,49 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     event.target.value = '';
     if (!chosen) return;
     void loadChosenFile(chosen);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onPaste = (event: ClipboardEvent) => {
+      if (busy || captureBusy) return;
+      const files = Array.from(event.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'));
+      if (!files.length) return;
+      event.preventDefault();
+      void loadChosenFile(files[0]);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [open, busy, captureBusy]);
+
+  const captureScreen = async () => {
+    if (busy || captureBusy || !captureSupported) return;
+    setCaptureBusy(true);
+    setError(null);
+    try {
+      const file = await captureScreenImage();
+      if (file) await loadChosenFile(file);
+    } catch {
+      setError('屏幕截图没有成功，请确认浏览器允许捕获，或直接按 Ctrl+V 粘贴截图。');
+    } finally {
+      setCaptureBusy(false);
+    }
+  };
+
+  const pasteImage = async () => {
+    if (busy || captureBusy) return;
+    setError(null);
+    if (!canReadClipboardImage()) {
+      toast('当前浏览器不能直接读取剪贴板图片，请直接按 Ctrl+V 粘贴。');
+      return;
+    }
+    try {
+      const file = await readClipboardImage();
+      if (file) await loadChosenFile(file);
+      else toast('剪贴板里没有图片；请先截图，或按 Ctrl+V 粘贴。');
+    } catch {
+      toast('无法读取剪贴板图片，请直接按 Ctrl+V 粘贴。');
+    }
   };
 
   const recognizeBatch = async (targets: ScanRegion[]) => {
@@ -555,11 +602,13 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       </div>
 
       <div className="scan-actions">
-        <button type="button" className="button button--secondary" onClick={() => cameraRef.current?.click()} disabled={busy}><Camera size={17} /> 拍照</button>
-        <button type="button" className="button button--secondary" onClick={() => galleryRef.current?.click()} disabled={busy}><ImagePlus size={17} /> 从相册 / 文件选择</button>
+        <button type="button" className="button button--secondary" onClick={() => cameraRef.current?.click()} disabled={controlsBusy}><Camera size={17} /> 拍照</button>
+        <button type="button" className="button button--secondary" onClick={() => galleryRef.current?.click()} disabled={controlsBusy}><ImagePlus size={17} /> 从相册 / 文件选择</button>
+        {captureSupported && <button type="button" className="button button--secondary" onClick={() => void captureScreen()} disabled={controlsBusy}><MonitorUp size={17} /> 截屏取题</button>}
+        <button type="button" className="button button--secondary" onClick={() => void pasteImage()} disabled={controlsBusy}><ClipboardPaste size={17} /> 粘贴图片</button>
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
         <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
-        <span className="scan-actions__tip">图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。</span>
+        <span className="scan-actions__tip">图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。桌面可截屏或按 Ctrl+V 粘贴；Android 请用系统截图后从相册选择。</span>
       </div>
 
       <div className="scan-body">

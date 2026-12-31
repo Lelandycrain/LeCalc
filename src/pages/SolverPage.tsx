@@ -20,6 +20,7 @@ const EXAMPLES: Array<{ label: string; latex: string }> = [
   { label: '一元一次方程', latex: '2x+3=11' },
   { label: '分式方程', latex: '\\frac{1}{x}+\\frac{1}{x+1}=1' },
   { label: '解方程组', latex: '\\begin{cases}x+y=3\\\\x-y=1\\end{cases}' },
+  { label: '三元方程组', latex: '\\begin{cases}x+y+z=3\\\\x^{2}+y^{2}+z^{2}=5\\\\x^{3}+y^{3}+z^{3}=9\\end{cases}' },
   { label: '解不等式', latex: 'x^{2}<4' },
   { label: '定积分', latex: '\\int_0^{\\pi}\\sin x\\,dx' },
   { label: '极限', latex: '\\lim_{x\\to0}\\frac{\\sin x}{x}' },
@@ -273,7 +274,7 @@ export function SolverPage() {
             <h3>求解约定</h3>
             <ul>
               <li>实数解优先；开启“包含复数解”后也显示 <em>a+bi</em> 根。</li>
-              <li>方程组用花括号、逗号或逗号分隔输入。</li>
+              <li>方程组用花括号、cases 环境或逗号分隔输入；可点“三元方程组”查看模板。</li>
               <li>不定积分不自动补积分常数，定积分与极限会给出精确值。</li>
               <li>无法符号求解时明确提示，不会把数值猜测伪装成解析解。</li>
               <li>先在“函数”面板（或计算页输入 f(x)=… 后按等号）定义函数，求解时会自动代入。</li>

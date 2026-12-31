@@ -17,6 +17,7 @@ import { formatComplex, trimDecimal } from './format';
 import { translateError } from './errors';
 import { findUndefinedFunction, rewriteUserFunctions, UserFunctionError } from './userFunctions';
 import { normalizeIteratedIntegral } from './iteratedIntegrals';
+import { normalizeEquationSystemLatex } from './equationSystems';
 
 const PRECISION = 32;
 const engines = new Map<AngleMode, ComputeEngine>();
@@ -66,7 +67,7 @@ function looksIncomplete(latex: string): boolean {
 function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculator' | 'absolute', functions: readonly UserFunction[] = []): ParsedInput | ReturnType<typeof fail> {
   if (!latex.trim()) return fail('empty');
   const engine = getEngine(angleMode);
-  const prepared = prepareLatexForParsing(latex, percentMode, functions.length ? new Set(functions.map(fn => fn.name)) : undefined);
+  const prepared = normalizeEquationSystemLatex(prepareLatexForParsing(latex, percentMode, functions.length ? new Set(functions.map(fn => fn.name)) : undefined));
   let expr: BoxedExpression;
   try {
     expr = engine.parse(prepared);

@@ -86,6 +86,7 @@ export function FunctionPanel({ open, onClose }: FunctionPanelProps) {
         <p>定义一个或多个变量的函数，例如 <code>f(x)=x^2</code>、<code>g(x,y)=x+y</code>。保存后可在计算、求解、绘图和笔记的公式里直接使用，例如 <code>f(3)</code>、<code>f'(x)</code> 或 <code>f(x)=0</code>。</p>
         <span className="local-badge"><span className="status-pill__dot" /> 函数定义保存在本机</span>
       </div>
+      <p className="panel-hint">组合示例：f(x^2)、(f(x))^2、g(f(x))、f(3)+g(4)；多个函数请分别保存，函数名和参数目前是单个字母。</p>
 
       <div className="function-editor">
         <label className="panel-preview__label" htmlFor="function-draft">定义函数</label>

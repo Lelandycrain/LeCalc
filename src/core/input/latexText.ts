@@ -1,3 +1,5 @@
+import { normalizeEquationSystemLatex } from '../math/equationSystems';
+
 /** Pick one formula from pasted LaTeX or Markdown. */
 export function extractFormulaText(input: string): string | null {
   const text = input.trim();
@@ -111,6 +113,10 @@ export function normalizeRecognizedLatex(input: string): string {
       changed = true;
     }
   }
+  // Multi-row aligned/array output from the OCR model: a title or garbage row
+  // may sit above equations. Keep the equation rows and turn them into a
+  // cases system before the solver sees them. Matrices are left alone.
+  value = normalizeEquationSystemLatex(value, { dropNonRelationRows: true });
   value = value.replace(/\s+/g, ' ').replace(/\^\s*\{\s*/g, '^{').replace(/\s+\}/g, '}').replace(/\s*\^\s*/g, '^').trim();
   return value;
 }

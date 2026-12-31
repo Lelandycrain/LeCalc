@@ -47,6 +47,20 @@ describe('custom function definitions', () => {
     expect(half.exactPlain).toBe('1/4');
   });
 
+  it('composes multiple functions, expressions and powers', () => {
+    const plusOne: UserFunction = { name: 'f', params: ['x'], body: 'x+1' };
+    const twice: UserFunction = { name: 'g', params: ['x'], body: '2x' };
+    const squareCall: UserFunction = { name: 'k', params: ['x'], body: '\\left[f(x)\\right]^{2}' };
+    const composed: UserFunction = { name: 'h', params: ['x'], body: 'f(x^{2})' };
+    expect(calcWith('f(x^{2})', [plusOne, twice]).exactPlain.replace(/\s/g, '')).toContain('x^2+1');
+    expect(calcWith('\\left[f(x)\\right]^{2}', [plusOne, twice]).exactPlain).toContain('x');
+    expect(calcWith('g(f(x))', [plusOne, twice]).exactPlain).toContain('x');
+    expect(calcWith('g(f(2))', [plusOne, twice]).exactPlain).toBe('6');
+    expect(calcWith('f(3)+g(4)', [plusOne, twice]).exactPlain).toBe('12');
+    expect(calcWith('h(2)', [plusOne, composed]).exactPlain).toBe('5');
+    expect(calcWith('k(2)', [plusOne, squareCall]).exactPlain).toContain('9');
+  });
+
   it('supports functions in calculus and solving', () => {
     const derivative = calcWith('\\frac{d}{dx}f(x)', [f], 'RAD');
     expect(derivative.exactLatex).toMatch(/2.*x|x.*2/);

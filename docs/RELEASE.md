@@ -2,24 +2,24 @@
 
 最后更新：2026-12-31。本文件是工程操作手册，不替代法律或应用商店合规意见。
 
-**当前策略（v1.17）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
+**当前策略（v1.18）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
 
 ## 当前版本信息
 
 - 应用名：LeCalc / LeCalc · 数学工作台
 - Android applicationId：`app.lecalc.calculator`
-- versionCode：18，versionName：1.17（见 `android/app/build.gradle`；`package.json` 为 1.17.0）
+- versionCode：19，versionName：1.18（见 `android/app/build.gradle`；`package.json` 为 1.18.0）
 - minSdk 26（Android 8.0），compileSdk / targetSdk 37
 - Web：Vite + PWA；Android：Capacitor 9 WebView 外壳 + 内置 Web 资源与识别模型
 
 ## 发布前阻塞项
 
-1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.17 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。只有真正改为私人使用（仓库私有、下架含权重的公开 Release/网页并清理历史）才通常不再涉及再分发许可；个人使用例外因法域而异，不等于作者许可。上游作者与公开联系渠道见 `public/models/NOTICE.md`（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
+1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.18 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。只有真正改为私人使用（仓库私有、下架含权重的公开 Release/网页并清理历史）才通常不再涉及再分发许可；个人使用例外因法域而异，不等于作者许可。上游作者与公开联系渠道见 `public/models/NOTICE.md`（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
 2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功；v1.2 标签 run 52486961927 通过同一流程发布 [Release v1.2](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.2)（`LeCalc-1.2.apk` 222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`）。
-3. **真机验收**：用户反馈 v1.3 真机验收基本 OK；v1.4 移除语音、新增扫描四角透视/并排分栏、程序员多槽记忆/历史与云端 AI 流式输出，这些新功能尚需在真机上复测。v1.5 修复计算内存浮层并新增 MS、统一历史（程序员/云端 AI）与绘图屏幕键盘，也待真机回归；v1.6 的绘图全曲线追踪、独立键盘固定区块与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数下标/上标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认；v1.13 修复全屏手写笔迹纵向压扁（坐标等比映射），仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 识别效果；v1.14 更名后包名变为 `app.lecalc.calculator`，需在真机确认新 APK 可独立安装、正常启动并访问新仓库更新地址。旧包名应用与数据会保留但不会自动迁移；Web 端旧状态已完成一次性迁移测试。v1.15 的英文界面、平板/横屏布局与分享图片加速需在真机/平板浏览器回归；新的三重积分和英文切换已由自动化测试覆盖。v1.16 的 OCR 可疑结果自动重试/警告和 DeepSeek 默认预设需在真机确认；桌面 Chrome 已用截图中的公式区域复测，并覆盖 AI 预设的端到端用例。v1.17 的模块分层和 ORT 单运行时去重已由桌面、离线和 CI 验证；Android 真机仍需确认扫描/手写正常（相机插件保留）。
+3. **真机验收**：用户反馈 v1.3 真机验收基本 OK；v1.4 移除语音、新增扫描四角透视/并排分栏、程序员多槽记忆/历史与云端 AI 流式输出，这些新功能尚需在真机上复测。v1.5 修复计算内存浮层并新增 MS、统一历史（程序员/云端 AI）与绘图屏幕键盘，也待真机回归；v1.6 的绘图全曲线追踪、独立键盘固定区块与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数下标/上标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认；v1.13 修复全屏手写笔迹纵向压扁（坐标等比映射），仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 识别效果；v1.14 更名后包名变为 `app.lecalc.calculator`，需在真机确认新 APK 可独立安装、正常启动并访问新仓库更新地址。旧包名应用与数据会保留但不会自动迁移；Web 端旧状态已完成一次性迁移测试。v1.15 的英文界面、平板/横屏布局与分享图片加速需在真机/平板浏览器回归；新的三重积分和英文切换已由自动化测试覆盖。v1.16 的 OCR 可疑结果自动重试/警告和 DeepSeek 默认预设需在真机确认；桌面 Chrome 已用截图中的公式区域复测，并覆盖 AI 预设的端到端用例。v1.17 的模块分层和 ORT 单运行时去重已由桌面、离线和 CI 验证；Android 真机仍需确认扫描/手写正常（相机插件保留）。v1.18 的桌面截屏/粘贴、三元方程组示例和多函数组合由 Playwright/单元测试覆盖；Android 原生一键截屏不在本版。
 4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
 5. **应用商店政策（当前不适用）**：若未来上架，需复核第三方模型许可、权限用途与数据安全表。
-6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型：Release APK 163,511,312 字节（约 155.9 MiB）；v1.6 仍为两套模型：Release APK 163,512,104 字节（约 155.9 MiB）；v1.7 仍为两套模型：Release APK 163,512,288 字节（约 155.9 MiB）；v1.8 仍为两套模型：Release APK 163,512,328 字节（约 155.9 MiB）；v1.9 仍为两套模型：Release APK 163,513,132 字节（约 155.9 MiB）；v1.10 仍为两套模型：Release APK 163,513,000 字节（约 155.9 MiB）；v1.11 仍为两套模型：Release APK 163,519,324 字节（约 155.9 MiB）；v1.12 仍为两套模型：Release APK 163,519,660 字节（约 155.9 MiB）；v1.13 仍为两套模型：Release APK 163,519,824 字节（约 155.9 MiB）；v1.14 仍为两套模型：Release APK 163,520,016 字节（约 155.9 MiB；本地 163,520,024 字节，仅差 8 字节）；v1.15 仍为两套模型：Release APK 163,568,280 字节（约 156.0 MiB；本地 clean 构建 163,568,288 字节，仅差 8 字节；SHA-256 见下方 v1.15 验证）；v1.16 仍为两套模型：Release APK 163,569,816 字节（约 156.0 MiB；本地 clean 构建 163,569,824 字节，仅差 8 字节；SHA-256 见下方 v1.16 验证）；v1.17 仍为两套模型：Release APK 147,615,179 字节（约 140.8 MiB；本地 clean 构建 147,615,187 字节，仅差 8 字节；比 v1.16 本地 163,569,824 字节减少 15,954,637 字节，模型与字体未变；SHA-256 见下方 v1.17 验证），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
+6. **包体积**：v1.1 曾将语音与扫描模型改为按需下载（APK 约 57 MB），但自用设备从 GitHub Pages 下载模型不稳定；v1.2 重新内置全部模型；v1.4 移除语音输入与 Whisper 模型，只内置扫描、手写模型；v1.5 保持两套模型：Release APK 163,511,312 字节（约 155.9 MiB）；v1.6 仍为两套模型：Release APK 163,512,104 字节（约 155.9 MiB）；v1.7 仍为两套模型：Release APK 163,512,288 字节（约 155.9 MiB）；v1.8 仍为两套模型：Release APK 163,512,328 字节（约 155.9 MiB）；v1.9 仍为两套模型：Release APK 163,513,132 字节（约 155.9 MiB）；v1.10 仍为两套模型：Release APK 163,513,000 字节（约 155.9 MiB）；v1.11 仍为两套模型：Release APK 163,519,324 字节（约 155.9 MiB）；v1.12 仍为两套模型：Release APK 163,519,660 字节（约 155.9 MiB）；v1.13 仍为两套模型：Release APK 163,519,824 字节（约 155.9 MiB）；v1.14 仍为两套模型：Release APK 163,520,016 字节（约 155.9 MiB；本地 163,520,024 字节，仅差 8 字节）；v1.15 仍为两套模型：Release APK 163,568,280 字节（约 156.0 MiB；本地 clean 构建 163,568,288 字节，仅差 8 字节；SHA-256 见下方 v1.15 验证）；v1.16 仍为两套模型：Release APK 163,569,816 字节（约 156.0 MiB；本地 clean 构建 163,569,824 字节，仅差 8 字节；SHA-256 见下方 v1.16 验证）；v1.17 仍为两套模型：Release APK 147,615,179 字节（约 140.8 MiB；本地 clean 构建 147,615,187 字节，仅差 8 字节；比 v1.16 本地 163,569,824 字节减少 15,954,637 字节，模型与字体未变；SHA-256 见下方 v1.17 验证）；v1.18 仍为两套模型：本地 clean 构建 147,617,763 字节（约 140.8 MiB；比 v1.17 本地 147,615,187 字节增加 2,576 字节，模型与字体未变；CI 附件数据见下方 v1.18 验证），比 v1.3 的 222.6 MB 小约 59 MB（个人自用）。
 
 ## 生成上传密钥（只需一次）
 
@@ -61,7 +61,7 @@
 - 流程：`pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm cap:sync` → 安装 JDK 21 与 Android SDK 37 / Build-Tools 37.0.0 → 写入签名密钥 → `./gradlew :app:assembleRelease :app:bundleRelease` → `apksigner verify` + `sha256sum` → 上传 `LeCalc-Android` artifact。
 - 只有标签构建会创建/更新 GitHub Release 并上传 release APK（`softprops/action-gh-release@v2`）；手动触发只产出 Actions artifact。
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.17 && git push origin v1.17` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCalc/releases/latest> 出现签名 APK。
+- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.18 && git push origin v1.18` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCalc/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.1)，附件 `LeCalc-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
 - v1.17 验证：`v1.17` 标签 run 52925481012 全步骤成功，发布 [Release v1.17](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.17)；附件 `LeCalc-1.17.apk` 147,615,179 字节，SHA-256 `702D0195D9C0A572A64C269016777C68FA5B4C165AE8CE4754D65CE167059EC3`。本地 clean 构建 147,615,187 字节（仅差 8 字节）；比 v1.16 本地 163,569,824 字节减少 15,954,637 字节（约 9.8%）。模型 12 项、字体 16.42 MB 未变；APK 中只有一个共享 JSEP ORT WASM（29.5 MB 原始 / 6.64 MB 压缩）；`apksigner` v2 与 `aapt2` 验证通过；Pages 部署成功（commit `9207d74`，run 52925471082），线上主 JS `assets/index-CdKuBvE8.js` 含 `LeCalc v1.17`。`pnpm verify:all --rounds=2` 已在端口 31430 全部通过。
 - v1.16 验证：`v1.16` 标签 run 52910861320 全步骤成功，发布 [Release v1.16](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.16)；附件 `LeCalc-1.16.apk` 163,569,816 字节，SHA-256 `4D9C3C652AD66F498CBE4CDE2ED866B7713F1BC39B4FE323F829FF57322D25BF`。本地 clean 构建 163,569,824 字节（仅差 8 字节）；Pages 部署成功（commit `481e00a`，run 52910849462），线上主 JS `assets/index-BY66FPol.js` 含 `LeCalc v1.16`、`deepseek-flash` 与 OCR 核对警告。
@@ -86,15 +86,15 @@
 网页端的“下载 Android 版”指向 GitHub Releases 的最新发布，因此发布 Android 版时至少要把签名的 release APK 作为 Release 附件上传（不要上传 `-debug` 包）；AAB 只用于应用商店上传。
 
 - AAB：`android/app/build/outputs/bundle/release/app-release.aab`
-- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 versionName 为 1.17，即 `LeCalc-1.17.apk`；这是自用下载的安装包）
+- APK（发布，签名）：`android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 versionName 为 1.18，即 `LeCalc-1.18.apk`；这是自用下载的安装包）
 - APK（调试）：`android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk`（自动加 `-debug` 后缀，仅供开发/测试，不用于发布）
-- 上传前验证：`apksigner verify --verbose LeCalc-1.17.apk`、`aapt2 dump badging LeCalc-1.17.apk`；`pnpm audit:android` 检查模型/字体/ORT 资产
+- 上传前验证：`apksigner verify --verbose LeCalc-1.18.apk`、`aapt2 dump badging LeCalc-1.18.apk`；`pnpm audit:android` 检查模型/字体/ORT 资产
 
 ## 版本号与更新
 
 每次发布前同时更新：
 
-- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.17 → `LeCalc-1.17.apk`；调试包为 `LeCalc-1.17-debug.apk`）
+- `android/app/build.gradle` 的 `versionCode`（必须递增）与 `versionName`（发布 APK 由 `versionName` 自动生成，例如 1.18 → `LeCalc-1.18.apk`；调试包为 `LeCalc-1.18-debug.apk`）
 - `package.json` 的 `version`
 - README 的版本说明与验证状态
 - 如模型/资源有变，确认 `public/models/NOTICE.md` 与 `scripts/check-offline.mjs` 仍然准确
@@ -142,6 +142,7 @@
 - [x] 生成并备份上传密钥，已配置本地签名与 GitHub Actions Secrets；CI 构建与 v1.1 自动发布已验证；上架 Play 时启用 Play App Signing
 - [x] v1.2 按用户决定撤回 Android 模型按需下载，恢复内置全部模型，并为程序员计算器与 README 截图更新
 - [x] v1.3 对齐 Windows 程序员计算器：NAND/NOR、四种移位模式、进位位、记忆 MS/M+/M−/MR/MC 与快捷键，README 截图再次重拍
+- [x] v1.18：桌面扫描面板新增“截屏取题”（getDisplayMedia）与“粘贴图片”（剪贴板/paste）；新增多行方程组归一化（aligned/array/cases→cases、OCR 标题/乱码行过滤、矩阵保留），修正方程组提示并新增三元方程组示例；多个函数的 f(x²)、[f(x)]²、g(f(x)) 回归测试与组合帮助；不新增 Android 原生截屏权限
 - [x] v1.17：抽取 `src/core` 纯领域核心（math/domain/input/model/ai）并加边界检查；AI 纯协议与传输拆分；键盘/历史标签集中；ORT 统一到 1.31.1 且扫描/手写共用单个 JSEP wasm，移除重复运行时和非 JSEP 文件；移除未使用的 status-bar 插件（相机插件保留）；APK 从 163,569,824 降至 147,615,187 字节（减少 15,954,637 字节 / 9.8%），模型和字体未变
 - [x] v1.16：DeepSeek 预设默认填好 `https://api.deepseek.com` 与 `deepseek-flash`（只需填写 API Key，旧版未改动的空模型 `/v1` 预设自动迁移）；OCR 清理 aligned/array/boxed 包装，可疑结果自动用归一化对比度图重试并给出核对警告与“重试”入口
 - [x] v1.15：三重积分提前微分记号规范化为嵌套积分；分享图片改用系统界面字体、仅嵌入 KaTeX 公式字体（实测约 8.5s→1.2–2.0s）；中文/English 切换与运行时英文词典（1656 条）；768px 平板侧栏、横屏双栏计算器/程序员、18×7 布局矩阵；`verify:all` 多轮自动化与真实断网模型测试；多机协作文档与 PR CI
