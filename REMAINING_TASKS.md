@@ -20,7 +20,7 @@
 - **版本/截图**：`versionCode 16`、`versionName 1.15`、`package.json` 1.15.0；页面/设置页脚为 LeCalc v1.15；全部 README 截图按 v1.15、浅色、标签页顺序重拍。
 - **测试**：单元 88 项（13 文件）；端到端 26 项 × 2 轮（新增三重积分 UI 与英文切换）；布局矩阵中文/English 各 126 项（共 252）全部通过；扩展离线测试全部 PASS。
 - **Android 本地构建**：clean 重建 `LeCalc-1.15.apk` 163,568,288 字节（约 156.0 MiB，SHA-256 `41016F788E22A9895F690A24A9185B5BC895FEEBB42961A9235DC9C7D230E6D3`）；`app-release.aab` 164,091,894 字节（约 156.5 MiB，SHA-256 `69BFA8567EE1AA8B3EB4E712C19B02C102E11B89EEE0049AA45B3BF2492137D8`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过（沿用原上传密钥）；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 16 / versionName 1.15，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- **CI/Release**：待推送 `v1.15` 标签后补充。
+- **CI/Release**：`v1.15` 标签（commit `3cbd7ff`）run 52896881967 全步骤成功，发布 [Release v1.15](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.15)；GitHub 附件 `LeCalc-1.15.apk` 163,568,280 字节，SHA-256 `B12A0B6A61ED7798F7AB9B13CEFA4BB3C68A40C2E15ABB80F2AFD09F7E0C4888`（本地 clean 163,568,288 字节，仅差 8 字节）；Pages run 52896763096 成功，线上主 JS `assets/index-CC9IDQmV.js` 含 `LeCalc v1.15`。较早的 `aca373e` 构建在发现窄屏英文布局问题后于发布前取消，未产生 Release。
 
 ### v1.14 第十五轮（全工程更名 LeCalc：源码、包名、发布物、仓库与工作区）
 
@@ -223,7 +223,7 @@
 - 英文：设置切换后标题/语言属性/侧栏/键盘/设置/扫描/手写/LaTeX/函数面板均无中文残留（默认界面和面板扫描的残留数 0）；英文模式新建笔记标题和示例文本为英文；用户已有中文笔记仍保持中文（旧笔记标题在切换后按用户内容保留）。
 - 截图：README 图库按侧栏标签顺序（计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算，手机端浅色截图殿后）排列，全部浅色主题；新增 `docs/screenshots/cloud-ai.png`、`docs/screenshots/calc-mobile.png`，删除 `calc-mobile-dark.png`。
 - Android 本地构建：用最终 CSS/英文修正重建 Web 并 `cap sync`，clean 生成 `LeCalc-1.15.apk` 163,568,288 字节（约 156.0 MiB，SHA-256 `41016F788E22A9895F690A24A9185B5BC895FEEBB42961A9235DC9C7D230E6D3`）；`app-release.aab` 164,091,894 字节（约 156.5 MiB，SHA-256 `69BFA8567EE1AA8B3EB4E712C19B02C102E11B89EEE0049AA45B3BF2492137D8`）；模型 12 项（`comer`、`pix2text-mfr-1.5`），`apksigner` v2 通过，`aapt2` 确认版本/包名/权限/应用名。
-- CI/Release：待推送 `v1.15` 标签后补充。
+- CI/Release：`v1.15` 标签 run 52896881967 全步骤成功，Release 附件 163,568,280 字节，SHA-256 `B12A0B6A61ED7798F7AB9B13CEFA4BB3C68A40C2E15ABB80F2AFD09F7E0C4888`；Pages run 52896763096 成功，线上主 JS `assets/index-CC9IDQmV.js` 含 `LeCalc v1.15`。
 
 ### v1.14 第十五轮
 
