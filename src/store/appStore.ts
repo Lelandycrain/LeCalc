@@ -6,10 +6,10 @@ import { migratePersistedState, PERSIST_VERSION } from './migrateState';
 import { DEFAULT_AI_SETTINGS, type AiSettings } from '../lib/aiSolver';
 import type { BitWidth, NumBase, ShiftMode } from '../core/domain/programmer';
 import { getLanguage } from '../i18n/language';
-import type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
-import { DEFAULT_PROGRAMMER_STATE } from '../core/model/app';
-export type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
-export { DEFAULT_PROGRAMMER_STATE } from '../core/model/app';
+import type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+import { DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
+export type { CopyFormat, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
+export { DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
 
 export type Workspace = 'calc' | 'solve' | 'graph' | 'notes' | 'convert';
 export interface PersistedState {
@@ -28,6 +28,7 @@ export interface PersistedState {
   functions: StoredUserFunction[];
   ai: AiSettings;
   programmer: ProgrammerState;
+  stats: StatsState;
 }
 
 export interface AppState extends PersistedState {
@@ -49,6 +50,7 @@ export interface AppState extends PersistedState {
   setSolveVariable: (value: string) => void;
   updateAi: (patch: Partial<AiSettings>) => void;
   updateProgrammer: (patch: Partial<ProgrammerState>) => void;
+  updateStats: (patch: Partial<StatsState>) => void;
   addGraphExpression: (latex: string) => string;
   updateGraphExpression: (id: string, patch: Partial<Omit<GraphExpression, 'id'>>) => void;
   removeGraphExpression: (id: string) => void;
@@ -229,6 +231,7 @@ export const useAppStore = create<AppState>()(
       functions: [],
       ai: DEFAULT_AI_SETTINGS,
       programmer: DEFAULT_PROGRAMMER_STATE,
+      stats: DEFAULT_STATS_STATE,
       setHydrated: (value) => set({ hydrated: value }),
       updateSettings: (patch) => set(state => ({ settings: { ...state.settings, ...patch } })),
       setCalcLatex: (value) => set({ calcLatex: value }),
@@ -250,6 +253,7 @@ export const useAppStore = create<AppState>()(
       setSolveVariable: (variable) => set(state => ({ solve: { ...state.solve, variable } })),
       updateAi: (patch) => set(state => ({ ai: { ...state.ai, ...patch } })),
       updateProgrammer: (patch) => set(state => ({ programmer: { ...state.programmer, ...patch } })),
+      updateStats: (patch) => set(state => ({ stats: { ...state.stats, ...patch } })),
       addGraphExpression: (latex) => {
         const state = get();
         const id = newId('graph');
@@ -371,7 +375,8 @@ export const useAppStore = create<AppState>()(
         history: state.history,
         functions: state.functions,
         ai: state.ai,
-        programmer: state.programmer
+        programmer: state.programmer,
+        stats: state.stats
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
@@ -387,6 +392,7 @@ export const useAppStore = create<AppState>()(
           solve: { ...current.solve, ...(p.solve ?? {}) },
           ai: { ...current.ai, ...(p.ai ?? {}) },
           programmer: { ...current.programmer, ...(p.programmer ?? {}) },
+          stats: { ...DEFAULT_STATS_STATE, ...current.stats, ...(p.stats ?? {}) },
           notePages: pages,
           activePageId: p.activePageId && pages.some(page => page.id === p.activePageId) ? p.activePageId : pages[0].id
         };

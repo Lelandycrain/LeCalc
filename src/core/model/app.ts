@@ -1,5 +1,7 @@
 import type { AngleMode, MathSuccess, UserFunction } from '../math/types';
 import type { BitWidth, NumBase, ShiftMode } from '../domain/programmer';
+import type { RegressionType } from '../math/statistics';
+import type { DistributionType } from '../math/distributions';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type CopyFormat = 'plain' | 'latex' | 'markdown-inline' | 'markdown-block';
@@ -109,4 +111,44 @@ export const DEFAULT_PROGRAMMER_STATE: ProgrammerState = {
   shiftMode: 'arithmetic',
   carry: 0,
   memory: []
+};
+
+export type StatsTab = 'data' | 'distribution';
+
+/** Inputs for the statistics workspace; numeric fields stay as text so invalid entries are never lost. */
+export interface StatsState {
+  tab: StatsTab;
+  mode: 'single' | 'dual';
+  frequency: boolean;
+  dataText: string;
+  regression: RegressionType;
+  distributionType: DistributionType;
+  /** Discrete x values (comma/space separated) or the single x for a normal PDF. */
+  xText: string;
+  n: string;
+  p: string;
+  lambda: string;
+  mu: string;
+  sigma: string;
+  lower: string;
+  upper: string;
+  probability: string;
+}
+
+export const DEFAULT_STATS_STATE: StatsState = {
+  tab: 'data',
+  mode: 'single',
+  frequency: false,
+  dataText: '1, 2, 3, 4, 5',
+  regression: 'linear',
+  distributionType: 'normal-pdf',
+  xText: '1.96',
+  n: '10',
+  p: '0.5',
+  lambda: '2',
+  mu: '0',
+  sigma: '1',
+  lower: '',
+  upper: '1.96',
+  probability: '0.975'
 };

@@ -14,7 +14,7 @@ async function pressCalc(page) {
   await page.waitForSelector('.result-panel__value', { timeout: 8000 });
 }
 // Desktop screenshots follow the sidebar workspace order:
-// 计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算. All use the light theme.
+// 计算 → 程序员 → 求解 → 云端 AI → 绘图 → 笔记 → 换算 → 统计. All use the light theme.
 {
   const { context, page } = await newPage(1440, 1000);
   await page.goto('http://127.0.0.1:4173/#/calc', { waitUntil: 'networkidle' });
@@ -71,6 +71,19 @@ async function pressCalc(page) {
   await page.goto('http://127.0.0.1:4173/#/convert', { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/convert.png', fullPage: true });
+
+  await page.goto('http://127.0.0.1:4173/#/stats', { waitUntil: 'networkidle' });
+  await page.waitForSelector('.page--stats');
+  await page.getByRole('button', { name: '双变量', exact: true }).click();
+  await page.getByLabel('统计数据').fill('1 2\n2 4\n3 6\n4 8\n5 10');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/screenshots/stats.png', fullPage: true });
+  await page.getByRole('tab', { name: '概率分布' }).click();
+  await page.getByLabel('分布类型').selectOption('normal-cdf');
+  await page.getByLabel('下限').fill('-1.96');
+  await page.getByLabel('上限').fill('1.96');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/screenshots/stats-distribution.png', fullPage: true });
   await context.close();
 }
 // A light-theme phone screenshot for the responsive layout. The README uses

@@ -7,6 +7,7 @@ import { CloudAiPage } from '../pages/CloudAiPage';
 import { GraphPage } from '../pages/GraphPage';
 import { NotesPage } from '../pages/NotesPage';
 import { ConvertPage } from '../pages/ConvertPage';
+import { StatsPage } from '../pages/StatsPage';
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="graph" element={<GraphPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="convert" element={<ConvertPage />} />
+          <Route path="stats" element={<StatsPage />} />
           <Route path="/" element={<Navigate to="/calc" replace />} />
           <Route path="*" element={<Navigate to="/calc" replace />} />
         </Route>

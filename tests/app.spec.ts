@@ -906,6 +906,16 @@ test.describe('LeCalc core workspaces', () => {
     for (const name of ['2', 'Add', '3', 'Multiply by', '4', 'Equals']) await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
 
+    await page.goto('/#/stats');
+    await expect(page.locator('.page--stats h1')).toHaveText('Statistics');
+    await expect(page.getByRole('tab', { name: 'Data & regression', exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: 'Probability distributions', exact: true }).click();
+    await expect(page.getByLabel('Distribution type')).toBeVisible();
+    await expect(page.locator('.stats-input')).toContainText('Binomial · exactly x');
+    await expect(page.locator('.stats-results')).toContainText('Result');
+
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     const EnglishDialog = page.getByRole('dialog');
     await EnglishDialog.waitFor();
@@ -1162,6 +1172,79 @@ test.describe('LeCalc core workspaces', () => {
     await dialog.locator('.constants-item').click();
     await expect(dialog).toBeHidden();
     await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('299792458');
+  });
+
+  test('statistics workspace computes descriptive stats and regressions from pasted data', async ({ page }) => {
+    await page.goto('/#/stats');
+    await expect(page.locator('.page--stats')).toBeVisible();
+    await expect(page.locator('.page--stats h1')).toHaveText('统计');
+    const results = page.locator('.stats-results');
+    const table = results.locator('.stats-table');
+    await expect(table.locator('tbody tr', { hasText: '平均数' })).toContainText('3');
+    await expect(table.locator('tbody tr', { hasText: '中位数' })).toContainText('3');
+    await expect(results.locator('.stats-summary')).toContainText('权重和 5');
+
+    await page.getByRole('button', { name: '双变量', exact: true }).click();
+    const data = page.getByLabel('统计数据');
+    await data.fill('1 2\n2 4\n3 6\n4 8\n5 10');
+    await expect(page.locator('.stats-regression')).toBeVisible();
+    await expect(page.locator('.stats-coefficients')).toContainText('a = 2');
+    await expect(page.locator('.stats-coefficients')).toContainText('b = 0');
+    await expect(page.locator('.stats-coefficients')).toContainText('决定系数 R² = 1');
+    await expect(page.locator('.stats-regression__equation .math-formula')).toBeVisible();
+    await page.getByLabel('回归模型').selectOption('quadratic');
+    await expect(page.locator('.stats-coefficients')).toContainText('c = 0');
+    await expect(page.locator('.stats-coefficients')).toContainText('a = 0');
+
+    await data.fill('1 2\n3');
+    await expect(page.locator('.stats-input .panel-error')).toContainText('行号：2');
+
+    await page.getByRole('button', { name: '单变量', exact: true }).click();
+    await page.getByLabel('带频数').check();
+    await data.fill('1 2\n2 2');
+    await expect(results.locator('.stats-summary')).toContainText('权重和 4');
+    await expect(results.locator('.stats-table tbody tr', { hasText: '平均数' })).toContainText('1.5');
+
+    await page.getByRole('tab', { name: '概率分布' }).click();
+    await page.getByRole('tab', { name: '数据与回归' }).click();
+    await expect(data).toHaveValue('1 2\n2 2');
+  });
+
+  test('statistics workspace evaluates binomial, normal and Poisson distributions', async ({ page }) => {
+    await page.goto('/#/stats');
+    await page.getByRole('tab', { name: '概率分布' }).click();
+    const result = page.locator('.stats-results');
+    await expect(result.locator('.stats-table')).toContainText('f(1.96)');
+    await expect(result.locator('.stats-table')).toContainText('0.05844094433');
+
+    await page.getByLabel('分布类型').selectOption('binomial-pmf');
+    await page.getByLabel('x 值').fill('2');
+    await page.getByLabel('试验次数 N').fill('5');
+    await page.getByLabel('成功概率 p').fill('0.5');
+    await expect(result.locator('.stats-table')).toContainText('P(X = 2)');
+    await expect(result.locator('.stats-table')).toContainText('0.3125');
+    await page.getByLabel('x 值').fill('6');
+    await expect(result.locator('.panel-error')).toContainText('0 到 N 之间');
+
+    await page.getByLabel('分布类型').selectOption('normal-inv');
+    await page.getByLabel('左侧概率 p').fill('0.975');
+    await expect(result.locator('.stats-table')).toContainText('1.959963985');
+
+    await page.getByLabel('分布类型').selectOption('normal-cdf');
+    await page.getByLabel('下限').fill('-1.96');
+    await page.getByLabel('上限').fill('1.96');
+    await expect(result.locator('.stats-table')).toContainText('0.9500042097');
+
+    await page.getByLabel('分布类型').selectOption('poisson-cdf');
+    await page.getByLabel('x 值').fill('1');
+    await page.getByLabel('平均发生次数 λ').fill('2');
+    await expect(result.locator('.stats-table')).toContainText('0.4060058497');
+
+    await page.reload();
+    await expect(page.locator('.page--stats')).toBeVisible();
+    await expect(page.getByLabel('分布类型')).toHaveValue('poisson-cdf', { timeout: 10000 });
+    await expect(page.getByLabel('x 值')).toHaveValue('1');
+    await expect(page.getByRole('tab', { name: '概率分布' })).toHaveAttribute('aria-selected', 'true');
   });
 
 });

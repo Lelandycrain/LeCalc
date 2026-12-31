@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
-import { ArrowLeftRight, Binary, Calculator, Cloud, Download, History, LineChart, Menu as MenuIcon, NotebookPen, Settings, Sigma } from 'lucide-react';
+import { ArrowLeftRight, Binary, Calculator, ChartColumn, Cloud, Download, History, LineChart, Menu as MenuIcon, NotebookPen, Settings, Sigma } from 'lucide-react';
 import { Brand } from '../components/Brand';
 import { HistoryDrawer } from '../components/HistoryDrawer';
 import { SettingsModal } from '../components/SettingsModal';
@@ -22,7 +22,8 @@ const NAV_ITEMS = [
   { to: '/cloud-ai', label: '云端 AI', icon: Cloud, hint: '用自己的 API Key 讲题' },
   { to: '/graph', label: '绘图', icon: LineChart, hint: '函数与隐式关系' },
   { to: '/notes', label: '笔记', icon: NotebookPen, hint: '会计算的数学笔记' },
-  { to: '/convert', label: '换算', icon: ArrowLeftRight, hint: '单位与货币' }
+  { to: '/convert', label: '换算', icon: ArrowLeftRight, hint: '单位与货币' },
+  { to: '/stats', label: '统计', icon: ChartColumn, hint: '数据、回归与概率分布' }
 ];
 
 const PRIMARY_ITEMS = NAV_ITEMS.filter(item => item.primary);
@@ -95,7 +96,7 @@ export function AppShell() {
           <button type="button" className="rail-action" onClick={() => setSettingsOpen(true)}>
             <Settings size={18} /><span>设置</span>
           </button>
-        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.21</p>
+        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.22</p>
         </div>
       </aside>
 
@@ -151,7 +152,7 @@ export function AppShell() {
             <Settings size={19} /><span><strong>设置</strong><small>外观、角度、数字与离线模型</small></span>
           </button>
         </div>
-        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.21</p>
+        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.22</p>
       </Modal>
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />

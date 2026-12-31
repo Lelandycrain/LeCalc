@@ -19,6 +19,7 @@ const devices = [
 const routes = [
   ['calc', '.page--calc'], ['programmer', '.page--programmer'], ['solve', '.page--solver'],
   ['cloud-ai', '.page--cloud-ai'], ['graph', '.page--graph'], ['notes', '.page--notes'], ['convert', '.page--convert'],
+  ['stats', '.page--stats'],
 ];
 
 await page.goto(baseUrl + '/#/calc');
@@ -89,6 +90,6 @@ if (failures.length) {
   console.log(JSON.stringify(failures, null, 2));
   process.exitCode = 1;
 } else {
-  console.log('PASS: 18 viewports x 7 workspaces (' + language + '), no horizontal overflow, no undersized keys, expected navigation mode.');
+  console.log('PASS: ' + devices.length + ' viewports x ' + routes.length + ' workspaces (' + language + '), no horizontal overflow, no undersized keys, expected navigation mode.');
 }
 await browser.close();
