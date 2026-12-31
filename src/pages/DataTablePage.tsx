@@ -1,6 +1,8 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ClipboardPaste, Copy, Eraser, RefreshCw, Sheet, Trash2 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
+import { Modal } from '../components/Modal';
+import { copyText } from '../lib/platform';
 import {
   TABLE_COLUMNS,
   TABLE_COLUMN_LABELS,
@@ -10,7 +12,10 @@ import {
   createEmptyDataTable,
   createSampleDataTable,
   evaluateDataTable,
-  updateTableCell
+  planTablePaste,
+  serializeTableRange,
+  updateTableCell,
+  usedTableBounds
 } from '../core/math/dataTable';
 
 export function DataTablePage() {
@@ -22,6 +27,14 @@ export function DataTablePage() {
   const address = cellAddress(row, col);
   const raw = dataTable.cells[row]?.[col] ?? '';
   const selected = result.cells[row][col];
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [notice, setNotice] = useState('');
+  const usedRange = useMemo(() => usedTableBounds(dataTable.cells), [dataTable.cells]);
+  const pasteOutcome = useMemo(
+    () => (pasteText.trim() ? planTablePaste(pasteText, dataTable.cells, row, col) : null),
+    [pasteText, dataTable.cells, row, col]
+  );
   const setRaw = (value: string) => updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, value) });
   const copy = () => updateDataTable({ clipboard: { content: raw, row, col } });
   const paste = () => {
@@ -29,6 +42,27 @@ export function DataTablePage() {
     if (!clipboard) return;
     const content = adjustFormulaReferences(clipboard.content, row - clipboard.row, col - clipboard.col);
     updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, content) });
+  };
+  const openBatchPaste = () => {
+    setPasteText('');
+    setPasteOpen(true);
+  };
+  const closeBatchPaste = () => {
+    setPasteOpen(false);
+    setPasteText('');
+  };
+  const applyBatchPaste = () => {
+    if (!pasteOutcome?.ok) return;
+    updateDataTable({ cells: pasteOutcome.plan.cells });
+    setPasteOpen(false);
+    setPasteText('');
+    setNotice('已粘贴所选区域。');
+  };
+  const copyUsedRange = async () => {
+    if (usedRange.rows === 0 || usedRange.cols === 0) return;
+    const text = serializeTableRange(dataTable.cells, usedRange.startRow, usedRange.startCol, usedRange.rows, usedRange.cols);
+    const ok = await copyText(text);
+    setNotice(ok ? '已复制已用区域为 TSV。' : '复制没有成功，请检查剪贴板权限');
   };
   return (
     <div className="page page--table">
@@ -64,12 +98,15 @@ export function DataTablePage() {
         <div className="table-actions">
           <button type="button" className="button button--secondary" onClick={copy}><Copy size={15} /> 复制单元格</button>
           <button type="button" className="button button--secondary" onClick={paste} disabled={!dataTable.clipboard}><ClipboardPaste size={15} /> 粘贴</button>
+          <button type="button" className="button button--secondary" onClick={openBatchPaste}><ClipboardPaste size={15} /> 批量粘贴</button>
+          <button type="button" className="button button--secondary" onClick={() => void copyUsedRange()} disabled={usedRange.rows === 0}><Copy size={15} /> 复制已用区域</button>
           <button type="button" className="button button--secondary" onClick={() => setRaw('')}><Eraser size={15} /> 清空当前</button>
           <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createEmptyDataTable(), clipboard: null })}><Trash2 size={15} /> 清空表格</button>
           <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null })}><RefreshCw size={15} /> 填入示例</button>
         </div>
         {dataTable.clipboard && <p className="table-hint">剪贴板：{cellAddress(dataTable.clipboard.row, dataTable.clipboard.col)}</p>}
-        <p className="table-hint">公式示例：=A1+B1、=SUM(A1:B3)、=$A$1*2。复制公式后粘贴到其他单元格时会自动调整相对引用；$ 锁定列或行。支持的函数：SUM、AVERAGE、MIN、MAX、COUNT、ABS、SQRT、ROUND、MOD。</p>
+        {notice && <p className="table-hint table-notice" role="status">{notice}</p>}
+        <p className="table-hint">公式示例：=A1+B1、=SUM(A1:B3)、=$A$1*2。复制公式后粘贴到其他单元格时会自动调整相对引用；$ 锁定列或行。支持的聚合函数：SUM、AVERAGE、MIN、MAX、COUNT、PRODUCT、MEDIAN；数值函数：ABS、SQRT、ROUND、MOD、POWER、SIGN、FLOOR、CEIL、LN、LOG、EXP（LOG 以 10 为底，LN 为自然对数）。</p>
       </section>
 
       <section className="card table-grid-card" aria-labelledby="table-grid-title">
@@ -115,6 +152,38 @@ export function DataTablePage() {
         </div>
         <p className="table-hint">网格显示计算结果；点击单元格后在上方编辑原始数字或公式。错误单元格会显示“错误”，选中后可见具体原因。</p>
       </section>
+      <Modal
+        open={pasteOpen}
+        onClose={closeBatchPaste}
+        title="批量粘贴"
+        size="lg"
+        footer={<>
+          <button type="button" className="button button--secondary" onClick={closeBatchPaste}>取消</button>
+          <button type="button" className="button button--primary" disabled={!pasteOutcome?.ok} onClick={applyBatchPaste}>粘贴到表格</button>
+        </>}
+      >
+        <p className="panel-hint">从电子表格复制整块单元格后粘贴到这里；支持 TSV（制表符）与 CSV（逗号）文本、带引号的字段和公式。公式的相对引用会按粘贴起点偏移；超出行列上限的内容会被截断。</p>
+        <textarea
+          className="table-paste-area"
+          aria-label="批量粘贴文本"
+          value={pasteText}
+          placeholder="从电子表格复制后粘贴到这里。"
+          spellCheck={false}
+          onChange={event => setPasteText(event.target.value)}
+        />
+        <p className="table-hint"><span>粘贴起点： </span><code>{cellAddress(row, col)}</code></p>
+        {pasteOutcome && !pasteOutcome.ok && <div className="panel-error" role="alert">{pasteOutcome.message}</div>}
+        {pasteOutcome?.ok && (
+          <div className="table-paste-summary">
+            <p className="table-hint"><span>识别格式： </span>{pasteOutcome.plan.delimiter === '\t' ? <span>TSV（制表符）</span> : <span>CSV（逗号）</span>}</p>
+            <p className="table-hint"><span>粘贴区域： </span><code>{cellAddress(pasteOutcome.plan.startRow, pasteOutcome.plan.startCol)}–{cellAddress(pasteOutcome.plan.startRow + pasteOutcome.plan.pastedRows - 1, pasteOutcome.plan.startCol + pasteOutcome.plan.pastedColumns - 1)}</code></p>
+            <p className="table-hint"><span>将粘贴： </span>{pasteOutcome.plan.pastedRows}<span> 行 × </span>{pasteOutcome.plan.pastedColumns}<span> 列</span></p>
+            <p className="table-hint"><span>覆盖非空单元格： </span>{pasteOutcome.plan.overwritten}</p>
+            <p className="table-hint"><span>截断丢弃单元格： </span>{pasteOutcome.plan.truncatedCells}</p>
+            <p className="table-hint"><span>截断（行/列）： </span>{pasteOutcome.plan.truncatedRows} / {pasteOutcome.plan.truncatedColumns}</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

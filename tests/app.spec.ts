@@ -1064,7 +1064,21 @@ test.describe('LeCalc core workspaces', () => {
     await page.locator('.data-cell[data-address="A3"]').click();
     await expect(page.locator('.table-address')).toHaveText('A3');
     await expect(page.getByRole('button', { name: 'Copy cell', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Bulk paste', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy used range', exact: true })).toBeVisible();
     await expect(page.locator('.table-toolbar')).toContainText('Result:');
+    await expect(page.locator('.table-toolbar')).toContainText('PRODUCT, MEDIAN');
+    await expect(page.locator('.table-toolbar')).toContainText('LOG is base 10');
+    await page.getByRole('button', { name: 'Bulk paste', exact: true }).click();
+    const bulkDialog = page.getByRole('dialog');
+    await expect(bulkDialog.getByLabel('Bulk paste text', { exact: true })).toBeVisible();
+    await expect(bulkDialog).toContainText('TSV (tabs) and CSV (commas)');
+    await bulkDialog.getByLabel('Bulk paste text', { exact: true }).fill('1\t2\n3\t4');
+    await expect(bulkDialog).toContainText('TSV (tabs)');
+    await expect(bulkDialog).toContainText('Non-empty cells overwritten:');
+    await expect(bulkDialog.getByRole('button', { name: 'Paste into table', exact: true })).toBeEnabled();
+    await bulkDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(bulkDialog).toBeHidden();
 
     await page.goto('/#/tools');
     await expect(page.locator('.page--tools h1')).toHaveText('Tools');
@@ -1560,6 +1574,72 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('单元格内容')).toHaveValue('21');
     await expect(cell('C1')).toHaveText('107');
     await expect(cell('C2')).toHaveText('321');
+  });
+
+
+  test('data table bulk pastes TSV/CSV, truncates and copies the used range', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/#/table');
+    await expect(page.locator('.page--table')).toBeVisible();
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await page.getByRole('button', { name: '清空表格', exact: true }).click();
+    await expect(cell('A1')).toHaveText('');
+    await cell('B2').click();
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: '粘贴到表格', exact: true })).toBeDisabled();
+    const textarea = dialog.getByLabel('批量粘贴文本', { exact: true });
+    await textarea.fill('2\t=A1+1\n3\t4');
+    await expect(dialog).toContainText('TSV（制表符）');
+    await expect(dialog).toContainText(/将粘贴：\s*2\s*行 ×\s*2\s*列/);
+    await expect(dialog).toContainText(/覆盖非空单元格：\s*0/);
+    await expect(dialog).toContainText(/截断丢弃单元格：\s*0/);
+    await dialog.getByRole('button', { name: '粘贴到表格', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(cell('B2')).toHaveText('2');
+    await expect(cell('C2')).toHaveText('3');
+    await expect(cell('B3')).toHaveText('3');
+    await expect(cell('C3')).toHaveText('4');
+    await cell('C2').click();
+    await expect(page.getByLabel('单元格内容')).toHaveValue('=B2+1');
+    await expect(page.locator('.table-notice')).toContainText('已粘贴所选区域。');
+
+    await page.getByRole('button', { name: '复制已用区域', exact: true }).click();
+    await expect(page.locator('.table-notice')).toContainText('已复制已用区域为 TSV。');
+    const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+    expect(copied).toBe('2\t=B2+1\n3\t4');
+
+    await cell('B2').click();
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const csvDialog = page.getByRole('dialog');
+    await csvDialog.getByLabel('批量粘贴文本', { exact: true }).fill('"5","6"\n7,8');
+    await expect(csvDialog).toContainText('CSV（逗号）');
+    await expect(csvDialog).toContainText(/将粘贴：\s*2\s*行 ×\s*2\s*列/);
+    await expect(csvDialog).toContainText(/覆盖非空单元格：\s*4/);
+    await csvDialog.getByRole('button', { name: '取消', exact: true }).click();
+    await expect(csvDialog).toBeHidden();
+    await expect(cell('C2')).toHaveText('3');
+
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const invalidDialog = page.getByRole('dialog');
+    await invalidDialog.getByLabel('批量粘贴文本', { exact: true }).fill('1\t"broken');
+    await expect(invalidDialog.locator('.panel-error')).toContainText('文本中的引号格式不正确。');
+    await expect(invalidDialog.getByRole('button', { name: '粘贴到表格', exact: true })).toBeDisabled();
+    await invalidDialog.getByRole('button', { name: '取消', exact: true }).click();
+    await expect(invalidDialog).toBeHidden();
+
+    await cell('E45').click();
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const truncatedDialog = page.getByRole('dialog');
+    await truncatedDialog.getByLabel('批量粘贴文本', { exact: true }).fill('7\t8\n9\t10');
+    await expect(truncatedDialog).toContainText(/粘贴区域：\s*E45/);
+    await expect(truncatedDialog).toContainText(/截断丢弃单元格：\s*3/);
+    await expect(truncatedDialog).toContainText(/截断（行\/列）：\s*1 \/ 1/);
+    await truncatedDialog.getByRole('button', { name: '粘贴到表格', exact: true }).click();
+    await expect(truncatedDialog).toBeHidden();
+    await expect(cell('E45')).toHaveText('7');
+    await expect(cell('C2')).toHaveText('3');
   });
 
   test('science tools convert DMS, polar coordinates, recurring decimals and numbers', async ({ page }) => {

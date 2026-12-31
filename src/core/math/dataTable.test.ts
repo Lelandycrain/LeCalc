@@ -8,7 +8,11 @@ import {
   createSampleDataTable,
   evaluateDataTable,
   normalizeDataTable,
+  parseTableText,
+  planTablePaste,
+  serializeTableRange,
   updateTableCell,
+  usedTableBounds,
   type CellResult,
   type DataTableResult
 } from './dataTable';
@@ -90,6 +94,35 @@ describe('data table formulas', () => {
     expect(cell(result, 'C5').value).toBe(10);
   });
 
+  it('supports product, median and numerical helper functions', () => {
+    const result = evaluateInput({
+      A1: '2', A2: '3',
+      B1: '=PRODUCT(A1:A2)', B2: '=PRODUCT(A1:A2,5)', B3: '=MEDIAN(A1:A2)', B4: '=MEDIAN(1,3)', B5: '=MEDIAN(1,2,9)',
+      C1: '=POWER(2,3)', C2: '=SIGN(-5)', C3: '=SIGN(0)', C4: '=FLOOR(-1.2)', C5: '=CEIL(-1.2)',
+      D1: '=LN(EXP(1))', D2: '=LOG(100)', D3: '=LOG(10)', D4: '=EXP(0)', D5: '=FLOOR(2.8)',
+      E1: '=CEIL(2.1)', E2: '=POWER(9,0.5)', E3: '=SIGN(2.5)'
+    });
+    expect(result.errorCount).toBe(0);
+    expect(cell(result, 'B1').value).toBe(6);
+    expect(cell(result, 'B2').value).toBe(30);
+    expect(cell(result, 'B3').value).toBe(2.5);
+    expect(cell(result, 'B4').value).toBe(2);
+    expect(cell(result, 'B5').value).toBe(2);
+    expect(cell(result, 'C1').value).toBe(8);
+    expect(cell(result, 'C2').value).toBe(-1);
+    expect(cell(result, 'C3').value).toBe(0);
+    expect(cell(result, 'C4').value).toBe(-2);
+    expect(cell(result, 'C5').value).toBe(-1);
+    expect(cell(result, 'D1').value).toBe(1);
+    expect(cell(result, 'D2').value).toBe(2);
+    expect(cell(result, 'D3').value).toBe(1);
+    expect(cell(result, 'D4').value).toBe(1);
+    expect(cell(result, 'D5').value).toBe(2);
+    expect(cell(result, 'E1').value).toBe(3);
+    expect(cell(result, 'E2').value).toBe(3);
+    expect(cell(result, 'E3').value).toBe(1);
+  });
+
   it('resolves chains, forward references, blanks and absolute references', () => {
     const result = evaluateInput({ A1: '5', A2: '=A1*2', A3: '=A2+A1', B1: '=B2+1', B2: '4', C1: '=A1+$A$1', D1: '=D2+1', D2: '=E2+1', E2: '3', E4: '=SUM(D2:E2)' });
     expect(cell(result, 'A2').value).toBe(10);
@@ -117,7 +150,8 @@ describe('data table errors and references', () => {
     const result = evaluateInput({
       A1: '=1/0', A2: '=1+', A3: 'abc', A4: '=', A5: '=Z1', B1: '=FOO(1)',
       B2: '=ABS(1,2)', B3: '=ABS(A1:A2)', B4: '=SQRT(-1)', B5: '=AVERAGE(D1:D2)',
-      C1: '=#REF!+1', C2: '=1E3+A1'
+      C1: '=#REF!+1', C2: '=1E3+A1', C3: '=POWER(2)', C4: '=SIGN(A1:A2)', C5: '=LN(0)',
+      D3: '=LOG(-1)', D4: '=POWER(-1,0.5)', D5: '=EXP(1000)'
     });
     expect(cell(result, 'A1').error).toBe('不能除以零。');
     expect(cell(result, 'A2').error).toBe('公式语法错误。');
@@ -131,13 +165,21 @@ describe('data table errors and references', () => {
     expect(cell(result, 'B5').error).toBe('范围中没有可计算的数值。');
     expect(cell(result, 'C1').error).toBe('引用了无效的单元格。');
     expect(cell(result, 'C2').error).toBe('不能除以零。');
+    expect(cell(result, 'C3').error).toBe('参数个数不正确。');
+    expect(cell(result, 'C4').error).toBe('函数的参数必须是数值。');
+    expect(cell(result, 'C5').error).toBe('对数的真数必须大于零。');
+    expect(cell(result, 'D3').error).toBe('对数的真数必须大于零。');
+    expect(cell(result, 'D4').error).toBe('结果不是有限数字。');
+    expect(cell(result, 'D5').error).toBe('结果不是有限数字。');
   });
 
   it('keeps aggregate functions working on empty ranges', () => {
-    const result = evaluateInput({ A1: '=SUM(B1:C2)', A2: '=COUNT(B1:C2)', A3: '=MIN(B1:C2)' });
+    const result = evaluateInput({ A1: '=SUM(B1:C2)', A2: '=COUNT(B1:C2)', A3: '=MIN(B1:C2)', A4: '=PRODUCT(B1:C2)', A5: '=MEDIAN(B1:C2)' });
     expect(cell(result, 'A1').value).toBe(0);
     expect(cell(result, 'A2').value).toBe(0);
     expect(cell(result, 'A3').error).toBe('范围中没有可计算的数值。');
+    expect(cell(result, 'A4').value).toBe(1);
+    expect(cell(result, 'A5').error).toBe('范围中没有可计算的数值。');
   });
 });
 
@@ -159,5 +201,72 @@ describe('data table copy and paste', () => {
     expect(cell(result, 'A3').value).toBe(30);
     const broken = evaluateInput({ A1: '7', A3: adjustFormulaReferences('=A1', -1, 0) });
     expect(cell(broken, 'A3').error).toBe('引用了无效的单元格。');
+  });
+});
+
+describe('data table bulk text', () => {
+  it('parses TSV, CSV, quoted fields and rejects malformed quotes', () => {
+    expect(parseTableText('1\t2\n3\t4')).toEqual({ ok: true, table: { rows: [['1', '2'], ['3', '4']], delimiter: '\t' } });
+    expect(parseTableText('1,2\r\n3,4\r\n')).toEqual({ ok: true, table: { rows: [['1', '2'], ['3', '4']], delimiter: ',' } });
+    expect(parseTableText('a,"b,c","d""e"\n"line\nbreak",2,3')).toEqual({
+      ok: true,
+      table: { rows: [['a', 'b,c', 'd"e'], ['line\nbreak', '2', '3']], delimiter: ',' }
+    });
+    expect(parseTableText('"a\tb"\tc')).toEqual({ ok: true, table: { rows: [['a\tb', 'c']], delimiter: '\t' } });
+    expect(parseTableText('a,"b')).toEqual({ ok: false, message: '文本中的引号格式不正确。' });
+    expect(parseTableText('a,"b"c')).toEqual({ ok: false, message: '文本中的引号格式不正确。' });
+    expect(parseTableText('')).toEqual({ ok: false, message: '请粘贴要导入的 TSV 或 CSV 数据。' });
+  });
+
+  it('plans pastes with formula offsets, overwrite counts and truncation', () => {
+    const current = createEmptyDataTable();
+    current[0][0] = 'old';
+    current[1][1] = 'keep';
+    const outcome = planTablePaste('2\t=A1+1\n3\t=B1+1', current, 1, 1);
+    expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    const plan = outcome.plan;
+    expect(plan).toMatchObject({ startRow: 1, startCol: 1, sourceRows: 2, sourceColumns: 2, pastedRows: 2, pastedColumns: 2, truncatedRows: 0, truncatedColumns: 0, truncatedCells: 0, overwritten: 1 });
+    expect(plan.cells[1][1]).toBe('2');
+    expect(plan.cells[1][2]).toBe('=B2+1');
+    expect(plan.cells[2][1]).toBe('3');
+    expect(plan.cells[2][2]).toBe('=C2+1');
+    expect(plan.cells).toHaveLength(TABLE_ROWS);
+    expect(plan.cells[0][0]).toBe('old');
+    expect(current[1][1]).toBe('keep');
+    const evaluated = evaluateDataTable(plan.cells);
+    expect(evaluated.cells[1][2].value).toBe(3);
+    expect(evaluated.cells[2][2].value).toBe(4);
+
+    const truncated = planTablePaste('7\t8\n9\t10', createEmptyDataTable(), TABLE_ROWS - 1, TABLE_COLUMNS - 1);
+    expect(truncated.ok).toBe(true);
+    if (truncated.ok) {
+      expect(truncated.plan).toMatchObject({ pastedRows: 1, pastedColumns: 1, truncatedRows: 1, truncatedColumns: 1, truncatedCells: 3, overwritten: 0 });
+      expect(truncated.plan.cells[TABLE_ROWS - 1][TABLE_COLUMNS - 1]).toBe('7');
+    }
+    expect(planTablePaste('"bad', createEmptyDataTable(), 0, 0)).toEqual({ ok: false, message: '文本中的引号格式不正确。' });
+  });
+
+  it('finds the used rectangle and serializes quoted TSV', () => {
+    const grid = createEmptyDataTable();
+    grid[1][1] = '2';
+    grid[1][2] = '=B2+1';
+    grid[2][1] = '3';
+    grid[2][2] = '4';
+    expect(usedTableBounds(grid)).toEqual({ startRow: 1, startCol: 1, rows: 2, cols: 2 });
+    expect(usedTableBounds(createEmptyDataTable())).toEqual({ startRow: 0, startCol: 0, rows: 0, cols: 0 });
+    expect(serializeTableRange(grid, 1, 1, 2, 2)).toBe('2\t=B2+1\n3\t4');
+
+    const special = createEmptyDataTable();
+    special[0][0] = '1';
+    special[0][1] = 'a\tb';
+    special[1][0] = '=A1+1';
+    special[1][1] = 'say "hi"\nnow';
+    const serialized = serializeTableRange(special, 0, 0, 2, 2);
+    expect(serialized).toBe('1\t"a\tb"\n=A1+1\t"say ""hi""\nnow"');
+    expect(parseTableText(serialized)).toEqual({
+      ok: true,
+      table: { rows: [['1', 'a\tb'], ['=A1+1', 'say "hi"\nnow']], delimiter: '\t' }
+    });
   });
 });

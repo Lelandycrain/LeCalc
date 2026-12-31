@@ -23,3 +23,10 @@
   .table-editrow { flex-wrap: wrap; }
   .table-actions .button { flex: 1 1 auto; justify-content: center; }
 }
+
+.table-notice { color: var(--accent-deep); font-weight: 600; }
+.table-paste-area { width: 100%; min-height: 190px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.5; resize: vertical; outline: none; }
+.table-paste-area:focus { border-color: var(--accent-ring); box-shadow: 0 0 0 3px var(--accent-ring); }
+.table-paste-summary { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--surface-2); }
+.table-paste-summary .table-hint { margin: 0; }
+.table-paste-summary .table-hint + .table-hint { margin-top: 4px; }

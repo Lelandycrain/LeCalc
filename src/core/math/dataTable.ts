@@ -278,7 +278,7 @@ function finite(value: number): Evaluation {
   return Number.isFinite(value) ? { value, error: null } : { value: null, error: '结果不是有限数字。' };
 }
 
-const AGGREGATE_FUNCTIONS = ['SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT'];
+const AGGREGATE_FUNCTIONS = ['SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'PRODUCT', 'MEDIAN'];
 
 function evaluateNode(node: Node, env: EvalEnv): Evaluation {
   if (node.kind === 'number') return { value: node.value, error: null };
@@ -315,14 +315,21 @@ function evaluateNode(node: Node, env: EvalEnv): Evaluation {
         values.push(evaluated.value ?? 0);
       }
     }
+    // SUM, COUNT and PRODUCT have identity values on empty ranges; the other aggregates need a number.
     if (name === 'COUNT') return finite(values.length);
     if (name === 'SUM') return finite(values.reduce((sum, value) => sum + value, 0));
+    if (name === 'PRODUCT') return finite(values.reduce((product, value) => product * value, 1));
     if (values.length === 0) return { value: null, error: '范围中没有可计算的数值。' };
+    if (name === 'MEDIAN') {
+      const sorted = [...values].sort((left, right) => left - right);
+      const middle = Math.floor(sorted.length / 2);
+      return finite(sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2);
+    }
     if (name === 'AVERAGE') return finite(values.reduce((sum, value) => sum + value, 0) / values.length);
     if (name === 'MIN') return finite(Math.min(...values));
     return finite(Math.max(...values));
   }
-  if (name === 'ABS' || name === 'SQRT' || name === 'ROUND' || name === 'MOD') {
+  if (name === 'ABS' || name === 'SQRT' || name === 'ROUND' || name === 'MOD' || name === 'POWER' || name === 'SIGN' || name === 'FLOOR' || name === 'CEIL' || name === 'LN' || name === 'LOG' || name === 'EXP') {
     if (node.args.some(arg => arg.kind === 'range')) return { value: null, error: '函数的参数必须是数值。' };
     const numbers: number[] = [];
     for (const arg of node.args) {
@@ -331,11 +338,18 @@ function evaluateNode(node: Node, env: EvalEnv): Evaluation {
       if (evaluated.error) return evaluated;
       numbers.push(evaluated.value ?? 0);
     }
-    const validCount = name === 'ROUND' ? numbers.length === 1 || numbers.length === 2 : name === 'MOD' ? numbers.length === 2 : numbers.length === 1;
+    const validCount = name === 'ROUND' ? numbers.length === 1 || numbers.length === 2 : name === 'MOD' || name === 'POWER' ? numbers.length === 2 : numbers.length === 1;
     if (!validCount) return { value: null, error: '参数个数不正确。' };
     if (name === 'ABS') return finite(Math.abs(numbers[0]));
     if (name === 'SQRT') return numbers[0] < 0 ? { value: null, error: '负数不能开平方。' } : finite(Math.sqrt(numbers[0]));
     if (name === 'MOD') return numbers[1] === 0 ? { value: null, error: '不能除以零。' } : finite(numbers[0] % numbers[1]);
+    if (name === 'POWER') return finite(Math.pow(numbers[0], numbers[1]));
+    if (name === 'SIGN') return finite(Math.sign(numbers[0]));
+    if (name === 'FLOOR') return finite(Math.floor(numbers[0]));
+    if (name === 'CEIL') return finite(Math.ceil(numbers[0]));
+    if (name === 'LN') return numbers[0] > 0 ? finite(Math.log(numbers[0])) : { value: null, error: '对数的真数必须大于零。' };
+    if (name === 'LOG') return numbers[0] > 0 ? finite(Math.log10(numbers[0])) : { value: null, error: '对数的真数必须大于零。' };
+    if (name === 'EXP') return finite(Math.exp(numbers[0]));
     const digits = numbers[1] ?? 0;
     if (!Number.isInteger(digits)) return { value: null, error: '参数必须是整数。' };
     const factor = Math.pow(10, Math.max(-12, Math.min(12, digits)));
@@ -436,4 +450,179 @@ export function updateTableCell(cells: string[][], row: number, col: number, val
   const grid = normalizeDataTable(cells);
   grid[row][col] = value;
   return grid;
+}
+
+export type TableDelimiter = '\t' | ',';
+
+export interface ParsedTableText {
+  rows: string[][];
+  delimiter: TableDelimiter;
+}
+
+export type TableTextOutcome =
+  | { ok: true; table: ParsedTableText }
+  | { ok: false; message: string };
+
+export interface TableRange {
+  startRow: number;
+  startCol: number;
+  rows: number;
+  cols: number;
+}
+
+export interface TablePastePlan {
+  cells: string[][];
+  delimiter: TableDelimiter;
+  startRow: number;
+  startCol: number;
+  sourceRows: number;
+  sourceColumns: number;
+  pastedRows: number;
+  pastedColumns: number;
+  truncatedRows: number;
+  truncatedColumns: number;
+  truncatedCells: number;
+  overwritten: number;
+}
+
+export type TablePasteOutcome =
+  | { ok: true; plan: TablePastePlan }
+  | { ok: false; message: string };
+
+function detectTableDelimiter(text: string): TableDelimiter {
+  let tabs = 0;
+  let commas = 0;
+  let inQuotes = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"') {
+      if (inQuotes && text[index + 1] === '"') { index += 1; continue; }
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (inQuotes) continue;
+    if (char === '\n' || char === '\r') break;
+    if (char === '\t') tabs += 1;
+    else if (char === ',') commas += 1;
+  }
+  return tabs > 0 && tabs >= commas ? '\t' : ',';
+}
+
+/** Parse tab-separated or comma-separated text, including quoted fields, doubled quotes and embedded newlines. */
+export function parseTableText(input: string): TableTextOutcome {
+  const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  if (!text.trim()) return { ok: false, message: '请粘贴要导入的 TSV 或 CSV 数据。' };
+  const delimiter = detectTableDelimiter(text);
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  let quoteClosed = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (inQuotes) {
+      if (char === '"') {
+        if (text[index + 1] === '"') { field += '"'; index += 1; }
+        else { inQuotes = false; quoteClosed = true; }
+      } else {
+        field += char;
+      }
+      continue;
+    }
+    if (quoteClosed) {
+      if (char === delimiter) { row.push(field); field = ''; quoteClosed = false; continue; }
+      if (char === '\n') { row.push(field); rows.push(row); row = []; field = ''; quoteClosed = false; continue; }
+      return { ok: false, message: '文本中的引号格式不正确。' };
+    }
+    if (char === '"' && field === '') { inQuotes = true; continue; }
+    if (char === delimiter) { row.push(field); field = ''; continue; }
+    if (char === '\n') { row.push(field); rows.push(row); row = []; field = ''; continue; }
+    field += char;
+  }
+  if (inQuotes) return { ok: false, message: '文本中的引号格式不正确。' };
+  if (quoteClosed || row.length > 0 || field !== '') { row.push(field); rows.push(row); }
+  if (rows.length === 0) return { ok: false, message: '请粘贴要导入的 TSV 或 CSV 数据。' };
+  return { ok: true, table: { rows, delimiter } };
+}
+
+/** Build the next table from pasted text; formulas shift by the paste start (the pasted block is assumed to start at A1). */
+export function planTablePaste(input: string, currentCells: string[][], startRow: number, startCol: number): TablePasteOutcome {
+  const parsed = parseTableText(input);
+  if (!parsed.ok) return parsed;
+  const { rows: source, delimiter } = parsed.table;
+  const sourceRows = source.length;
+  const sourceColumns = source.reduce((max, row) => Math.max(max, row.length), 0);
+  const row = Math.max(0, Math.min(TABLE_ROWS - 1, Math.trunc(startRow) || 0));
+  const col = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.trunc(startCol) || 0));
+  const pastedRows = Math.min(sourceRows, TABLE_ROWS - row);
+  const pastedColumns = Math.min(sourceColumns, TABLE_COLUMNS - col);
+  const grid = normalizeDataTable(currentCells);
+  let overwritten = 0;
+  for (let rowIndex = 0; rowIndex < pastedRows; rowIndex++) {
+    const sourceRow = source[rowIndex] ?? [];
+    for (let colIndex = 0; colIndex < pastedColumns; colIndex++) {
+      const raw = sourceRow[colIndex] ?? '';
+      const value = raw.trimStart().startsWith('=') ? adjustFormulaReferences(raw, row, col) : raw;
+      const targetRow = row + rowIndex;
+      const targetCol = col + colIndex;
+      if (grid[targetRow][targetCol].trim() !== '') overwritten += 1;
+      grid[targetRow][targetCol] = value;
+    }
+  }
+  return {
+    ok: true,
+    plan: {
+      cells: grid,
+      delimiter,
+      startRow: row,
+      startCol: col,
+      sourceRows,
+      sourceColumns,
+      pastedRows,
+      pastedColumns,
+      truncatedRows: sourceRows - pastedRows,
+      truncatedColumns: sourceColumns - pastedColumns,
+      truncatedCells: sourceRows * sourceColumns - pastedRows * pastedColumns,
+      overwritten
+    }
+  };
+}
+
+/** Smallest rectangle containing every non-empty cell; rows/cols are zero when the table is empty. */
+export function usedTableBounds(cells: string[][]): TableRange {
+  const grid = normalizeDataTable(cells);
+  let firstRow = TABLE_ROWS;
+  let lastRow = -1;
+  let firstCol = TABLE_COLUMNS;
+  let lastCol = -1;
+  for (let row = 0; row < TABLE_ROWS; row++) {
+    for (let col = 0; col < TABLE_COLUMNS; col++) {
+      if (grid[row][col].trim() === '') continue;
+      firstRow = Math.min(firstRow, row);
+      lastRow = Math.max(lastRow, row);
+      firstCol = Math.min(firstCol, col);
+      lastCol = Math.max(lastCol, col);
+    }
+  }
+  if (lastRow < 0) return { startRow: 0, startCol: 0, rows: 0, cols: 0 };
+  return { startRow: firstRow, startCol: firstCol, rows: lastRow - firstRow + 1, cols: lastCol - firstCol + 1 };
+}
+
+/** Serialize a rectangular range as TSV; quote fields containing tabs, newlines or quotes. */
+export function serializeTableRange(cells: string[][], startRow: number, startCol: number, rows: number, cols: number): string {
+  const grid = normalizeDataTable(cells);
+  const firstRow = Math.max(0, Math.trunc(startRow) || 0);
+  const firstCol = Math.max(0, Math.trunc(startCol) || 0);
+  const lastRow = Math.min(TABLE_ROWS, firstRow + Math.max(0, Math.trunc(rows) || 0));
+  const lastCol = Math.min(TABLE_COLUMNS, firstCol + Math.max(0, Math.trunc(cols) || 0));
+  const lines: string[] = [];
+  for (let row = firstRow; row < lastRow; row++) {
+    const fields: string[] = [];
+    for (let col = firstCol; col < lastCol; col++) {
+      const value = grid[row][col];
+      fields.push(/[\t\n\r"]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value);
+    }
+    lines.push(fields.join('\t'));
+  }
+  return lines.join('\n');
 }
