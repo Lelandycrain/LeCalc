@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_REGISTERS,
   DEFAULT_SCIENCE_TOOLS_STATE,
+  executeStatements,
+  verifyRelation,
   type ScienceToolsState,
   decimalToDms,
   evaluateScienceTool,
@@ -174,4 +177,100 @@ describe('science tool dispatcher', () => {
     expect(run({ tool: 'random', randomMin: '7', randomMax: '2' })).toMatchObject({ ok: false });
     expect(run({ tool: 'prime', primeInput: '' })).toMatchObject({ ok: false });
   });
+
+describe('operation verification', () => {
+  it('verifies equalities and inequalities with tolerance', () => {
+    expect(verifyRelation('1/3+1/6=0.5')).toMatchObject({ ok: true, relation: '=', holds: true });
+    expect(verifyRelation('0.1+0.2=0.3')).toMatchObject({ ok: true, holds: true });
+    expect(verifyRelation('1/3=0.333')).toMatchObject({ ok: true, holds: false });
+    expect(verifyRelation('2^10=1024')).toMatchObject({ ok: true, holds: true });
+    expect(verifyRelation('2+2>3')).toMatchObject({ ok: true, relation: '>', holds: true });
+    expect(verifyRelation('2+2≤4')).toMatchObject({ ok: true, relation: '≤', holds: true });
+    expect(verifyRelation('3≠3')).toMatchObject({ ok: true, relation: '≠', holds: false });
+    expect(verifyRelation('2<2')).toMatchObject({ ok: true, relation: '<', holds: false });
+    expect(verifyRelation('sqrt(4)=2')).toMatchObject({ ok: true, holds: true });
+    expect(verifyRelation('A+B=5', { ...DEFAULT_REGISTERS, A: 2, B: 3 })).toMatchObject({ ok: true, holds: true });
+  });
+
+  it('reports malformed relations and expression errors', () => {
+    expect(verifyRelation('1+1')).toMatchObject({ ok: false });
+    expect(verifyRelation('=2')).toMatchObject({ ok: false });
+    expect(verifyRelation('1/0=2')).toMatchObject({ ok: false, message: '不能除以零。' });
+    expect(verifyRelation('2+2==4')).toMatchObject({ ok: true, relation: '=', holds: true });
+    expect(verifyRelation('2+2!=5')).toMatchObject({ ok: true, relation: '≠', holds: true });
+  });
+});
+
+describe('multi-statement execution and A-F registers', () => {
+  it('executes assignments, arrows and final expressions sequentially', () => {
+    const first = executeStatements('A=2\nB=A^2+1\nA+B', DEFAULT_REGISTERS);
+    expect(first).toMatchObject({ ok: true, result: 7, statementCount: 3 });
+    if (first.ok) { expect(first.registers.A).toBe(2); expect(first.registers.B).toBe(5); }
+    const second = executeStatements('A=1; B=2; C=A+B', DEFAULT_REGISTERS);
+    expect(second).toMatchObject({ ok: true, result: 3 });
+    if (second.ok) expect(second.registers.C).toBe(3);
+    const arrow = executeStatements('5→A\nA*2', DEFAULT_REGISTERS);
+    expect(arrow).toMatchObject({ ok: true, result: 10 });
+    if (arrow.ok) expect(arrow.registers.A).toBe(5);
+    const asciiArrow = executeStatements('7 -> B\nB+1', DEFAULT_REGISTERS);
+    expect(asciiArrow).toMatchObject({ ok: true, result: 8 });
+    const continued = executeStatements('A=A+1\nA+B', { ...DEFAULT_REGISTERS, A: 10, B: 4 });
+    expect(continued).toMatchObject({ ok: true, result: 15 });
+    if (continued.ok) expect(continued.registers.A).toBe(11);
+    expect(executeStatements('E=5\nE+1', DEFAULT_REGISTERS)).toMatchObject({ ok: true, result: 6 });
+  });
+
+  it('reports the failing statement and rejects empty input', () => {
+    expect(executeStatements('A=1\nB=1/0', DEFAULT_REGISTERS)).toMatchObject({ ok: false, message: '不能除以零。', statement: 2 });
+    expect(executeStatements('', DEFAULT_REGISTERS)).toMatchObject({ ok: false });
+    expect(executeStatements('   \n ; ', DEFAULT_REGISTERS)).toMatchObject({ ok: false });
+    expect(executeStatements('A=1+', DEFAULT_REGISTERS)).toMatchObject({ ok: false, statement: 1 });
+  });
+});
+
+describe('verification, statements and complex dispatch', () => {
+  it('returns rows for verification and statements', () => {
+    const verify = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'verify' }, 'RAD');
+    expect(verify).toMatchObject({ ok: true });
+    if (verify.ok) {
+      expect(verify.rows.map(row => row.label)).toEqual(['左式', '右式', '验证结果']);
+      expect(verify.rows[2].value).toBe('成立');
+    }
+    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements' }, 'RAD')).toEqual({ ok: true, rows: [] });
+    const executed = executeStatements(DEFAULT_SCIENCE_TOOLS_STATE.statementInput, DEFAULT_REGISTERS);
+    if (!executed.ok) throw new Error(executed.message);
+    const state: ScienceToolsState = { ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements', registers: executed.registers, statementResult: String(executed.result), statementError: '', statementErrorIndex: 0, statementExecuted: true };
+    const result = evaluateScienceTool(state, 'RAD');
+    expect(result).toMatchObject({ ok: true });
+    if (result.ok) {
+      expect(result.rows[0]).toEqual({ label: '结果', value: '7' });
+      expect(result.rows).toHaveLength(7);
+      expect(result.rows.find(row => row.label === 'B')?.value).toBe('5');
+    }
+    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'statements', statementError: '不能除以零。', statementErrorIndex: 2 }, 'RAD')).toMatchObject({ ok: false, message: '不能除以零。', statement: 2 });
+  });
+
+  it('dispatches complex rectangular, polar and arithmetic modes', () => {
+    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex' }, 'RAD')).toEqual({
+      ok: true,
+      rows: [
+        { label: '直角形式', value: '3 + 4i' },
+        { label: '模 |z|', value: '5' },
+        { label: '辐角 arg z', value: '0.927295218 rad' }
+      ]
+    });
+    const degree = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex' }, 'DEG');
+    expect(degree).toMatchObject({ ok: true });
+    if (degree.ok) expect(degree.rows[2].value).toBe('53.13010235°');
+    const polar = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'polar', complexR: '2', complexAngle: '0' }, 'RAD');
+    expect(polar).toMatchObject({ ok: true });
+    if (polar.ok) expect(polar.rows[0].value).toBe('2');
+    const arithmetic = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic' }, 'RAD');
+    expect(arithmetic).toMatchObject({ ok: true });
+    if (arithmetic.ok) expect(arithmetic.rows[0].value).toBe('11 - 2i');
+    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic', complexB: '0', complexOperator: '/' }, 'RAD')).toMatchObject({ ok: false, message: '不能除以零。' });
+    expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic', complexA: 'oops' }, 'RAD')).toMatchObject({ ok: false });
+  });
+});
+
 });

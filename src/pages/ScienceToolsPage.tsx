@@ -1,14 +1,17 @@
 import { useMemo } from 'react';
-import { FlaskConical, RefreshCw, Sigma } from 'lucide-react';
+import { Eraser, FlaskConical, Play, RefreshCw, Sigma } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import {
+  DEFAULT_REGISTERS,
   SCIENCE_TOOL_IDS,
   evaluateScienceTool,
+  executeStatements,
   randomInteger,
   type ScienceToolId,
   type ScienceToolsState
 } from '../core/math/scienceTools';
 import type { AngleMode } from '../core/math/types';
+import type { ComplexOperator } from '../core/math/complexNumbers';
 
 const TOOL_LABELS: Record<ScienceToolId, string> = {
   dms: '度分秒',
@@ -18,7 +21,10 @@ const TOOL_LABELS: Record<ScienceToolId, string> = {
   engineering: '工程记数',
   rndfix: 'RndFix',
   remainder: '余数',
-  random: '随机整数'
+  random: '随机整数',
+  verify: '运算验证',
+  statements: '多语句/寄存器',
+  complex: '复数'
 };
 
 const TOOL_HINTS: Record<ScienceToolId, string> = {
@@ -29,7 +35,10 @@ const TOOL_HINTS: Record<ScienceToolId, string> = {
   engineering: '工程记数的指数取 3 的倍数（如 ×10^3、×10^-3）。',
   rndfix: 'RndFix：按指定小数位或有效数字四舍五入。',
   remainder: '整数相除的商（向零截断）与余数。',
-  random: '在包含端点的整数区间 [最小值, 最大值] 内生成随机整数。'
+  random: '在包含端点的整数区间 [最小值, 最大值] 内生成随机整数。',
+  verify: '验证带关系符的式子是否成立：支持 =、≠、<、≤、>、≥；例如 1/3+1/6=0.5。支持 + − × ÷ ^、括号、PI、A–F 寄存器与 ABS/SQRT/ROUND/MOD/SUM 等函数。',
+  statements: '每行或用分号分隔一条语句；用 A=表达式 或 表达式→A 赋值给 A–F，其余语句求值，最后一条的值作为结果；寄存器会保存。',
+  complex: '复数四则运算与直角/极坐标形式；虚数单位记作 i，例如 3+4i、-i；辐角按当前角度模式显示。'
 };
 
 function sampleForTool(state: ScienceToolsState, angleMode: AngleMode): Partial<ScienceToolsState> {
@@ -50,6 +59,14 @@ function sampleForTool(state: ScienceToolsState, angleMode: AngleMode): Partial<
       return { rndfixInput: '3.14159', rndfixDigits: state.rndfixMode === 'decimals' ? '2' : '3' };
     case 'remainder':
       return { remainderA: '17', remainderB: '5' };
+    case 'verify':
+      return { verifyInput: '1/3+1/6=0.5' };
+    case 'statements':
+      return { statementInput: 'A=2\nB=A^2+1\nA+B', registers: { ...DEFAULT_REGISTERS }, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false };
+    case 'complex':
+      if (state.complexMode === 'rectangular') return { complexRe: '3', complexIm: '4' };
+      if (state.complexMode === 'polar') return { complexR: '5', complexAngle: angleMode === 'DEG' ? '53.13010235' : '0.927295218' };
+      return { complexA: '3+4i', complexB: '1-2i', complexOperator: '*' };
     default:
       return { randomMin: '1', randomMax: '6', randomResult: '' };
   }
@@ -64,6 +81,11 @@ export function ScienceToolsPage() {
   const generate = () => {
     const result = randomInteger(Number(state.randomMin), Number(state.randomMax));
     if (result.ok) update({ randomResult: String(result.value) });
+  };
+  const runStatements = () => {
+    const result = executeStatements(state.statementInput, state.registers);
+    if (result.ok) update({ registers: result.registers, statementResult: String(result.result), statementError: '', statementErrorIndex: 0, statementExecuted: true });
+    else update({ statementResult: '', statementError: result.message, statementErrorIndex: result.statement ?? 0, statementExecuted: false });
   };
   return (
     <div className="page page--tools">
@@ -194,6 +216,89 @@ export function ScienceToolsPage() {
             </div>
           )}
 
+          {tool === 'verify' && (
+            <div className="linear-fields">
+              <label className="linear-field">
+                <span>待验证的式子</span>
+                <input aria-label="待验证的式子" value={state.verifyInput} placeholder="例如 1+1=2" onChange={event => update({ verifyInput: event.target.value })} />
+              </label>
+            </div>
+          )}
+
+          {tool === 'statements' && (
+            <>
+              <div className="linear-fields">
+                <label className="linear-field">
+                  <span>多语句输入</span>
+                  <textarea aria-label="多语句输入" rows={4} spellCheck={false} value={state.statementInput} placeholder="例如：A=2；B=A^2+1；A+B" onChange={event => update({ statementInput: event.target.value, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false })} />
+                </label>
+              </div>
+              <div className="linear-actions">
+                <button type="button" className="button button--primary" onClick={runStatements}><Play size={15} /> 执行语句</button>
+                <button type="button" className="button button--secondary" onClick={() => update({ registers: { ...DEFAULT_REGISTERS }, statementResult: '', statementError: '', statementErrorIndex: 0, statementExecuted: false })}><Eraser size={15} /> 清零寄存器</button>
+              </div>
+              <p className="linear-hint">当前寄存器：{['A', 'B', 'C', 'D', 'E', 'F'].map(name => name + '=' + state.registers[name as keyof typeof state.registers]).join('，')}</p>
+            </>
+          )}
+
+          {tool === 'complex' && (
+            <>
+              <div className="segmented science-mode" role="group" aria-label="复数模式">
+                <button type="button" className={'segmented__item ' + (state.complexMode === 'rectangular' ? 'is-active' : '')} aria-pressed={state.complexMode === 'rectangular'} onClick={() => update({ complexMode: 'rectangular' })}>直角形式</button>
+                <button type="button" className={'segmented__item ' + (state.complexMode === 'polar' ? 'is-active' : '')} aria-pressed={state.complexMode === 'polar'} onClick={() => update({ complexMode: 'polar' })}>极坐标形式</button>
+                <button type="button" className={'segmented__item ' + (state.complexMode === 'arithmetic' ? 'is-active' : '')} aria-pressed={state.complexMode === 'arithmetic'} onClick={() => update({ complexMode: 'arithmetic' })}>四则运算</button>
+              </div>
+              <div className="linear-fields">
+                {state.complexMode === 'rectangular' && (
+                  <>
+                    <label className="linear-field">
+                      <span>实部 a</span>
+                      <input aria-label="实部 a" inputMode="decimal" value={state.complexRe} placeholder="例如 3" onChange={event => update({ complexRe: event.target.value })} />
+                    </label>
+                    <label className="linear-field">
+                      <span>虚部 b</span>
+                      <input aria-label="虚部 b" inputMode="decimal" value={state.complexIm} placeholder="例如 4" onChange={event => update({ complexIm: event.target.value })} />
+                    </label>
+                  </>
+                )}
+                {state.complexMode === 'polar' && (
+                  <>
+                    <label className="linear-field">
+                      <span>模 r</span>
+                      <input aria-label="模 r" inputMode="decimal" value={state.complexR} placeholder="例如 5" onChange={event => update({ complexR: event.target.value })} />
+                    </label>
+                    <label className="linear-field">
+                      <span>辐角 θ</span>
+                      <input aria-label="辐角 θ" inputMode="decimal" value={state.complexAngle} placeholder="例如 0.927295218" onChange={event => update({ complexAngle: event.target.value })} />
+                    </label>
+                  </>
+                )}
+                {state.complexMode === 'arithmetic' && (
+                  <>
+                    <label className="linear-field">
+                      <span>复数 A</span>
+                      <input aria-label="复数 A" value={state.complexA} placeholder="例如 3+4i" onChange={event => update({ complexA: event.target.value })} />
+                    </label>
+                    <label className="linear-field">
+                      <span>复数 B</span>
+                      <input aria-label="复数 B" value={state.complexB} placeholder="例如 1-2i" onChange={event => update({ complexB: event.target.value })} />
+                    </label>
+                    <label className="linear-field">
+                      <span>运算</span>
+                      <select aria-label="复数运算" value={state.complexOperator} onChange={event => update({ complexOperator: event.target.value as ComplexOperator })}>
+                        <option value="+">+</option>
+                        <option value="-">−</option>
+                        <option value="*">×</option>
+                        <option value="/">÷</option>
+                      </select>
+                    </label>
+                  </>
+                )}
+              </div>
+              {state.complexMode === 'polar' && <p className="linear-hint">当前角度模式：{angleMode}；可在“设置 → 角度”修改。</p>}
+            </>
+          )}
+
           {tool === 'random' && (
             <>
               <div className="linear-fields">
@@ -237,10 +342,10 @@ export function ScienceToolsPage() {
                 ))}
               </div>
             ) : (
-              <p className="linear-hint">点击“生成随机整数”得到结果。</p>
+              <p className="linear-hint">{tool === 'statements' ? '点击“执行语句”运行当前输入。' : '点击“生成随机整数”得到结果。'}</p>
             )
           ) : (
-            <div className="panel-error" role="alert">{outcome.message}</div>
+            <div className="panel-error" role="alert">{outcome.message}{typeof outcome.statement === 'number' && <span> 语句号：{outcome.statement}</span>}</div>
           )}
           <p className="linear-hint">所有计算在本机完成；结果按 10–12 位有效数字显示。</p>
         </section>

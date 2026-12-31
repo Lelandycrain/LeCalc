@@ -133,6 +133,7 @@ function tokenize(source: string): Token[] {
 type Node =
   | { kind: 'number'; value: number }
   | { kind: 'ref'; row: number; col: number }
+  | { kind: 'variable'; name: string }
   | { kind: 'unary'; op: '+' | '-'; value: Node }
   | { kind: 'binary'; op: string; left: Node; right: Node }
   | { kind: 'call'; name: string; args: CallArg[] };
@@ -144,9 +145,11 @@ type CallArg =
 class Parser {
   private position = 0;
   private readonly tokens: Token[];
+  private readonly allowVariables: boolean;
 
-  constructor(tokens: Token[]) {
+  constructor(tokens: Token[], allowVariables = false) {
     this.tokens = tokens;
+    this.allowVariables = allowVariables;
   }
 
   parse(): Node {
@@ -221,6 +224,8 @@ class Parser {
     if (token.type === 'ident') {
       const name = token.text ?? '';
       if (name === 'PI') return { kind: 'number', value: Math.PI };
+      // Variable mode shadows E with register E; data-table formulas keep E as Euler's number.
+      if (this.allowVariables && /^[A-F]$/.test(name)) return { kind: 'variable', name };
       if (name === 'E') return { kind: 'number', value: Math.E };
       if (this.peek()?.type !== 'lparen') throw new FormulaError('未知的名称。');
       this.next();
@@ -256,12 +261,12 @@ class Parser {
   }
 }
 
-function parseFormula(source: string): Node {
+function parseFormula(source: string, allowVariables = false): Node {
   const body = source.slice(1).trim();
   if (!body) throw new FormulaError('公式不能为空。');
   const tokens = tokenize(body);
   if (tokens.length === 0) throw new FormulaError('公式不能为空。');
-  return new Parser(tokens).parse();
+  return new Parser(tokens, allowVariables).parse();
 }
 
 interface Evaluation {
@@ -272,6 +277,7 @@ interface Evaluation {
 interface EvalEnv {
   cell(row: number, col: number): Evaluation;
   range(startRow: number, startCol: number, endRow: number, endCol: number): { values: number[]; error: string | null };
+  variable?: (name: string) => Evaluation;
 }
 
 function finite(value: number): Evaluation {
@@ -283,6 +289,7 @@ const AGGREGATE_FUNCTIONS = ['SUM', 'AVERAGE', 'MIN', 'MAX', 'COUNT'];
 function evaluateNode(node: Node, env: EvalEnv): Evaluation {
   if (node.kind === 'number') return { value: node.value, error: null };
   if (node.kind === 'ref') return env.cell(node.row, node.col);
+  if (node.kind === 'variable') return env.variable ? env.variable(node.name) : { value: null, error: '变量尚未定义。' };
   if (node.kind === 'unary') {
     const operand = evaluateNode(node.value, env);
     if (operand.error) return operand;
@@ -415,6 +422,36 @@ export function evaluateDataTable(cells: string[][]): DataTableResult {
     results.push(resultRow);
   }
   return { cells: results, errorCount, valueCount };
+}
+
+export type NumericExpressionOutcome =
+  | { ok: true; value: number; display: string }
+  | { ok: false; message: string };
+
+/** Evaluate one arithmetic expression with optional A-F variables (verification and multi-statement tools). */
+export function evaluateNumericExpression(text: string, variables: Record<string, number> = {}): NumericExpressionOutcome {
+  let body = text.trim();
+  if (body.startsWith('=')) body = body.slice(1).trim();
+  if (!body) return { ok: false, message: '请输入表达式。' };
+  try {
+    const tokens = tokenize(body);
+    if (tokens.length === 0) return { ok: false, message: '请输入表达式。' };
+    const node = new Parser(tokens, true).parse();
+    const env: EvalEnv = {
+      cell: () => ({ value: null, error: '引用了无效的单元格。' }),
+      range: () => ({ values: [], error: '引用了无效的单元格。' }),
+      variable: (name) => Object.prototype.hasOwnProperty.call(variables, name)
+        ? { value: variables[name], error: null }
+        : { value: null, error: '变量尚未定义。' }
+    };
+    const result = evaluateNode(node, env);
+    if (result.error) return { ok: false, message: result.error };
+    const value = result.value ?? 0;
+    if (!Number.isFinite(value)) return { ok: false, message: '结果不是有限数字。' };
+    return { ok: true, value, display: formatCellValue(value) };
+  } catch (error) {
+    return { ok: false, message: error instanceof FormulaError ? error.message : '公式语法错误。' };
+  }
 }
 
 /** Shift relative references by the copy offset; $ markers lock a column or row and out-of-range refs become #REF!. */

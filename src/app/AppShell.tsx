@@ -99,7 +99,7 @@ export function AppShell() {
           <button type="button" className="rail-action" onClick={() => setSettingsOpen(true)}>
             <Settings size={18} /><span>设置</span>
           </button>
-        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.25</p>
+        <p className="rail-note">本机计算 · 自动保存<br />LeCalc v1.26</p>
         </div>
       </aside>
 
@@ -155,7 +155,7 @@ export function AppShell() {
             <Settings size={19} /><span><strong>设置</strong><small>外观、角度、数字与离线模型</small></span>
           </button>
         </div>
-        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.25</p>
+        <p className="mobile-menu__note">本机计算 · 自动保存 · LeCalc v1.26</p>
       </Modal>
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />

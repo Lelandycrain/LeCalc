@@ -109,6 +109,13 @@ async function pressCalc(page) {
   await page.getByRole('button', { name: '极坐标', exact: true }).click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'docs/screenshots/tools-polar.png', fullPage: true });
+  await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
+  await page.getByRole('button', { name: '执行语句', exact: true }).click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'docs/screenshots/tools-statements.png', fullPage: true });
+  await page.getByRole('button', { name: '复数', exact: true }).click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/screenshots/tools-complex.png', fullPage: true });
   await context.close();
 }
 // A light-theme phone screenshot for the responsive layout. The README uses

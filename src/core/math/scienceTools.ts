@@ -1,13 +1,36 @@
 import type { AngleMode } from './types';
+import { evaluateNumericExpression } from './dataTable';
+import {
+  complexArithmetic,
+  complexArgument,
+  complexFromPolar,
+  complexModulus,
+  formatComplex,
+  parseComplex,
+  type ComplexOperator
+} from './complexNumbers';
 
-export type ScienceToolId = 'dms' | 'polar' | 'recurring' | 'prime' | 'engineering' | 'rndfix' | 'remainder' | 'random';
+export type ScienceToolId = 'dms' | 'polar' | 'recurring' | 'prime' | 'engineering' | 'rndfix' | 'remainder' | 'random' | 'verify' | 'statements' | 'complex';
 
-export const SCIENCE_TOOL_IDS: ScienceToolId[] = ['dms', 'polar', 'recurring', 'prime', 'engineering', 'rndfix', 'remainder', 'random'];
+export const SCIENCE_TOOL_IDS: ScienceToolId[] = ['dms', 'polar', 'recurring', 'prime', 'engineering', 'rndfix', 'remainder', 'random', 'verify', 'statements', 'complex'];
 
 export type DmsMode = 'decimal-to-dms' | 'dms-to-decimal';
 export type PolarMode = 'polar-to-rectangular' | 'rectangular-to-polar';
 export type RecurringMode = 'recurring-to-fraction' | 'fraction-to-decimal';
 export type RndFixMode = 'decimals' | 'significant';
+export type ComplexMode = 'rectangular' | 'polar' | 'arithmetic';
+export type RelationOperator = '=' | '≠' | '<' | '≤' | '>' | '≥';
+
+export interface Registers {
+  A: number;
+  B: number;
+  C: number;
+  D: number;
+  E: number;
+  F: number;
+}
+
+export const DEFAULT_REGISTERS: Registers = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
 
 export interface ScienceToolsState {
   tool: ScienceToolId;
@@ -28,6 +51,21 @@ export interface ScienceToolsState {
   randomMin: string;
   randomMax: string;
   randomResult: string;
+  verifyInput: string;
+  statementInput: string;
+  registers: Registers;
+  statementResult: string;
+  statementError: string;
+  statementErrorIndex: number;
+  statementExecuted: boolean;
+  complexMode: ComplexMode;
+  complexRe: string;
+  complexIm: string;
+  complexR: string;
+  complexAngle: string;
+  complexA: string;
+  complexB: string;
+  complexOperator: ComplexOperator;
 }
 
 export const DEFAULT_SCIENCE_TOOLS_STATE: ScienceToolsState = {
@@ -48,7 +86,22 @@ export const DEFAULT_SCIENCE_TOOLS_STATE: ScienceToolsState = {
   remainderB: '5',
   randomMin: '1',
   randomMax: '6',
-  randomResult: ''
+  randomResult: '',
+  verifyInput: '1/3+1/6=0.5',
+  statementInput: 'A=2\nB=A^2+1\nA+B',
+  registers: DEFAULT_REGISTERS,
+  statementResult: '',
+  statementError: '',
+  statementErrorIndex: 0,
+  statementExecuted: false,
+  complexMode: 'rectangular',
+  complexRe: '3',
+  complexIm: '4',
+  complexR: '5',
+  complexAngle: '0.927295218',
+  complexA: '3+4i',
+  complexB: '1-2i',
+  complexOperator: '*'
 };
 
 export interface ScienceRow {
@@ -58,7 +111,7 @@ export interface ScienceRow {
 
 export type ScienceOutcome =
   | { ok: true; rows: ScienceRow[] }
-  | { ok: false; message: string };
+  | { ok: false; message: string; statement?: number };
 
 function formatNumber(value: number, digits = 10): string {
   if (!Number.isFinite(value)) return '—';
@@ -340,6 +393,74 @@ function integerInput(text: string): { ok: true; value: number } | { ok: false; 
   return Number.isInteger(value) ? { ok: true, value } : { ok: false, message: '请输入整数。' };
 }
 
+function variablesOf(registers: Registers): Record<string, number> {
+  return { A: registers.A, B: registers.B, C: registers.C, D: registers.D, E: registers.E, F: registers.F };
+}
+
+export type VerifyOutcome =
+  | { ok: true; relation: RelationOperator; left: number; right: number; holds: boolean }
+  | { ok: false; message: string };
+
+/** Verify one relation such as 1/3+1/6=0.5; A-F are read from the shared registers. */
+export function verifyRelation(text: string, variables: Registers = DEFAULT_REGISTERS): VerifyOutcome {
+  const match = /(<=|>=|!=|<>|==|≠|≤|≥|=|<|>)/.exec(text);
+  if (!match || match.index == null) return { ok: false, message: '请输入带关系符的式子，例如 1+1=2。' };
+  const raw = match[1];
+  const relation: RelationOperator = raw === '=' || raw === '==' ? '=' : raw === '!=' || raw === '<>' ? '≠' : raw === '<=' ? '≤' : raw === '>=' ? '≥' : raw as RelationOperator;
+  const leftText = text.slice(0, match.index).trim();
+  const rightText = text.slice(match.index + raw.length).trim();
+  if (!leftText || !rightText) return { ok: false, message: '关系符两边都需要表达式。' };
+  const registers = variablesOf(variables);
+  const left = evaluateNumericExpression(leftText, registers);
+  if (!left.ok) return { ok: false, message: left.message };
+  const right = evaluateNumericExpression(rightText, registers);
+  if (!right.ok) return { ok: false, message: right.message };
+  const tolerance = 1e-10 * Math.max(1, Math.abs(left.value), Math.abs(right.value));
+  const difference = left.value - right.value;
+  const holds = relation === '=' ? Math.abs(difference) <= tolerance
+    : relation === '≠' ? Math.abs(difference) > tolerance
+    : relation === '<' ? difference < -tolerance
+    : relation === '≤' ? difference <= tolerance
+    : relation === '>' ? difference > tolerance
+    : difference >= -tolerance;
+  return { ok: true, relation, left: left.value, right: right.value, holds };
+}
+
+export type StatementOutcome =
+  | { ok: true; registers: Registers; result: number; statementCount: number }
+  | { ok: false; message: string; statement?: number };
+
+/** Execute up to arbitrary ;/newline separated statements. Assignments accept A=expr and expr→A. */
+export function executeStatements(text: string, initial: Registers = DEFAULT_REGISTERS): StatementOutcome {
+  const lines = text.split(/[\n;；:：]+/).map(line => line.trim()).filter(Boolean);
+  if (lines.length === 0) return { ok: false, message: '请输入至少一条语句。' };
+  const registers: Registers = { ...initial };
+  let result = 0;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const assignment = /^([A-Fa-f])\s*=\s*(.+)$/.exec(line);
+    const arrow = /^(.+?)\s*(?:→|->)\s*([A-Fa-f])$/.exec(line);
+    if (assignment) {
+      const name = assignment[1].toUpperCase() as keyof Registers;
+      const value = evaluateNumericExpression(assignment[2], variablesOf(registers));
+      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
+      registers[name] = value.value;
+      result = value.value;
+    } else if (arrow) {
+      const name = arrow[2].toUpperCase() as keyof Registers;
+      const value = evaluateNumericExpression(arrow[1], variablesOf(registers));
+      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
+      registers[name] = value.value;
+      result = value.value;
+    } else {
+      const value = evaluateNumericExpression(line, variablesOf(registers));
+      if (!value.ok) return { ok: false, message: value.message, statement: index + 1 };
+      result = value.value;
+    }
+  }
+  return { ok: true, registers, result, statementCount: lines.length };
+}
+
 export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMode): ScienceOutcome {
   if (input.tool === 'dms') {
     if (input.dmsMode === 'decimal-to-dms') {
@@ -412,6 +533,61 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
     const result = integerRemainder(first.value, second.value);
     if (!result.ok) return result;
     return { ok: true, rows: [{ label: '商（向零截断）', value: String(result.quotient) }, { label: '余数', value: String(result.remainder) }] };
+  }
+  if (input.tool === 'verify') {
+    const result = verifyRelation(input.verifyInput, input.registers);
+    if (!result.ok) return result;
+    return { ok: true, rows: [
+      { label: '左式', value: formatNumber(result.left) },
+      { label: '右式', value: formatNumber(result.right) },
+      { label: '验证结果', value: result.holds ? '成立' : '不成立' }
+    ] };
+  }
+  if (input.tool === 'statements') {
+    if (input.statementError) return { ok: false, message: input.statementError, statement: input.statementErrorIndex > 0 ? input.statementErrorIndex : undefined };
+    if (!input.statementExecuted) return { ok: true, rows: [] };
+    const rows: ScienceRow[] = [{ label: '结果', value: input.statementResult }];
+    for (const name of ['A', 'B', 'C', 'D', 'E', 'F'] as const) rows.push({ label: name, value: formatNumber(input.registers[name]) });
+    return { ok: true, rows };
+  }
+  if (input.tool === 'complex') {
+    const angleText = (radians: number) => angleMode === 'DEG' ? formatNumber(radians * 180 / Math.PI) + '°' : formatNumber(radians) + ' rad';
+    if (input.complexMode === 'rectangular') {
+      const re = numberInput(input.complexRe);
+      if (!re.ok) return re;
+      const im = numberInput(input.complexIm);
+      if (!im.ok) return im;
+      const value = { re: re.value, im: im.value };
+      return { ok: true, rows: [
+        { label: '直角形式', value: formatComplex(value) },
+        { label: '模 |z|', value: formatNumber(complexModulus(value)) },
+        { label: '辐角 arg z', value: angleText(complexArgument(value)) }
+      ] };
+    }
+    if (input.complexMode === 'polar') {
+      const radius = numberInput(input.complexR);
+      if (!radius.ok) return radius;
+      const angle = numberInput(input.complexAngle);
+      if (!angle.ok) return angle;
+      const converted = complexFromPolar(radius.value, angle.value, angleMode);
+      if (!converted.ok) return converted;
+      return { ok: true, rows: [
+        { label: '直角形式', value: formatComplex(converted.value) },
+        { label: '模 r', value: formatNumber(radius.value) },
+        { label: '辐角 θ', value: formatNumber(angle.value) + (angleMode === 'DEG' ? '°' : ' rad') }
+      ] };
+    }
+    const first = parseComplex(input.complexA);
+    if (!first.ok) return first;
+    const second = parseComplex(input.complexB);
+    if (!second.ok) return second;
+    const computed = complexArithmetic(first.value, second.value, input.complexOperator);
+    if (!computed.ok) return computed;
+    return { ok: true, rows: [
+      { label: '结果', value: formatComplex(computed.value) },
+      { label: '模 |z|', value: formatNumber(complexModulus(computed.value)) },
+      { label: '辐角 arg z', value: angleText(complexArgument(computed.value)) }
+    ] };
   }
   const minimum = integerInput(input.randomMin);
   if (!minimum.ok) return minimum;

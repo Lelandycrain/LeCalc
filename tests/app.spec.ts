@@ -937,6 +937,12 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByRole('button', { name: 'Engineering', exact: true }).click();
     await expect(page.getByLabel('Number to convert')).toBeVisible();
     await expect(page.locator('.science-rows')).toContainText('× 10^3');
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await expect(page.locator('.science-rows')).toContainText('True');
+    await page.getByRole('button', { name: 'Statements/registers', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Execute statements', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Complex numbers', exact: true }).click();
+    await expect(page.locator('.science-rows')).toContainText('3 + 4i');
 
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
@@ -1481,6 +1487,75 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.page--tools')).toBeVisible();
     await expect(page.locator('.science-rows')).toContainText('4.56 × 10^-3', { timeout: 10000 });
     await expect(page.getByRole('button', { name: '工程记数', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('science tools verify relations, run statements and compute complex numbers', async ({ page }) => {
+    await page.goto('/#/tools');
+    await page.getByRole('button', { name: '运算验证', exact: true }).click();
+    const rows = page.locator('.science-rows');
+    await expect(rows).toContainText('验证结果');
+    await expect(rows).toContainText('成立');
+    await page.getByLabel('待验证的式子').fill('1/3=0.333');
+    await expect(rows).toContainText('不成立');
+    await page.getByLabel('待验证的式子').fill('2+2<3');
+    await expect(rows).toContainText('不成立');
+    await page.getByLabel('待验证的式子').fill('1+1');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('请输入带关系符的式子');
+    await page.getByLabel('待验证的式子').fill('1/0=2');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零');
+
+    await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
+    const statementRows = page.locator('.science-rows .science-row');
+    await expect(page.locator('.science-rows')).toHaveCount(0);
+    await page.getByLabel('多语句输入').fill('A=2\nB=A^2+1\nA+B');
+    await page.getByRole('button', { name: '执行语句', exact: true }).click();
+    await expect(statementRows.nth(0)).toContainText('7');
+    await expect(statementRows.nth(1)).toContainText('2');
+    await expect(statementRows.nth(2)).toContainText('5');
+    await page.getByLabel('多语句输入').fill('A=A+1\nA+B');
+    await page.getByRole('button', { name: '执行语句', exact: true }).click();
+    await expect(statementRows.nth(0)).toContainText('8');
+    await expect(statementRows.nth(1)).toContainText('3');
+    await expect(statementRows.nth(2)).toContainText('5');
+    await page.getByLabel('多语句输入').fill('5→C\nC*2');
+    await page.getByRole('button', { name: '执行语句', exact: true }).click();
+    await expect(statementRows.nth(0)).toContainText('10');
+    await expect(statementRows.nth(3)).toContainText('5');
+    await page.getByRole('button', { name: '运算验证', exact: true }).click();
+    await page.getByLabel('待验证的式子').fill('A+B=8');
+    await expect(rows).toContainText('成立');
+    await page.getByRole('button', { name: '多语句/寄存器', exact: true }).click();
+    await page.getByLabel('多语句输入').fill('A=1\nB=1/0');
+    await page.getByRole('button', { name: '执行语句', exact: true }).click();
+    await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零。');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('语句号：2');
+    await page.getByRole('button', { name: '清零寄存器', exact: true }).click();
+    await page.getByLabel('多语句输入').fill('A=2\nB=A^2+1\nA+B');
+    await page.getByRole('button', { name: '执行语句', exact: true }).click();
+    await expect(statementRows.nth(0)).toContainText('7');
+    await expect(statementRows.nth(1)).toContainText('2');
+
+    await page.getByRole('button', { name: '复数', exact: true }).click();
+    await expect(rows).toContainText('3 + 4i');
+    await expect(rows).toContainText('0.927295218 rad');
+    await page.getByLabel('实部 a').fill('1');
+    await page.getByLabel('虚部 b').fill('-1');
+    await expect(rows).toContainText('1 - i');
+    await expect(rows).toContainText('1.414213562');
+    await page.getByRole('button', { name: '极坐标形式', exact: true }).click();
+    await page.getByRole('button', { name: '填入示例', exact: true }).click();
+    await expect(rows).toContainText('3 + 4i');
+    await page.getByRole('button', { name: '四则运算', exact: true }).click();
+    await expect(rows).toContainText('11 - 2i');
+    await page.getByLabel('复数运算').selectOption('/');
+    await page.getByLabel('复数 B').fill('0');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零。');
+    await page.getByLabel('复数 B').fill('1-2i');
+    await expect(rows).toContainText('-1 + 2i');
+    await page.reload();
+    await expect(page.locator('.page--tools')).toBeVisible();
+    await expect(page.locator('.science-rows')).toContainText('-1 + 2i', { timeout: 10000 });
+    await expect(page.getByRole('button', { name: '复数', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
 });
