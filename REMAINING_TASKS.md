@@ -440,7 +440,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 截图：使用 v1.32 构建重拍全部 17 张；数据表格截图显示新增“批量粘贴/复制已用区域”按钮，侧栏页脚版本号为 v1.32。
 - Android 本地 clean 构建：`LeCalc-1.32.apk` 147,665,815 字节（SHA-256 `EAAF8F441498B61CF75462B5A4DE0AD03C77EF55AABEBBDA7B1BC998B7D26A4F`）；AAB 148,181,498 字节（SHA-256 `355A13D00C9C2BCC659F00B537C9E5D7CC68FA69CD5CD5F496883DCD4085FBA9`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 33 / versionName 1.32；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.31 本地 APK 增加 2,724 字节。
-- CI/Release：待推送 `v1.32` 标签后补充。
+- CI/Release：`v1.32` 标签（commit `621b4c9`）run 53057118093 全步骤成功，发布 [Release v1.32](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.32)，附件 `LeCalc-1.32.apk` 147,665,803 字节，SHA-256 `b943be6c5625bbc5ddf2a588ffe4dc592b30aee67cb309208a31f935afbc1b5e`（本地 147,665,815 字节，差 12 字节）；Pages run 53057108098 成功，线上主 JS `assets/index-BahWER0G.js` 含 `LeCalc v1.32`。
 
 ### v1.31 第三十二轮
 
