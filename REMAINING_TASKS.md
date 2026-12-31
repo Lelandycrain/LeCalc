@@ -395,7 +395,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 验收补充：旧 `/convert` 重定向到 `/tools`，默认“换算”页签；工具页签状态在 localStorage 记忆；转换页与科学工具页在切换页签时保持输入。
 - Android 本地 clean 构建：`LeCalc-1.27.apk` 147,658,199 字节（SHA-256 `53FCCEEE21C250EFC6A4B95F328526F0F326ED6EC6D18C6438D73F0E06B8BC42`）；AAB 148,173,896 字节（SHA-256 `CA0DA0BABA1322563A4A5959BE001E0F144133905E46094B51140E46B3EA4406`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 28 / versionName 1.27；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.26 本地 APK 减少 2,572 字节。
-- CI/Release：待推送 `v1.27` 标签后补充。
+- CI/Release：`v1.27` 标签（commit `01df038`）run 53019798460 全步骤成功，发布 [Release v1.27](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.27)，附件 `LeCalc-1.27.apk` 147,658,191 字节，SHA-256 `8603E2C30619D83E9FF1DC35046C68077256B0EB502750EF134225138AE3B74C`（本地 147,658,199 字节，差 8 字节）；Pages run 53019786744 成功，线上主 JS `assets/index-CqmXR-BR.js` 含 `LeCalc v1.27`、合并后的“工具”工作区与“科学与数学”页签。
 
 ### v1.26 第二十七轮
 
