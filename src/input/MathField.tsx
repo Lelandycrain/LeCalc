@@ -12,6 +12,8 @@ interface MathFieldProps {
   ariaLabel?: string;
   onSubmit?: () => void;
   onFocus?: () => void;
+  /** Called whenever this field becomes the active math editor (focus or pointer). */
+  onActivate?: () => void;
   /** Exposes the editor handle to callers that need to route a local keypad to this field. */
   onEditorReady?: (handle: MathEditorHandle) => void;
   readOnly?: boolean;
@@ -21,18 +23,20 @@ interface MathFieldProps {
   allowSoftKeyboard?: boolean;
 }
 
-export function MathField({ value, onChange, placeholder = '输入数学表达式', className = '', ariaLabel, onSubmit, onFocus, onEditorReady, readOnly = false, compact = false, autoRegister = true, allowSoftKeyboard = false }: MathFieldProps) {
+export function MathField({ value, onChange, placeholder = '输入数学表达式', className = '', ariaLabel, onSubmit, onFocus, onActivate, onEditorReady, readOnly = false, compact = false, autoRegister = true, allowSoftKeyboard = false }: MathFieldProps) {
   const id = useMemo(() => 'mf-' + (++editorCounter), []);
   const hostRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<any>(null);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
   const onFocusRef = useRef(onFocus);
+  const onActivateRef = useRef(onActivate);
   const onEditorReadyRef = useRef(onEditorReady);
   const busyRef = useRef(false);
   onChangeRef.current = onChange;
   onSubmitRef.current = onSubmit;
   onFocusRef.current = onFocus;
+  onActivateRef.current = onActivate;
   onEditorReadyRef.current = onEditorReady;
 
   const handle = useMemo<MathEditorHandle>(() => ({
@@ -113,9 +117,13 @@ export function MathField({ value, onChange, placeholder = '输入数学表达�
     };
     const handleFocus = () => {
       activateMathEditor(handle);
+      onActivateRef.current?.();
       onFocusRef.current?.();
     };
-    const handlePointer = () => activateMathEditor(handle);
+    const handlePointer = () => {
+      activateMathEditor(handle);
+      onActivateRef.current?.();
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();

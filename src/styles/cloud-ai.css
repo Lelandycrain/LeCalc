@@ -69,5 +69,5 @@
 .ai-config-card .section-heading { margin-bottom: 10px; }
 @media (max-width: 560px) {
   .ai-consent-note { padding: 11px 12px; }
-   .ai-image-sources .button, .ai-image-sources .ai-upload-button { flex: 1 1 140px; justify-content: center; }
+   .ai-image-sources .ai-upload-button { width: 100%; justify-content: center; }
 }

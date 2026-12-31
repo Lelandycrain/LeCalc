@@ -65,7 +65,10 @@ const QUAD_CORNERS: Array<keyof ScanQuad> = ['topLeft', 'topRight', 'bottomRight
 interface ScanPanelProps {
   open: boolean;
   onClose: () => void;
-  onInsert: (latex: string) => void;
+  onInsert?: (latex: string) => void;
+  /** 'question' prepares a cropped/perspective image for Cloud AI instead of recognizing formulas. */
+  mode?: 'formula' | 'question';
+  onUseImage?: (file: File) => void;
 }
 
 const MAX_CROP_SIDE = 1600;
@@ -226,7 +229,8 @@ async function readDetectionPixels(image: HTMLImageElement): Promise<ScanRect[] 
   return detectFormulaRegions(pixels.data, width, height);
 }
 
-export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
+export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImage }: ScanPanelProps) {
+  const questionMode = mode === 'question';
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -240,11 +244,13 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
   const [quadMode, setQuadMode] = useState(false);
   const [quad, setQuad] = useState<ScanQuad>(defaultQuad());
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'idle' | 'loading' | 'recognizing'>('idle');
+  const [phase, setPhase] = useState<'idle' | 'loading' | 'recognizing' | 'preparing'>('idle');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [captureBusy, setCaptureBusy] = useState(false);
+  const [pendingImage, setPendingImage] = useState<{ file: File; url: string } | null>(null);
   const toast = useToastStore(state => state.showToast);
+  const pendingRef = useRef<{ file: File; url: string } | null>(null);
   imageRef.current = image;
 
   const busy = phase !== 'idle';
@@ -262,6 +268,10 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     setQuadMode(false);
     setQuad(defaultQuad());
     setActiveRegionId(null);
+    const pending = pendingRef.current;
+    if (pending) URL.revokeObjectURL(pending.url);
+    pendingRef.current = null;
+    setPendingImage(null);
     setError(null);
     setPhase('idle');
     setProgress(null);
@@ -271,8 +281,18 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     loadSeqRef.current++;
     const current = imageRef.current;
     if (current) URL.revokeObjectURL(current.url);
+    const pending = pendingRef.current;
+    if (pending) URL.revokeObjectURL(pending.url);
     releaseOcrRecognizer();
   }, []);
+
+  const replacePending = (file: File | null) => {
+    const previous = pendingRef.current;
+    const next = file ? { file, url: URL.createObjectURL(file) } : null;
+    pendingRef.current = next;
+    setPendingImage(next);
+    if (previous) URL.revokeObjectURL(previous.url);
+  };
 
   const loadChosenFile = async (chosen: File) => {
     if (!chosen.type.startsWith('image/')) {
@@ -303,6 +323,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     }
     setImage(prev => { if (prev) URL.revokeObjectURL(prev.url); return { file: chosen, url, width: loader.naturalWidth, height: loader.naturalHeight }; });
     imgRef.current = loader;
+    if (questionMode) replacePending(chosen);
     setRegions([]);
     setSelection(null);
     setQuadMode(false);
@@ -469,6 +490,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     setQuadMode(false);
     setQuad(defaultQuad());
     setActiveRegionId(null);
+    replacePending(null);
     setError(null);
     setProgress(null);
   };
@@ -557,6 +579,54 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     }
   };
 
+  const applyWholeImage = () => {
+    if (!image || busy) return;
+    setError(null);
+    replacePending(image.file);
+  };
+
+  const cropQuestionSelection = async () => {
+    const currentImage = imgRef.current;
+    if (!image || busy || !currentImage) return;
+    if (!selection || selection.width < 0.02 || selection.height < 0.02) {
+      setError('先在图片上拖动框出题目区域，再点“裁剪选区”。');
+      return;
+    }
+    setError(null);
+    setPhase('preparing');
+    try {
+      replacePending(await cropToFile(currentImage, clampRect(selection)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '题目区域没有裁剪成功。');
+    } finally {
+      setPhase('idle');
+    }
+  };
+
+  const cropQuestionPerspective = async () => {
+    const currentImage = imgRef.current;
+    if (!image || busy || !currentImage) return;
+    if (!isConvexQuad(quad)) {
+      setError('四个角需要围成凸四边形，请拖动四角调整。');
+      return;
+    }
+    setError(null);
+    setPhase('preparing');
+    try {
+      replacePending(await warpQuadToFile(currentImage, quad));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '透视裁剪没有完成。');
+    } finally {
+      setPhase('idle');
+    }
+  };
+
+  const applyPendingImage = () => {
+    if (!pendingImage || busy || !onUseImage) return;
+    onUseImage(pendingImage.file);
+    onClose();
+  };
+
   const insertTarget = activeRegionId
     ? regions.find(region => region.id === activeRegionId && region.latex.trim())
     : regions.length === 1 && regions[0].latex.trim()
@@ -565,7 +635,7 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
 
   const insert = (region?: ScanRegion) => {
     const target = region ?? insertTarget;
-    if (!target || !target.latex.trim()) {
+    if (!onInsert || !target || !target.latex.trim()) {
       toast('还没有识别出可插入的公式');
       return;
     }
@@ -577,19 +647,26 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
     onClose();
   };
 
-  const loadingLabel = phase === 'loading'
-    ? '正在加载本地识别模型…'
-    : progress && progress.total > 1
-      ? '正在识别公式 ' + Math.min(progress.done + 1, progress.total) + '/' + progress.total + '…'
-      : '正在识别公式…';
+  const loadingLabel = phase === 'preparing'
+    ? '正在裁剪或透视校正…'
+    : phase === 'loading'
+      ? '正在加载本地识别模型…'
+      : progress && progress.total > 1
+        ? '正在识别公式 ' + Math.min(progress.done + 1, progress.total) + '/' + progress.total + '…'
+        : '正在识别公式…';
 
   return (
     <Modal
       open={open}
       onClose={close}
-      title="扫描公式"
+      title={questionMode ? '裁剪题目图片' : '扫描公式'}
       size="lg"
-      footer={(
+      footer={questionMode ? (
+        <>
+          <button type="button" className="button button--secondary" onClick={close}>取消</button>
+          <button type="button" className="button button--primary" disabled={!pendingImage || busy || !onUseImage} onClick={applyPendingImage}><ImagePlus size={16} /> 使用这张图片</button>
+        </>
+      ) : (
         <>
           <button type="button" className="button button--secondary" onClick={close}>取消</button>
           <button type="button" className="button button--primary" disabled={!insertTarget || busy} onClick={() => insert()}><Wand2 size={16} /> 插入公式</button>
@@ -597,8 +674,14 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
       )}
     >
       <div className="panel-lead">
-        <p>拍下或导入一张包含公式的图片，由本机的 Pix2Text 模型转成 LaTeX。可以识别整张图、拖动框选、自动拆出多行或并排公式，或用四角透视把拍歪的纸面拉正后识别。图片和结果都不会上传。</p>
-        <span className="local-badge"><span className="status-pill__dot" /> Pix2Text MFR · ONNX · 本地</span>
+        {questionMode ? (
+          <p>拍照、导入或粘贴题目图片，拖动选择需要让 AI 查看的区域；拍歪时开启“四角透视”把纸面拉正。图片只在本机裁剪，确认发送后才会发给所选的 AI 服务；这里不会做本地公式识别。</p>
+        ) : (
+          <>
+            <p>拍下或导入一张包含公式的图片，由本机的 Pix2Text 模型转成 LaTeX。可以识别整张图、拖动框选、自动拆出多行或并排公式，或用四角透视把拍歪的纸面拉正后识别。图片和结果都不会上传。</p>
+            <span className="local-badge"><span className="status-pill__dot" /> Pix2Text MFR · ONNX · 本地</span>
+          </>
+        )}
       </div>
 
       <div className="scan-actions">
@@ -608,17 +691,17 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         <button type="button" className="button button--secondary" onClick={() => void pasteImage()} disabled={controlsBusy}><ClipboardPaste size={17} /> 粘贴图片</button>
         <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={pickFile} />
         <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
-        <span className="scan-actions__tip">图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。桌面可截屏或按 Ctrl+V 粘贴；Android 请用系统截图后从相册选择。</span>
+        <span className="scan-actions__tip">{questionMode ? '拍歪时开启“四角透视”拖四角裁正；桌面可截屏或按 Ctrl+V 粘贴，Android 可用系统截图后从相册选择。图片在本机裁剪，确认发送前不会上传。' : '图片里有多条或并排公式时，用“自动拆分并识别”或手动框选；拍歪时开启“四角透视”，拖四角裁正后再识别。桌面可截屏或按 Ctrl+V 粘贴；Android 请用系统截图后从相册选择。'}</span>
       </div>
 
       <div className="scan-body">
         <div className={'scan-image' + (image ? ' scan-image--crop' : '')}>
           {image ? (
             <div className="scan-crop" style={{ aspectRatio: image.width + ' / ' + image.height }}>
-              <img src={image.url} alt="待识别的公式图片预览" draggable={false} />
+              <img src={image.url} alt={questionMode ? '待裁剪的题目图片预览' : '待识别的公式图片预览'} draggable={false} />
               <div
                 className="scan-overlay"
-                aria-label="在图片上拖动选择一条公式"
+                aria-label={questionMode ? '在图片上拖动选择题目区域' : '在图片上拖动选择一条公式'}
                 onPointerDown={startSelection}
                 onPointerMove={moveSelection}
                 onPointerUp={endSelection}
@@ -660,18 +743,33 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
           ) : (
             <div className="scan-image__empty">
               <ScanLine size={26} />
-              <strong>把公式放进取景框</strong>
-              <span>可以拍照、选择相册图片，或把一张裁剪好的题式拖进来。</span>
+              <strong>{questionMode ? '把题目放进取景框' : '把公式放进取景框'}</strong>
+              <span>{questionMode ? '可以拍照、从相册选择、截屏或粘贴题目图片，再拖动裁剪或做四角透视。' : '可以拍照、选择相册图片，或把一张裁剪好的题式拖进来。'}</span>
             </div>
           )}
           {busy && (
             <div className="scan-loading">
               <LoaderCircle size={20} className="is-spinning" />
-              <div><strong>{loadingLabel}</strong><small>首次使用约需加载 120 MB 模型，请稍候</small></div>
+              <div><strong>{loadingLabel}</strong><small>{questionMode ? '图片只在本机处理' : '首次使用约需加载 120 MB 模型，请稍候'}</small></div>
             </div>
           )}
         </div>
 
+        {questionMode ? (
+          <div className="scan-preview">
+            <div className="scan-preview__head">
+              <span className="panel-preview__label">裁剪预览</span>
+            </div>
+            {pendingImage ? (
+              <>
+                <div className="question-image-preview"><img src={pendingImage.url} alt="即将用于云端 AI 的题目图片预览" /></div>
+                <p className="question-image-preview__hint">点“使用这张图片”返回云端 AI；发送前还会在本机压缩到最长边 1600 像素。</p>
+              </>
+            ) : (
+              <p className="panel-preview__empty">选择图片后，整张图片会先作为预览；可拖动框选，或用四角透视裁剪。</p>
+            )}
+          </div>
+        ) : (
         <div className="scan-preview">
           <div className="scan-preview__head">
             <span className="panel-preview__label">识别结果{regions.length > 0 ? '（' + regions.length + '）' : ''}</span>
@@ -731,9 +829,29 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
             </div>
           )}
         </div>
+        )}
       </div>
 
       {error && <div className="panel-error" role="alert">{error}</div>}
+      {questionMode ? (
+        <div className="scan-tools">
+          <button type="button" className="tool-button" onClick={applyWholeImage} disabled={!image || busy}>
+            <ImagePlus size={15} /> 使用整张图
+          </button>
+          <button type="button" className="tool-button" onClick={() => void cropQuestionSelection()} disabled={!image || !selection || busy}>
+            <ScanLine size={15} /> 裁剪选区
+          </button>
+          <button type="button" className={'tool-button' + (quadMode ? ' is-active' : '')} aria-pressed={quadMode} onClick={() => setQuadMode(value => !value)} disabled={!image || busy}>
+            <SplitSquareHorizontal size={15} /> {quadMode ? '退出四角透视' : '四角透视'}
+          </button>
+          {quadMode && (
+            <button type="button" className="tool-button tool-button--primary" onClick={() => void cropQuestionPerspective()} disabled={!image || busy}>
+              <Wand2 size={15} /> 透视裁剪
+            </button>
+          )}
+          <span className="scan-tools__hint">拖动框选题干，或开启四角透视拖动四个角；裁剪结果会显示在右侧，再点“使用这张图片”。</span>
+        </div>
+      ) : (
       <div className="scan-tools">
         <button type="button" className="tool-button tool-button--primary" onClick={recognizeFullImage} disabled={!image || busy}>
           {phase === 'idle' ? <ScanLine size={15} /> : <LoaderCircle size={15} className="is-spinning" />} 识别整张图
@@ -754,7 +872,12 @@ export function ScanPanel({ open, onClose, onInsert }: ScanPanelProps) {
         )}
         <span className="scan-tools__hint">识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式；手写请用“手写”输入。</span>
       </div>
-      <div className="panel-tip">自动拆分依据墨迹投影找出横向公式行，并在宽的水平间隔处拆出并排分栏；背景复杂时可手动拖拽框选，拍歪时用“四角透视”拖四角并做透视校正。选区会自动放大并裁剪后再识别；透视裁剪后的图片也会先校正为矩形再识别。</div>
+      )}
+      {questionMode ? (
+        <div className="panel-tip">框选与四角透视只在本机处理图片，不进行本地公式 OCR；返回云端 AI 后，只有在你明确确认发送时，裁剪后的图片才会发给你配置的第三方服务。</div>
+      ) : (
+<div className="panel-tip">自动拆分依据墨迹投影找出横向公式行，并在宽的水平间隔处拆出并排分栏；背景复杂时可手动拖拽框选，拍歪时用“四角透视”拖四角并做透视校正。选区会自动放大并裁剪后再识别；透视裁剪后的图片也会先校正为矩形再识别。</div>
+      )}
     </Modal>
   );
 }

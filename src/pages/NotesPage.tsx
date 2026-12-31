@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import {
   BookOpen, ChevronDown, ChevronUp, Copy, Download, FileCode2, LoaderCircle, PenLine, Plus,
@@ -58,9 +58,10 @@ export function NotesPage() {
   const [exportOpen, setExportOpen] = useState(false);
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [keypadSecond, setKeypadSecond] = useState(false);
+  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const keypadRef = useRef<HTMLElement>(null);
+  const activeBlockIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setUndoStack([]);
@@ -69,6 +70,8 @@ export function NotesPage() {
     setDeletingPageId(null);
     setKeypadOpen(false);
     setKeypadSecond(false);
+    setActiveBlockId(null);
+    activeBlockIdRef.current = null;
   }, [activePageId]);
 
   useEffect(() => {
@@ -195,6 +198,11 @@ export function NotesPage() {
     }, 80);
   };
 
+  const markActiveBlock = (blockId: string) => {
+    activeBlockIdRef.current = blockId;
+    setActiveBlockId(blockId);
+  };
+
   const toggleKeypad = () => {
     if (keypadOpen) {
       setKeypadOpen(false);
@@ -209,8 +217,24 @@ export function NotesPage() {
     window.setTimeout(() => { if (getActiveMathEditor() === editor) editor.focus(); }, 0);
     setKeypadOpen(true);
     setKeypadSecond(false);
-    window.setTimeout(() => keypadRef.current?.scrollIntoView({ block: 'nearest' }), 80);
+    window.setTimeout(() => {
+      const blockId = activeBlockIdRef.current;
+      if (!blockId) return;
+      const block = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>('.note-block') ?? []).find(element => element.dataset.blockId === blockId);
+      block?.scrollIntoView({ block: 'start' });
+    }, 100);
   };
+
+  useEffect(() => {
+    if (!keypadOpen || !activeBlockId) return;
+    const stillExists = page.blocks.some(block => block.id === activeBlockId && (block.type === 'math' || block.type === 'graph'));
+    if (!stillExists) {
+      activeBlockIdRef.current = null;
+      setActiveBlockId(null);
+      setKeypadOpen(false);
+      setKeypadSecond(false);
+    }
+  }, [keypadOpen, activeBlockId, page.blocks]);
 
   const addBlock = (type: NoteBlock['type']) => {
     pushUndo();
@@ -304,6 +328,22 @@ export function NotesPage() {
   const formatOptions = settings.markdownDelimiter === 'dollar' ? '$ / $$' : '\\( \\) / \\[ \\]';
   const isEmpty = page.blocks.length === 0;
 
+  const keypadPanel = (
+    <section className="note-keypad" aria-label="数学键盘">
+      <div className="note-keypad__head">
+        <p className="note-keypad__label">数学键盘 · 跟随当前数学块或图形表达式</p>
+        <button type="button" className="tool-button" onClick={() => setKeypadOpen(false)}>收起键盘</button>
+      </div>
+      <MathKeypad
+        submitKind="equals"
+        showScience
+        showRelations
+        second={keypadSecond}
+        onToggleSecond={() => setKeypadSecond(value => !value)}
+      />
+    </section>
+  );
+
   return (
     <div className="page page--notes">
       <header className="page-header">
@@ -377,22 +417,6 @@ export function NotesPage() {
             <span className="note-toolbar__format">{formatOptions}</span>
           </div>
 
-          {keypadOpen && (
-            <section className="note-keypad" aria-label="数学键盘" ref={keypadRef}>
-              <div className="note-keypad__head">
-                <p className="note-keypad__label">数学键盘 · 点一个数学块或图形表达式后，用下方键盘输入</p>
-                <button type="button" className="tool-button" onClick={() => setKeypadOpen(false)}>收起键盘</button>
-              </div>
-              <MathKeypad
-                submitKind="equals"
-                showScience
-                showRelations
-                second={keypadSecond}
-                onToggleSecond={() => setKeypadSecond(value => !value)}
-              />
-            </section>
-          )}
-
           <div className={'note-blocks ' + (isEmpty ? 'is-empty' : '')}>
             {isEmpty && (
               <div className="empty-state note-empty">
@@ -406,7 +430,8 @@ export function NotesPage() {
               </div>
             )}
             {page.blocks.map((block, index) => (
-              <article key={block.id} className={'note-block note-block--' + block.type} data-block-id={block.id}>
+              <Fragment key={block.id}>
+              <article className={'note-block note-block--' + block.type} data-block-id={block.id}>
                 <div className="note-block__gutter">
                   <span className="note-block__index">{String(index + 1).padStart(2, '0')}</span>
                   <div className="note-block__actions">
@@ -432,6 +457,7 @@ export function NotesPage() {
                         allowSoftKeyboard
                         value={block.latex ?? ''}
                         onChange={latex => setMath(block, latex)}
+                        onActivate={() => markActiveBlock(block.id)}
                         placeholder="输入公式、赋值或方程，例如 a = 2 或 x^2 - 5x + 6 = 0"
                         ariaLabel="笔记数学块"
                         onSubmit={() => { /* live recomputation is automatic */ }}
@@ -463,6 +489,7 @@ export function NotesPage() {
                         allowSoftKeyboard
                         value={block.graphExpressions?.[0] ?? ''}
                         onChange={latex => setGraphExpression(block, latex)}
+                        onActivate={() => markActiveBlock(block.id)}
                         placeholder="y = x² + 1，或 x² + y² = 4"
                         ariaLabel="笔记图形表达式"
                       />
@@ -485,6 +512,8 @@ export function NotesPage() {
                   )}
                 </div>
               </article>
+              {keypadOpen && activeBlockId === block.id && (block.type === 'math' || block.type === 'graph') && keypadPanel}
+              </Fragment>
             ))}
           </div>
           <div className="note-sheet__footer">

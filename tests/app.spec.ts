@@ -77,6 +77,24 @@ test.describe('LeCalc core workspaces', () => {
     await expect(keypad).toHaveCount(0);
     await expect(keyboardButton).toHaveAttribute('aria-expanded', 'false');
 
+    const addMath = page.locator('.note-toolbar').getByRole('button', { name: '数学', exact: true });
+    await addMath.click();
+    await addMath.click();
+    const mathBlocks = page.locator('.note-block--math');
+    await expect(mathBlocks).toHaveCount(3);
+    await mathBlocks.nth(2).locator('math-field').click();
+    await keyboardButton.click();
+    await expect(keypad).toBeVisible();
+    const thirdBlockId = await mathBlocks.nth(2).getAttribute('data-block-id');
+    expect(await keypad.evaluate(el => el.previousElementSibling?.getAttribute('data-block-id'))).toBe(thirdBlockId);
+    await keypad.locator('.keypad').getByRole('button', { name: '8', exact: true }).click();
+    await expect.poll(async () => mathBlocks.nth(2).locator('math-field').evaluate((el: any) => el.getValue('latex'))).toContain('8');
+    await mathBlocks.nth(0).locator('math-field').click();
+    const firstBlockId = await mathBlocks.nth(0).getAttribute('data-block-id');
+    await expect.poll(async () => keypad.evaluate(el => el.previousElementSibling?.getAttribute('data-block-id'))).toBe(firstBlockId);
+    await keyboardButton.click();
+    await expect(keypad).toHaveCount(0);
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await page.waitForSelector('.note-block--math math-field');
@@ -453,7 +471,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(aiHistory).toContainText('mock-vision');
   });
 
-  test('cloud AI offers text-first input and accepts screen and pasted question images', async ({ page }) => {
+  test('cloud AI offers text-first input and crops question images with perspective', async ({ page }) => {
     let capturedBody: any = null;
     await page.route('**/mock-ai/chat/completions', async route => {
       capturedBody = route.request().postDataJSON();
@@ -465,9 +483,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('题目文字')).toBeVisible();
     await expect(page.locator('.ai-question-textarea')).toBeVisible();
     await expect(page.locator('.ai-text-meta')).toContainText('支持大段中文题干与多行输入');
-    await expect(page.getByRole('button', { name: '从相册 / 文件选择', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '拍照', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '截屏取题', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '添加题目图片', exact: true })).toBeVisible();
     await page.getByLabel('服务商预设').selectOption('custom');
     await page.getByLabel('接口协议').selectOption('openai');
     await page.getByLabel('接口地址').fill('http://127.0.0.1:4173/mock-ai');
@@ -485,32 +501,41 @@ test.describe('LeCalc core workspaces', () => {
           if (!ctx) throw new Error('no canvas context');
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = '#111111';
+          ctx.fillRect(20, 50, 300, 80);
           return canvas.captureStream(1);
         }
       });
     });
-    await page.getByRole('button', { name: '截屏取题', exact: true }).click();
-    await expect(page.locator('.ai-image-preview img')).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: '移除图片', exact: true }).click();
-    await expect(page.locator('.ai-image-preview img')).toHaveCount(0);
-
-    await page.evaluate(async () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 48;
-      canvas.height = 32;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('no canvas context');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#111111';
-      ctx.fillRect(6, 6, 36, 8);
-      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error('no image blob');
-      const file = new File([blob], 'question.png', { type: 'image/png' });
-      const data = new DataTransfer();
-      data.items.add(file);
-      window.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-    });
+    await page.getByRole('button', { name: '添加题目图片', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('裁剪题目图片');
+    for (const name of ['拍照', '从相册 / 文件选择', '截屏取题', '粘贴图片']) await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: '截屏取题', exact: true }).click();
+    await expect(page.locator('.scan-crop img')).toBeVisible({ timeout: 10000 });
+    const preview = page.locator('.question-image-preview img');
+    await expect(preview).toBeVisible();
+    await expect.poll(async () => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    const beforeCrop = await preview.evaluate((img: HTMLImageElement) => img.naturalWidth);
+    const overlay = page.locator('.scan-overlay');
+    const box = await overlay.boundingBox();
+    if (!box) throw new Error('question image not laid out');
+    await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.8, { steps: 5 });
+    await page.mouse.up();
+    await expect(page.locator('.scan-selection')).toBeVisible();
+    await dialog.getByRole('button', { name: '裁剪选区', exact: true }).click();
+    await expect.poll(async () => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeLessThan(beforeCrop);
+    await dialog.getByRole('button', { name: '四角透视', exact: true }).click();
+    await expect(page.locator('.scan-quad__handle')).toHaveCount(4);
+    const beforeWarp = await preview.evaluate((img: HTMLImageElement) => img.src);
+    await dialog.getByRole('button', { name: '透视裁剪', exact: true }).click();
+    await expect.poll(async () => preview.evaluate((img: HTMLImageElement) => img.src)).not.toBe(beforeWarp);
+    const useButton = dialog.getByRole('button', { name: '使用这张图片', exact: true });
+    await expect(useButton).toBeEnabled({ timeout: 10000 });
+    await useButton.click();
+    await expect(dialog).toBeHidden();
     await expect(page.locator('.ai-image-preview img')).toBeVisible({ timeout: 10000 });
 
     const prompt = '这是一道带有大段中文题干的题目。';
@@ -525,7 +550,6 @@ test.describe('LeCalc core workspaces', () => {
     expect(JSON.stringify(userContent)).toContain('image_url');
     expect(JSON.stringify(userContent)).toContain('大段中文题干');
   });
-
   test('programmer calculator converts bases, masks word size and evaluates bitwise ops', async ({ page }) => {
     await page.goto('/#/programmer');
     await expect(page.getByRole('heading', { name: '程序员' })).toBeVisible();
