@@ -360,7 +360,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：Service Worker 预缓存 184 项、下载两套模型、断网重载；计算/OCR/手写/程序员/求解/绘图/笔记/换算全部通过，无 pageerror。
 - 英文界面：矩阵与向量页面与核心校验文案新增约 80 条词典项；验证见 English 用例。
 - Android 本地 clean 构建：`LeCalc-1.23.apk` 147,644,519 字节（SHA-256 `1D8D3CD56F0AF82FBE76F8B26DEEBCF8DA2999B9F11F6B8AC928D05B1F3C84CA`）；AAB 148,160,201 字节（SHA-256 `852DFEC335F953B6B5C0EADD6BB1F31FBD4EB8A46381AB46770F5581223018E3`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 24 / versionName 1.23；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.22 本地 APK 增加 6,244 字节。
-- CI/Release：待推送 `v1.23` 标签后补充。
+- CI/Release：`v1.23` 标签（commit `f63f824`）run 52996779391 全步骤成功，发布 [Release v1.23](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.23)，附件 `LeCalc-1.23.apk` 147,644,507 字节，SHA-256 `E4B24F5BC91F4AE10C8AA44A7A967F7CF510C086E0FC324B7D9BE24ED2DA0F21`（本地 147,644,519 字节，差 12 字节）；Pages run 52996768595 成功，线上主 JS `assets/index-B0_x2ta9.js` 含 `LeCalc v1.23`、矩阵与向量。
 
 ### v1.22 第二十三轮
 
