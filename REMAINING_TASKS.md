@@ -14,7 +14,7 @@
 - **键区重排**：移除“常数”常驻行；数字键上方新增六列工具行 AC、退格、%、分式、π、e，其中 AC/退格相邻、%/分式相邻；下方为五列 7 8 9 ÷ ( / 4 5 6 × ) / 1 2 3 − ± / 0 . , + =。移除旧 `constantKeys`，新增 `numericConstantKeys`（π/e）；页面宽度 ≤430px 时分类标签改为每行四列的网格，避免出现孤立的单个标签，320px 仍无横向溢出。
 - **e / i / ∞ / °**：e 固定为自然常数（欧拉数），不再同时作为变量；变量页仍为 24 个字母并排除 e、i，函数名/参数继续禁止 e、i，π/e 键增加明确 title。新增“符号”分类集中放 i（虚数单位）、∞（无穷）、°（度），不再放在“常数”标题下，也不混入希腊字母层。
 - **差距评估**：商品页确认是卡西欧 **fx-999CN CW II**。其 12 个应用中，LeCalc 已覆盖/强化计算、方程（自由形式）、不等式、进制和单位换算，并把函数面板键盘、方程组加行加入本轮；缺独立统计/回归、分布、数据表格、函数表格、矩阵、向量、比例，以及若干杂项函数/格式。详细对照和优先级见下方“功能差距”章节；本轮不实现这些大型新功能。
-- **版本/测试**：`versionCode 21`、`versionName 1.20`、`package.json` 1.20.0；单元测试增至 100 项（14 个文件），端到端仍为 32 项（6 个测试名称/覆盖已扩展，未新增测试数量），待全量验证与 Android 构建后补充结果。
+- **版本/测试**：`versionCode 21`、`versionName 1.20`、`package.json` 1.20.0；单元测试 100 项（14 个文件），端到端 32 项；全量验证、Android 构建与 CI/Release 结果见下方验证章节。
 
 ### v1.19 第二十轮（函数面板输入、常驻常数与方程组模板）
 
@@ -331,7 +331,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：真实 Service Worker 预缓存 184 项、下载两套模型、断网重载；计算 14、OCR `x + 1 = 2`、手写、程序员、求解、绘图、笔记、换算全部通过；无 pageerror。
 - 英文界面实测：工具行分组 aria 为 Operations and constants，标签页为 Symbols，π/e aria 为 Pi / Euler's number e。
 - Android 本地 clean 构建：`LeCalc-1.20.apk` 147,619,055 字节（SHA-256 `94BD754F7BC61E9B5C100CB106356122D62FBBBE383EC276DF826CA033F38F3E`）；AAB 148,134,732 字节（SHA-256 `C9AC583AFEEDDFC2E226CC78767C3E08F9B8E614318F03336AE462CB9E182244`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 21 / versionName 1.20；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.19 本地 APK 增加 444 字节。
-- CI/Release：待推送 `v1.20` 标签后补充。
+- CI/Release：`v1.20` 标签（commit `a56f270`，由本地 `d7454d9` 经 GitHub API 同步；本地与远端历史继续分叉但树一致）run 52979606031 全步骤成功，发布 [Release v1.20](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.20)；附件 `LeCalc-1.20.apk` 147,619,047 字节，SHA-256 `19009A656D6F604A233D77C67B9308223742511D147CA1FFD85722DDCE2D1288`（本地 clean 147,619,055 字节，差 8 字节）；Pages run 52979591895 成功，线上主 JS `assets/index-CuQt05pT.js` 含 `LeCalc v1.20`、六列运算工具行、符号页与多行方程组。
 
 ### v1.19 第二十轮
 
