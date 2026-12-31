@@ -307,7 +307,7 @@
 - 物理键盘实测（f(x)=x+1、g(x)=2x）：代数结果 g(3)=6、f(3²)=10、[f(3)]²=16、f(g(2))=5；`[f(x)]²` 由 MathLive 规范化为 `\left\lbrack f\left(x\right)\right\rbrack^2`。
 - 英文界面实测：新常数行显示 Common constants / Constants，键名 Pi、Euler's number e、Imaginary unit i、Infinity、Degree；求解按钮为 Insert equation-system template；在 390px 宽度无横向溢出。
 - Android 本地 clean 构建：`LeCalc-1.19.apk` 147,618,611 字节（SHA-256 `F1D3CF269E2383EF5C20FC6493A97CBF20B3ACE561714CD590902F5EC6F9AD8C`）；AAB 148,134,290 字节（SHA-256 `14F3AC3B8D332A48E0677C30347C30C19D9C36E354DEC31AD8AC4AB8D8AC6264`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 20 / versionName 1.19；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。
-- CI/Release：待推送 `v1.19` 标签后补充。
+- CI/Release：`v1.19` 标签（commit `4c7f13b`，由本地 `5859fd1` 经 GitHub API 同步；本地与远端历史继续分叉但树一致）run 52962958071 全步骤成功，发布 [Release v1.19](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.19)；附件 `LeCalc-1.19.apk` 147,618,599 字节，SHA-256 `4E06AFCFA9858F91845E33C90AC4C088F44B521030B0F5C3F876B923EA3E20C4`（本地 clean 147,618,611 字节，差 12 字节）；Pages run 52962948272 成功，线上主 JS `assets/index-a_b41usG.js` 含 `LeCalc v1.19`、函数面板键盘与方程组模板。
 
 ### v1.18 第十九轮
 
