@@ -154,13 +154,19 @@ describe('complex tool dispatcher', () => {
       ok: true,
       rows: [
         { label: '直角形式', value: '3 + 4i' },
+        { label: '极坐标形式', value: '5 ∠ 0.927295218 rad' },
+        { label: '共轭', value: '3 - 4i' },
+        { label: '倒数 1/z', value: '0.12 - 0.16i' },
         { label: '模 |z|', value: '5' },
         { label: '辐角 arg z', value: '0.927295218 rad' }
       ]
     });
     const degree = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex' }, 'DEG');
     expect(degree).toMatchObject({ ok: true });
-    if (degree.ok) expect(degree.rows[2].value).toBe('53.13010235°');
+    if (degree.ok) {
+      expect(degree.rows[1].value).toBe('5 ∠ 53.13010235°');
+      expect(degree.rows[5].value).toBe('53.13010235°');
+    }
     const polar = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'polar', complexR: '2', complexAngle: '0' }, 'RAD');
     expect(polar).toMatchObject({ ok: true });
     if (polar.ok) expect(polar.rows[0].value).toBe('2');
@@ -169,6 +175,33 @@ describe('complex tool dispatcher', () => {
     if (arithmetic.ok) expect(arithmetic.rows[0].value).toBe('11 - 2i');
     expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic', complexB: '0', complexOperator: '/' }, 'RAD')).toMatchObject({ ok: false, message: '不能除以零。' });
     expect(evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic', complexA: 'oops' }, 'RAD')).toMatchObject({ ok: false });
+  });
+
+  it('computes integer powers and reports zero reciprocal as undefined', () => {
+    const run = (patch: Partial<ScienceToolsState>) => evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'arithmetic', ...patch }, 'RAD');
+    expect(run({ complexA: '1+i', complexB: '2', complexOperator: '^' })).toEqual({
+      ok: true,
+      rows: [
+        { label: '结果', value: '2i' },
+        { label: '极坐标形式', value: '2 ∠ 1.570796327 rad' },
+        { label: '共轭', value: '-2i' },
+        { label: '倒数 1/z', value: '-0.5i' },
+        { label: '模 |z|', value: '2' },
+        { label: '辐角 arg z', value: '1.570796327 rad' }
+      ]
+    });
+    expect(run({ complexA: '3+4i', complexB: '-1', complexOperator: '^' })).toMatchObject({ ok: true });
+    expect(run({ complexA: '3+4i', complexB: '1.5', complexOperator: '^' })).toEqual({ ok: false, message: '幂指数需要是整数，例如 2 或 -3。' });
+    expect(run({ complexA: '3+4i', complexB: '2+i', complexOperator: '^' })).toEqual({ ok: false, message: '幂指数需要是整数，例如 2 或 -3。' });
+    expect(run({ complexA: '3+4i', complexB: '1001', complexOperator: '^' })).toEqual({ ok: false, message: '幂指数过大，绝对值不能超过 1000。' });
+    expect(run({ complexA: '0', complexB: '-1', complexOperator: '^' })).toEqual({ ok: false, message: '不能除以零。' });
+    expect(run({ complexA: '0', complexB: '0', complexOperator: '^' })).toEqual({ ok: false, message: '0 的 0 次幂没有定义。' });
+    const zero = evaluateScienceTool({ ...DEFAULT_SCIENCE_TOOLS_STATE, tool: 'complex', complexMode: 'rectangular', complexRe: '0', complexIm: '0' }, 'RAD');
+    expect(zero).toMatchObject({ ok: true });
+    if (zero.ok) {
+      expect(zero.rows.find(row => row.label === '倒数 1/z')).toEqual({ label: '倒数 1/z', value: '无定义（z = 0）' });
+      expect(zero.rows.find(row => row.label === '共轭')).toEqual({ label: '共轭', value: '0' });
+    }
   });
 });
 

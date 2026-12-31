@@ -27,7 +27,7 @@ const TOOL_HINTS: Record<ScienceToolId, string> = {
   prime: '把正整数分解为质因数，支持 1 到 1000000000000。',
   engineering: '工程记数的指数取 3 的倍数（如 ×10^3、×10^-3）。',
   remainder: '整数相除的商（向零截断）与余数。',
-  complex: '复数四则运算与直角/极坐标形式；虚数单位记作 i，例如 3+4i、-i；辐角按当前角度模式显示。'
+  complex: '复数四则运算、整数乘方、共轭与倒数；虚数单位记作 i，例如 3+4i、-i；极坐标、模与辐角按当前角度模式显示。'
 };
 
 function sampleForTool(state: ScienceToolsState, angleMode: AngleMode): Partial<ScienceToolsState> {
@@ -49,7 +49,9 @@ function sampleForTool(state: ScienceToolsState, angleMode: AngleMode): Partial<
     case 'complex':
       if (state.complexMode === 'rectangular') return { complexRe: '3', complexIm: '4' };
       if (state.complexMode === 'polar') return { complexR: '5', complexAngle: angleMode === 'DEG' ? '53.13010235' : '0.927295218' };
-      return { complexA: '3+4i', complexB: '1-2i', complexOperator: '*' };
+      return state.complexOperator === '^'
+        ? { complexA: '1+i', complexB: '2', complexOperator: '^' }
+        : { complexA: '3+4i', complexB: '1-2i', complexOperator: '*' };
     default:
       return {};
   }
@@ -212,8 +214,13 @@ export function ScienceToolsPage({ embedded = false }: { embedded?: boolean }) {
                       <input aria-label="复数 A" value={state.complexA} placeholder="例如 3+4i" onChange={event => update({ complexA: event.target.value })} />
                     </label>
                     <label className="linear-field">
-                      <span>复数 B</span>
-                      <input aria-label="复数 B" value={state.complexB} placeholder="例如 1-2i" onChange={event => update({ complexB: event.target.value })} />
+                      <span>{state.complexOperator === '^' ? '指数 n（整数）' : '复数 B'}</span>
+                      <input
+                        aria-label={state.complexOperator === '^' ? '指数 n（整数）' : '复数 B'}
+                        value={state.complexB}
+                        placeholder={state.complexOperator === '^' ? '例如 2 或 -3' : '例如 1-2i'}
+                        onChange={event => update({ complexB: event.target.value })}
+                      />
                     </label>
                     <label className="linear-field">
                       <span>运算</span>
@@ -222,12 +229,13 @@ export function ScienceToolsPage({ embedded = false }: { embedded?: boolean }) {
                         <option value="-">−</option>
                         <option value="*">×</option>
                         <option value="/">÷</option>
+                        <option value="^">乘方（整数指数）</option>
                       </select>
                     </label>
                   </>
                 )}
               </div>
-              {state.complexMode === 'polar' && <p className="linear-hint">当前角度模式：{angleMode}；可在“设置 → 角度”修改。</p>}
+              <p className="linear-hint"><span>当前角度模式：</span>{angleMode}<span>；极坐标、极角与辐角均按此显示，可在“设置 → 角度”修改。</span>{state.complexMode === 'arithmetic' && state.complexOperator === '^' && <span> 乘方时指数须为整数且绝对值不超过 1000。</span>}</p>
             </>
           )}
 

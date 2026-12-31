@@ -38,7 +38,7 @@ export function ScientificConstantsPanel({ open, onClose, onInsert }: Scientific
       size="lg"
       footer={<button type="button" className="button button--secondary" onClick={onClose}>取消</button>}
     >
-      <p className="panel-hint">点击任一常数会把其 SI 数值插入当前公式；单位不参与运算，请先统一单位。数值参考 CODATA 2018。</p>
+      <p className="panel-hint">点击任一常数会把其 SI 数值插入当前公式；单位不参与运算，请先统一单位。数值参考 CODATA 2022。</p>
       <div className="constants-controls">
         <label className="constants-search">
           <Search size={16} aria-hidden="true" />

@@ -2,10 +2,15 @@ import type { AngleMode } from './types';
 import {
   complexArithmetic,
   complexArgument,
+  complexConjugate,
   complexFromPolar,
   complexModulus,
+  complexPower,
+  complexReciprocal,
   formatComplex,
+  formatComplexPolar,
   parseComplex,
+  type ComplexNumber,
   type ComplexOperator
 } from './complexNumbers';
 
@@ -385,6 +390,15 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
   }
   if (input.tool === 'complex') {
     const angleText = (radians: number) => angleMode === 'DEG' ? formatNumber(radians * 180 / Math.PI) + '°' : formatNumber(radians) + ' rad';
+    const reciprocalText = (value: ComplexNumber) => {
+      const result = complexReciprocal(value);
+      return result.ok ? formatComplex(result.value) : '无定义（z = 0）';
+    };
+    const detailRows = (value: ComplexNumber) => [
+      { label: '极坐标形式', value: formatComplexPolar(value, angleMode) },
+      { label: '共轭', value: formatComplex(complexConjugate(value)) },
+      { label: '倒数 1/z', value: reciprocalText(value) }
+    ];
     if (input.complexMode === 'rectangular') {
       const re = numberInput(input.complexRe);
       if (!re.ok) return re;
@@ -393,6 +407,7 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
       const value = { re: re.value, im: im.value };
       return { ok: true, rows: [
         { label: '直角形式', value: formatComplex(value) },
+        ...detailRows(value),
         { label: '模 |z|', value: formatNumber(complexModulus(value)) },
         { label: '辐角 arg z', value: angleText(complexArgument(value)) }
       ] };
@@ -406,6 +421,7 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
       if (!converted.ok) return converted;
       return { ok: true, rows: [
         { label: '直角形式', value: formatComplex(converted.value) },
+        ...detailRows(converted.value),
         { label: '模 r', value: formatNumber(radius.value) },
         { label: '辐角 θ', value: formatNumber(angle.value) + (angleMode === 'DEG' ? '°' : ' rad') }
       ] };
@@ -414,10 +430,17 @@ export function evaluateScienceTool(input: ScienceToolsState, angleMode: AngleMo
     if (!first.ok) return first;
     const second = parseComplex(input.complexB);
     if (!second.ok) return second;
-    const computed = complexArithmetic(first.value, second.value, input.complexOperator);
+    let computed;
+    if (input.complexOperator === '^') {
+      if (Math.abs(second.value.im) > 1e-12) return { ok: false, message: '幂指数需要是整数，例如 2 或 -3。' };
+      computed = complexPower(first.value, second.value.re);
+    } else {
+      computed = complexArithmetic(first.value, second.value, input.complexOperator);
+    }
     if (!computed.ok) return computed;
     return { ok: true, rows: [
       { label: '结果', value: formatComplex(computed.value) },
+      ...detailRows(computed.value),
       { label: '模 |z|', value: formatNumber(complexModulus(computed.value)) },
       { label: '辐角 arg z', value: angleText(complexArgument(computed.value)) }
     ] };

@@ -1029,6 +1029,17 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.keypad-utility').getByRole('button', { name: "Euler's number e", exact: true })).toBeVisible();
     for (const name of ['2', 'Add', '3', 'Multiply by', '4', 'Equals']) await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('.result-panel__value').first()).toContainText('14', { timeout: 8000 });
+    await page.getByRole('button', { name: 'Scientific constants', exact: true }).click();
+    const constantsDialog = page.getByRole('dialog');
+    await expect(constantsDialog.locator('.constants-item')).toHaveCount(36);
+    await expect(constantsDialog).toContainText('CODATA 2022');
+    await constantsDialog.getByLabel('Search scientific constants', { exact: true }).fill('fine-structure');
+    await expect(constantsDialog.locator('.constants-item')).toContainText('Fine-structure constant');
+    await expect(constantsDialog.locator('.constants-item')).toContainText('Dimensionless');
+    await constantsDialog.getByLabel('Search scientific constants', { exact: true }).fill('molar volume');
+    await expect(constantsDialog.locator('.constants-item')).toContainText('Molar volume of ideal gas');
+    await constantsDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(constantsDialog).toBeHidden();
 
     await page.goto('/#/stats');
     await expect(page.locator('.page--stats h1')).toHaveText('Statistics');
@@ -1064,6 +1075,14 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.science-rows')).toContainText('× 10^3');
     await page.getByRole('button', { name: 'Complex numbers', exact: true }).click();
     await expect(page.locator('.science-rows')).toContainText('3 + 4i');
+    await expect(page.locator('.science-rows')).toContainText('Conjugate');
+    await expect(page.locator('.science-rows')).toContainText('Reciprocal 1/z');
+    await page.getByRole('button', { name: 'Arithmetic', exact: true }).click();
+    await page.getByLabel('Complex operation').selectOption('^');
+    await expect(page.getByLabel('Exponent n (integer)')).toBeVisible();
+    await expect(page.getByLabel('Exponent n (integer)')).toHaveAttribute('placeholder', 'e.g. 2 or -3');
+    await expect(page.locator('.linear-card').first()).toContainText('Power (integer exponent)');
+    await expect(page.locator('.linear-card').first()).toContainText('polar forms, polar angles and arguments are shown in this mode');
 
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
@@ -1323,6 +1342,17 @@ test.describe('LeCalc core workspaces', () => {
     await dialog.locator('.constants-item').click();
     await expect(dialog).toBeHidden();
     await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('299792458');
+    await page.getByRole('button', { name: '科学常数库', exact: true }).click();
+    const expanded = page.getByRole('dialog');
+    await expect(expanded.locator('.constants-item')).toHaveCount(36);
+    await expect(expanded).toContainText('CODATA 2022');
+    await expanded.getByLabel('搜索科学常数', { exact: true }).fill('精细结构');
+    await expect(expanded.locator('.constants-item')).toHaveCount(1);
+    await expect(expanded.locator('.constants-item')).toContainText('精细结构常数');
+    await expect(expanded.locator('.constants-item')).toContainText('无量纲');
+    await expanded.locator('.constants-item').click();
+    await expect(expanded).toBeHidden();
+    await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('7.2973525643');
   });
 
   test('statistics workspace computes descriptive stats and regressions from pasted data', async ({ page }) => {
@@ -1599,6 +1629,9 @@ test.describe('LeCalc core workspaces', () => {
     const rows = page.locator('.science-rows');
     await expect(rows).toContainText('3 + 4i');
     await expect(rows).toContainText('0.927295218 rad');
+    await expect(rows).toContainText('5 ∠ 0.927295218 rad');
+    await expect(rows).toContainText('3 - 4i');
+    await expect(rows).toContainText('0.12 - 0.16i');
     await page.getByLabel('实部 a').fill('1');
     await page.getByLabel('虚部 b').fill('-1');
     await expect(rows).toContainText('1 - i');
@@ -1608,6 +1641,13 @@ test.describe('LeCalc core workspaces', () => {
     await expect(rows).toContainText('3 + 4i');
     await page.getByRole('button', { name: '四则运算', exact: true }).click();
     await expect(rows).toContainText('11 - 2i');
+    await page.getByLabel('复数运算').selectOption('^');
+    await expect(page.getByLabel('指数 n（整数）')).toBeVisible();
+    await page.getByLabel('指数 n（整数）').fill('2');
+    await expect(rows).toContainText('-7 + 24i');
+    await expect(rows).toContainText('-7 - 24i');
+    await page.getByLabel('指数 n（整数）').fill('0.5');
+    await expect(page.locator('.linear-card .panel-error')).toContainText('幂指数需要是整数');
     await page.getByLabel('复数运算').selectOption('/');
     await page.getByLabel('复数 B').fill('0');
     await expect(page.locator('.linear-card .panel-error')).toContainText('不能除以零。');

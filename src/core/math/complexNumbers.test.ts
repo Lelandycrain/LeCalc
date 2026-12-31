@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   complexArithmetic,
   complexArgument,
+  complexConjugate,
   complexFromPolar,
   complexModulus,
+  complexPower,
+  complexReciprocal,
   formatComplex,
+  formatComplexPolar,
   parseComplex
 } from './complexNumbers';
 
@@ -49,6 +53,44 @@ describe('complex arithmetic', () => {
     }
     expect(complexArithmetic({ re: 1, im: 1 }, { re: 0, im: 0 }, '/')).toMatchObject({ ok: false });
     expect(complexArithmetic({ re: 1e308, im: 0 }, { re: 1e308, im: 0 }, '*')).toMatchObject({ ok: false });
+  });
+
+  it('computes conjugates, reciprocals and integer powers', () => {
+    expect(complexConjugate({ re: 3, im: 4 })).toEqual({ re: 3, im: -4 });
+    expect(complexConjugate({ re: -1, im: -2 })).toEqual({ re: -1, im: 2 });
+    const reciprocal = complexReciprocal({ re: 3, im: 4 });
+    expect(reciprocal.ok).toBe(true);
+    if (reciprocal.ok) {
+      expect(reciprocal.value.re).toBeCloseTo(0.12, 12);
+      expect(reciprocal.value.im).toBeCloseTo(-0.16, 12);
+    }
+    expect(complexReciprocal({ re: 0, im: 0 })).toEqual({ ok: false, message: '不能除以零。' });
+
+    expect(complexPower({ re: 3, im: 4 }, 2)).toEqual({ ok: true, value: { re: -7, im: 24 } });
+    expect(complexPower({ re: 1, im: 1 }, 0)).toEqual({ ok: true, value: { re: 1, im: 0 } });
+    expect(complexPower({ re: 0, im: 0 }, 3)).toEqual({ ok: true, value: { re: 0, im: 0 } });
+    const negative = complexPower({ re: 1, im: 1 }, -2);
+    expect(negative.ok).toBe(true);
+    if (negative.ok) {
+      expect(negative.value.re).toBeCloseTo(0, 12);
+      expect(negative.value.im).toBeCloseTo(-0.5, 12);
+    }
+    const thousand = complexPower({ re: 1, im: 1 }, 1000);
+    expect(thousand.ok).toBe(true);
+    expect(complexPower({ re: 2, im: 0 }, 1.5)).toEqual({ ok: false, message: '幂指数需要是整数，例如 2 或 -3。' });
+    expect(complexPower({ re: 2, im: 0 }, 1001)).toEqual({ ok: false, message: '幂指数过大，绝对值不能超过 1000。' });
+    expect(complexPower({ re: 2, im: 0 }, -1001)).toEqual({ ok: false, message: '幂指数过大，绝对值不能超过 1000。' });
+    expect(complexPower({ re: 0, im: 0 }, -1)).toEqual({ ok: false, message: '不能除以零。' });
+    expect(complexPower({ re: 0, im: 0 }, 0)).toEqual({ ok: false, message: '0 的 0 次幂没有定义。' });
+    expect(complexPower({ re: 1e308, im: 0 }, 2)).toEqual({ ok: false, message: '结果不是有限数字。' });
+  });
+
+  it('formats polar forms in degrees and radians', () => {
+    expect(formatComplexPolar({ re: 3, im: 4 }, 'DEG')).toBe('5 ∠ 53.13010235°');
+    expect(formatComplexPolar({ re: 3, im: 4 }, 'RAD')).toBe('5 ∠ 0.927295218 rad');
+    expect(formatComplexPolar({ re: 0, im: 0 }, 'RAD')).toBe('0 ∠ 0 rad');
+    expect(formatComplexPolar({ re: -1, im: 0 }, 'DEG')).toBe('1 ∠ 180°');
+    expect(formatComplexPolar({ re: 0, im: -1 }, 'DEG')).toBe('1 ∠ -90°');
   });
 
   it('converts from polar form and computes modulus and argument', () => {
