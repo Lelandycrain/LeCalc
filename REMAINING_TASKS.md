@@ -1,11 +1,24 @@
-# LeCal 剩余任务与发布准备
+# LeCalc 剩余任务与发布准备
 
-更新时间：2026-12-30（第十四轮：v1.13）。
+更新时间：2026-12-31（第十五轮：v1.14 全面更名 LeCalc）。
 
-- 仓库：<https://github.com/Lelandycrain/LeCal>（public，main 分支）
-- 工作目录：`E:\workspace\DeepSeek harness workspace\LeCal`
+- 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
+- 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
-## 本轮已完成（2026-12-30）
+## 本轮已完成（2026-12-31）
+
+### v1.14 第十五轮（全工程更名 LeCalc：源码、包名、发布物、仓库与工作区）
+
+- **更名范围**：仓库内所有受版本控制的文本文件从旧名称统一替换为 **LeCalc**（含大小写形式）；覆盖界面品牌、页面标题、分享/导出文字、OCR 与手写下载文件名、`package.json` 名称、PWA manifest 名称与运行时缓存名、Capacitor appId/appName、Android 字符串资源与 Gradle 包名/APK 产物名、Java 包目录、工作流 artifact/Release 名称、脚本绝对路径、测试、README/发布/隐私文档。CoMER 权重二进制内偶然出现的字母不改（非命名）；旧存储键仅保留在一次性迁移代码与迁移测试中。
+- **Android 新身份**：`namespace` / `applicationId` 改为 **`app.lecalc.calculator`**；`MainActivity` 与 Java 包目录同步迁移到 `app/lecalc/calculator`；`strings.xml` 的 app_name/title_activity_main 为 LeCalc，package_name/custom_url_scheme 为新包名；`capacitor.config.ts` 的 appId/appName 同步。新包名在系统中是独立应用，不能覆盖安装 v1.13 及更早版本；旧版与数据保留但不会自动迁移。签名继续使用原上传密钥，证书 DN 与密钥别名未更换。
+- **APK/AAB 名称**：Gradle outputFileName 改为 `LeCalc-<versionName>[-debug].apk`；CI artifact 名为 `LeCalc-Android`；Release 标题与上传文件名均由工作流生成 LeCalc。AppRelease 下载链接改为新仓库。
+- **Web 数据迁移**：IndexedDB 数据库/状态 key 与 localStorage fallback 改为新名称；首次读取时若新状态不存在，从旧数据库/旧 key 读取一次并写入新 key，同时将旧记录中的旧品牌文字替换为 LeCalc。新增 e2e：先在旧库写入带旧品牌的笔记，打开笔记页后标题变为 LeCalc 且笔记仍存在。旧模型缓存/汇率缓存不做复制，Web 端可能需要重新下载离线模型（路径/命名同时变化）。
+- **GitHub**：仓库已改名并设置新 Pages 地址为 <https://lelandycrain.github.io/LeCalc/>；14 个历史 Release 的标题与正文改为 LeCalc，14 个 APK 附件改名为 `LeCalc-<版本>.apk`（v1.13 先手动验证，其余批量完成）。本地 git remote 已指向新仓库；构建同步脚本 repo/User-Agent 同步更新。
+- **验证**：`pnpm typecheck` 通过；单元 87 项（13 文件）通过；`pnpm build` 通过；Playwright 24 项全部通过（在 v1.13 的 23 项基础上新增旧数据迁移用例）。Chrome 检查品牌、截图与下载文件名均为 LeCalc。
+- **版本/截图**：`versionCode 15`、`versionName 1.14`、`package.json` 1.14.0；版本页脚 LeCalc v1.14；全部截图按 v1.14 重拍（已确认计算页显示 LeCalc 与 v1.14）。
+- **Android 本地构建**：先清理生成 assets 并 `cap:sync`，后 `gradlew clean :app:assembleRelease :app:bundleRelease` 成功。`LeCalc-1.14.apk` 163,520,024 字节（约 155.9 MiB，SHA-256 `FEAE9BFC1B416AE99140BE47A84A613AA7301B49869166066B29AB96DD0642B6`）；`app-release.aab` 164,043,644 字节（SHA-256 `E2314C3B3744BF478A8759EBB1449812AC4794EF24B9D1FD5CAB995FC5E06886`）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 15 / versionName 1.14，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- **CI/Release**：待推送 `v1.14` 标签后补充。
+- **工作区/本地目录**：待最后将项目文件夹、DSH 工作区标题与环境路径改为 LeCalc。
 
 ### v1.13 第十四轮（修复全屏手写识别变差：笔迹坐标等比映射）
 
@@ -16,10 +29,10 @@
   - `HandwritingPanel` 改用该映射；画布位图按实际 CSS 尺寸 × devicePixelRatio（上限 3）设置，并用同一个 scale 绘制 x/y，笔宽也随 scale 等比缩放，避免旧方案中横竖笔宽不一致及位图被 CSS 拉伸；新增 `ResizeObserver`，在键盘、预览、旋转、窗口尺寸变化后按新尺寸重绘。
   - 不修改 CoMER 权重、`handwritingEngine.ts` 或 ink-on 的预处理；修复位于坐标采集与显示层。
 - **测试**：新增 `src/input/handwritingGeometry.test.ts` 3 项（390×700 高画布上等长横竖屏幕位移映射为等长逻辑位移；同一 CSS 宽、不同高度的画布上笔迹形状一致；满幅/越界夹取与逻辑高度）；新增 Playwright 用例通过注入 `window.androidBridge` 模拟 Android 原生环境，在 390×844 下打开手写，断言 `handwriting-modal--full`、竖长画布、位图宽高比与显示宽高比一致。总数 87 单元（13 文件）/ 23 e2e。
-- **版本**：`versionCode 14`、`versionName 1.13`、`package.json` 1.13.0；侧栏/设置/菜单 `LeCal v1.13`。
+- **版本**：`versionCode 14`、`versionName 1.13`、`package.json` 1.13.0；侧栏/设置/菜单 `LeCalc v1.13`。
 - **截图/文档**：README、`docs/RELEASE.md`、`public/models/NOTICE.md` 更新；全部截图按 v1.13 重拍（版本页脚与页面内容一致）。
-- **Android 本地构建**：清理生成 assets 后重建 `LeCal-1.13.apk` 163,519,832 字节（约 155.9 MiB），`app-release.aab` 164,043,422 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 14 / versionName 1.13、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- **CI/Release**：`v1.13` 标签 run 52726404718 全步骤成功并发布 [Release v1.13](https://github.com/Lelandycrain/LeCal/releases/tag/v1.13)；附件 `LeCal-1.13.apk` 163,519,824 字节（约 155.9 MiB），SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`（本地 163,519,832 字节，仅差 8 字节）。Pages 部署成功（commit `2a0b9ee`）；线上主 JS `assets/index-CgmHFv6f.js` 验证含 `LeCal v1.13` 与“换算与计算工具”。
+- **Android 本地构建**：清理生成 assets 后重建 `LeCalc-1.13.apk` 163,519,832 字节（约 155.9 MiB），`app-release.aab` 164,043,422 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 14 / versionName 1.13，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- **CI/Release**：`v1.13` 标签 run 52726404718 全步骤成功并发布 [Release v1.13](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.13)；附件 `LeCalc-1.13.apk` 163,519,824 字节（约 155.9 MiB），SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`（本地 163,519,832 字节，仅差 8 字节）。Pages 部署成功（commit `2a0b9ee`）；线上主 JS `assets/index-CgmHFv6f.js` 验证含 `LeCalc v1.13` 与“换算与计算工具”。
 
 ### v1.12 第十三轮（汇率默认、分享图片保存与分享修复）
 
@@ -27,12 +40,12 @@
 - **分享图片修复**：
   - ShareSheet 在“图片卡片”页签预览生成后的 PNG（`share-card-image`，可直接长按/右键保存），不再只显示 DOM 卡片；切换到图片页签后自动生成并缓存 data URL，点击保存/分享直接使用缓存，避免 `toPng` 耗时导致 Web Share 用户激活失效。
   - `toPng` 增加三级回退：默认（嵌入字图、cacheBust）→ `skipFonts: true` → 较低倍率 `1.5` + `skipFonts`，提高 Android WebView/部分浏览器生成成功率。
-  - **Android 保存图片**：原来用浏览器 `<a download>`（Android WebView 静默无效）。新增 `saveImageFile`：先 `Filesystem.writeFile` 到 `Directory.Documents/lecal-result.png`；失败（Android 10 及以下公共目录权限等）回退写入 Cache 后调用系统分享（用户可保存到相册/文件）；再失败提示长按/右键保存。保存/分享成功与否按真实结果给 toast。
+  - **Android 保存图片**：原来用浏览器 `<a download>`（Android WebView 静默无效）。新增 `saveImageFile`：先 `Filesystem.writeFile` 到 `Directory.Documents/lecalc-result.png`；失败（Android 10 及以下公共目录权限等）回退写入 Cache 后调用系统分享（用户可保存到相册/文件）；再失败提示长按/右键保存。保存/分享成功与否按真实结果给 toast。
   - **Android 分享图片**：`shareImage` 原生分支失败时不再落入 Web `<a download>` 并误报“已保存到下载”，改为返回失败；取消分享返回失败提示。
   - **Web 分享图片**：优先 `navigator.share({ files })`；分享被用户取消返回失败；浏览器不支持/失败时回退下载并明确提示“当前浏览器不能直接分享图片，已改为下载”；下载/生成失败提示可长按或右键图片保存。
   - CSS：新增 `.share-card-image`（最大宽 520px、圆角/阴影）；修复 share-note 在生成中/失败时的状态提示；图片生成中禁用保存/分享按钮。
-- **测试**：e2e 的分享用例新增：图片卡片生成后 `.share-card-image` 出现且 src 为 `data:image/png`；保存图片触发下载；在屏蔽 `navigator.share/canShare` 后点击分享仍能回退下载 `lecal-result.png`。换算页用例新增选择汇率转换后 `#convert-from`/`#convert-to` 均为 `CNY`、结果显示 1。总数仍为 84 单元 / 22 e2e。
-- **版本**：`versionCode 13`、`versionName 1.12`、`package.json` 1.12.0；侧栏/设置/菜单 `LeCal v1.12`。
+- **测试**：e2e 的分享用例新增：图片卡片生成后 `.share-card-image` 出现且 src 为 `data:image/png`；保存图片触发下载；在屏蔽 `navigator.share/canShare` 后点击分享仍能回退下载 `lecalc-result.png`。换算页用例新增选择汇率转换后 `#convert-from`/`#convert-to` 均为 `CNY`、结果显示 1。总数仍为 84 单元 / 22 e2e。
+- **版本**：`versionCode 13`、`versionName 1.12`、`package.json` 1.12.0；侧栏/设置/菜单 `LeCalc v1.12`。
 - **文档/截图**：README 新增“分享图片”说明，更新验证与真机待确认项；截图按 v1.12 重拍；`docs/RELEASE.md`、`public/models/NOTICE.md` 更新。
 
 ### v1.11 第十二轮（程序员铺满、小数点、复制菜单、换算工具补全）
@@ -49,7 +62,7 @@
   - **进制转换**：2/8/10/16 任意输入，BigInt 精确转换并同时输出四种进制；支持负数、0b/0o/0x 前缀与最多 128 位，仅整数。
   - 选择生活工具时隐藏旧单位说明侧栏（`.convert-layout--single`），单位换算仍保留原复制/分享与汇率面板。
 - **测试**：新增 `src/lib/convertTools.test.ts` 6 项（大写数字、BMI、进制、个税、房贷、称呼）；Playwright 新增 2 项（复制菜单在屏幕内可点击、换算页 19 个工具与六类计算器），mobile 用例新增键盘宽度铺满、DEC/HEX 宽度、小数点紧跟 0 的断言；总数 84 单元 / 22 e2e。
-- **版本**：`versionCode 12`、`versionName 1.11`、`package.json` 1.11.0；侧栏/设置/菜单 `LeCal v1.11`。
+- **版本**：`versionCode 12`、`versionName 1.11`、`package.json` 1.11.0；侧栏/设置/菜单 `LeCalc v1.11`。
 - **截图/文档**：全部截图按 v1.11 重拍（含换算工具网格）；README、`docs/RELEASE.md`、`public/models/NOTICE.md`、`REMAINING_TASKS.md` 更新。
 
 ### v1.10 第十一轮（移除基础/科学切换、手机键盘自适应撑满）
@@ -59,7 +72,7 @@
 - **自适应排版**：手机端 `.page--calc .keypad-wrap` 成为纵向 flex 并 `flex:1`，`.page--calc .keypad` 使用 `flex:1; grid-auto-rows:minmax(0,1fr)`，数字键按可用高度均分伸展；程序员 `.prog-keypad-wrap` 同理 `flex:1`，`.prog-keys` 使用 `grid-auto-rows:minmax(0,1fr)`，A–F/数字键随高度伸展。科学函数键、标签、结果区保持相对稳定；无结果时键更高、有结果时自动让出空间。
 - **实测**：Chrome 模拟 393×854、390×844、360×800、320×700 下，计算页（空/有结果）与程序员页：`workspace-content.scrollHeight == clientHeight`，卡片底边接近视口底部（390 宽：计算空状态键高约 91px、有结果约 69px；程序员键高约 64px；360 宽：约 76/55/57px；320×700 有结果键约 38px 且仍完整显示）；不再出现底部空白。页面高度大于此范围的手机将得到更高的键位。
 - **测试**：mobile e2e 断言移除模式按钮（无“基础/科学”按钮），并新增卡片撑满视口断言（390×844、360×800）；其余测试仍通过。78 项单元 / 20 项 e2e。
-- **版本**：`versionCode 11`、`versionName 1.10`、`package.json` 1.10.0；侧栏/设置/菜单 `LeCal v1.10`。
+- **版本**：`versionCode 11`、`versionName 1.10`、`package.json` 1.10.0；侧栏/设置/菜单 `LeCalc v1.10`。
 - **截图**：按 v1.10 重拍（手机计算/程序员页撑满屏幕、无 mode 切换）。
 - **文档**：README 功能表、形态、记忆说明、验证状态同步；`docs/RELEASE.md`、`public/models/NOTICE.md` 更新。
 
@@ -74,7 +87,7 @@
 - **测试**：单元 78 项（未变，11 文件）；Playwright 从 18 增至 20 项：原智解用例改为“合并后的求解页显示结果、展开/收起本地思路、工具栏扫描”；云端 AI 直接访问 `/cloud-ai`；新增“手机壳只保留计算/程序员+菜单、390×844/360×800 一屏无滚动、程序员工具抽屉”；新增“Web 手写弹窗放大画布”。
 - **截图**：删除 `smart-solve.png`，`solver.png` 展示展开后的解题思路；截图脚本改为在手机菜单中进入设置；全部截图按 v1.9 重拍（计算/程序员手机端一屏、菜单、求解思路）。
 - **文档**：README 功能表/形态/页面列表/验证状态、`docs/RELEASE.md`、`docs/PRIVACY.md`（手写全屏无数据变化，如需要）、`public/models/NOTICE.md` 更新。
-- **版本**：`versionCode 10`、`versionName 1.9`、`package.json` 1.9.0；侧栏/设置/菜单 `LeCal v1.9`。
+- **版本**：`versionCode 10`、`versionName 1.9`、`package.json` 1.9.0；侧栏/设置/菜单 `LeCalc v1.9`。
 
 ### v1.8 第九轮（数学键盘重新分类与排版）
 
@@ -90,7 +103,7 @@
 - **2nd 逻辑**：只在有第二层的分类（三角、变量）显示 2nd 按钮；切到没有第二层的分类时自动复位 2nd；切换到的有第二层的分类沿用当前层，避免布局悄悄错位。
 - **排版**：科学键从固定 5 列改为 flex 换行 + 按分类 3/4/5 列（最后一行居中），去掉 `science-grid--many` 的滚动限制；分类标签缩短为两字词（对数、幂根、函数、变量），窄屏（绘图侧栏）自动换行，不再横向滚动隐藏；按钮标签与 aria 去重。
 - **测试**：`mathKeypad.test.ts` 扩为 4 项：无控制字符、所有分类/两层按键的 ID/aria/LaTeX 均唯一、分类内容与 2nd 反函数/变量常数集、反函数命令写法检查；e2e 键盘用例改为验证新分类、2nd 反函数、变量 2nd 希腊/常数、切分类复位与旧重复项消失。
-- **版本**：`versionCode 9`、`versionName 1.8`、`package.json` 1.8.0；侧栏/设置 `LeCal v1.8`。
+- **版本**：`versionCode 9`、`versionName 1.8`、`package.json` 1.8.0；侧栏/设置 `LeCalc v1.8`。
 - **文档**：README 功能表、技术架构、测试说明与截图按 v1.8 更新。
 
 ### v1.7 第八轮（修复函数下标/上标被误插乘号）
@@ -100,7 +113,7 @@
 - **修复**：新增 `FUNCTION_SCRIPT` 与 `digitBelongsToFunctionScript`：识别数字是否是函数命令（sin/cos/tan/log/ln/exp/sinh/arcsin/…/int/sum/prod/lim/operatorname 等）的（可叠加的）下标/上标末尾；是则保留原样，不插入 `\times`。独立数字后的乘法（`2(3+4)`、`2^{2}(3)`、`(2)(3)`、`6\div2(1+2)`）仍按原约定补全。Compute Engine 本身能正确解析 `\log_8(8)`、`\sin^2(x)`、`\log_2\sin(30)`、`\log_2^2(8)`。
 - **类似排查与错误信息**：检查了 `insertExplicitMultiplication` 的三条数字规则（`(`、函数命令、字母）以及 `percent.ts`、`latexText.ts` 等相关 LaTeX 规范化；受影响的同类输入包括 `\log_2(8)`、`\log_8(8)`、`\sin^2(x)`、`\cos^2(x)`、`\log_2\sin(30)`、`\log_2 x`、`\log_2^2(8)` 等，均由同一修复覆盖。另移除 `evaluate.ts` 解析失败/求值错误时向用户界面透传的原始 MathJSON 详情（`unexpected-command`、`LatexString` 等），只保留中文错误提示。`\sqrt[3](8)` 是 LaTeX 语法本身不合法（立方根应为 `\sqrt[3]{8}`），仍提示无法识别，但不再显示内部详情。
 - **测试**：`math.test.ts` 新增 3 项（函数脚标不被误乘、独立数字仍补乘、错误详情不外泄）；Playwright 新增“unbraced function scripts parse without spurious multiplication”，覆盖 `\log_8(8)`、`\log_2(8)`、`\log_2 8`、`\log_2^2(8)`、`\sin^2` 以及无效输入不显示原始详情。
-- **版本**：`versionCode 8`、`versionName 1.7`、`package.json` 1.7.0；侧栏/设置 `LeCal v1.7`。
+- **版本**：`versionCode 8`、`versionName 1.7`、`package.json` 1.7.0；侧栏/设置 `LeCalc v1.7`。
 
 ### v1.6 第七轮（绘图追踪全部曲线、键盘固定区块、历史分栏对齐）
 
@@ -110,7 +123,7 @@
 - **记忆寄存器设计评估（未新增按钮）**：计算页（基础/科学共用）与程序员页（按进制/字长的多槽记忆）保留记忆；求解/智解输出多解、区间或表达式，绘图使用追踪读数，笔记用变量赋值，换算为单次结果，均没有单一可累加的当前值，因此不添加通用 M 寄存器，避免跨工作区隐式状态与进制/角度歧义。README 技术架构已记录该设计判断。
 - **测试**：新增 `src/math/trace.test.ts` 3 项（显式插值/空值断点/越界、隐式多交点排序去重、交点上限与退化线段）；端到端新增“绘图追踪读取全部可见曲线”，并在键盘用例断言键盘位于独立区块、添加曲线后键盘位置稳定，在历史用例断言分栏顺序。
 - **文档与截图**：README 功能表/技术架构/验证状态更新；`scripts/capture-screenshots.mjs` 的绘图截图会开启追踪并显示两条曲线的读数；截图按 v1.6 重拍。
-- **版本**：`versionCode 7`、`versionName 1.6`、`package.json` 1.6.0；侧栏/设置 `LeCal v1.6`。
+- **版本**：`versionCode 7`、`versionName 1.6`、`package.json` 1.6.0；侧栏/设置 `LeCalc v1.6`。
 
 ### v1.5 第六轮（修复计算记忆、统一历史与绘图键盘）
 
@@ -118,7 +131,7 @@
 - **全局历史整合**：`HistoryEntry.workspace` 扩展 `programmer | ai` 并新增可选 `programmer` / `ai` 数据字段；`HistoryDrawer` 新增“程序员”“云端 AI”筛选项、标签与自定义条目渲染，支持复制、回填；程序员回填会切换到对应进制/字长并把结果载入程序员页；云端 AI 回填题目文字（图片不存入历史）；AI 历史写入 `addHistory`；程序员本地历史改为从全局 history 派生，不再重复存储；新增 `clearHistoryWorkspace`。格式化导出支持新工作区（Markdown/LaTeX/纯文本）。
 - **绘图页键盘**：`MathField` 不再设置 `autoRegister={false}`，绘图表达式注册到活动编辑器；绘图侧栏加入完整 `MathKeypad`（科学函数、关系符号、2nd），点击表达式后用键盘输入；“键盘输入”工具按钮可重新聚焦活动表达式。
 - **文档**：README 功能表新增“历史”行，更新计算内存、绘图键盘、测试数量（70 unit / 16 e2e）、待办与 CoMER 个人使用说明；`docs/RELEASE.md`、`docs/PRIVACY.md`、`public/models/NOTICE.md` 同步；截图按 v1.5 重拍（绘图页含键盘）。
-- **版本**：`versionCode 6`、`versionName 1.5`、`package.json` 1.5.0；侧栏/设置 `LeCal v1.5`。
+- **版本**：`versionCode 6`、`versionName 1.5`、`package.json` 1.5.0；侧栏/设置 `LeCalc v1.5`。
 
 ### v1.4 第五轮（移除语音、补齐程序员/云端 AI/扫描）
 
@@ -127,18 +140,18 @@
 - **云端 AI 增强**：`src/lib/aiSolver.ts` 新增 `testAiConnection()`（仅发送“请回复 OK”，不发送题目）、SSE 流式输出 `askAiStream()`（OpenAI 兼容 / Anthropic / Gemini）、HTTP 401/402/403/404/429/5xx 与超时/CORS 友好提示；`AiSettingsSection` 新增“测试连接”与常用模型建议（可编辑输入）；`CloudAiPage` 支持流式预览与“停止生成”。
 - **扫描增强**：`detectFormulaRegions` 在横向行切分基础上按纵向墨迹间隙拆出并排分栏；新增四角透视校正（`ScanQuad`、`isConvexQuad`、`quadBounds`、`warpQuadPixels` 单应性变换+双线性采样）；`ScanPanel` 新增“四角透视 / 透视裁剪并识别”模式，可拖动四个角，先校正为矩形再交给 OCR。
 - **README/文档/截图**：README 功能表、离线模型、安卓构建、权限、验证状态与待办同步；全部截图重拍（移除语音面板截图，程序页新增历史/逐位/多槽记忆等展示）；`docs/RELEASE.md`、`docs/PRIVACY.md`、`public/models/NOTICE.md`、`REMAINING_TASKS.md` 同步更新。NOTICE 增加 CoMER 作者与许可联系方式（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
-- **版本**：`versionCode 5`、`versionName 1.4`、`package.json` 1.4.0；侧栏/设置 `LeCal v1.4`。
+- **版本**：`versionCode 5`、`versionName 1.4`、`package.json` 1.4.0；侧栏/设置 `LeCalc v1.4`。
 - **单元/端到端**：69 项单元测试（10 个文件）与 13 项 Playwright 测试全部通过；离线脚本复测通过（2 个模型包、断网计算 14、OCR `x + 1 = 2`）。
-- **Android 本地构建**：清理生成 assets 并重新构建后 `LeCal-1.4.apk` 163,509,536 字节（约 155.9 MiB），AAB 164,033,128 字节（约 156.4 MiB），模型条目 12 个（仅 `comer`、`pix2text-mfr-1.5`），权限只剩 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER…），签名 CN=LeCal。v1.3 的 222.6 MB 降到约 163.5 MB；清理前的本地构建 170,341,109 字节是旧 Web 资源残留。
+- **Android 本地构建**：清理生成 assets 并重新构建后 `LeCalc-1.4.apk` 163,509,536 字节（约 155.9 MiB），AAB 164,033,128 字节（约 156.4 MiB），模型条目 12 个（仅 `comer`、`pix2text-mfr-1.5`），权限只剩 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER…），签名验证通过。v1.3 的 222.6 MB 降到约 163.5 MB；清理前的本地构建 170,341,109 字节是旧 Web 资源残留。
 
 ### v1.3 第四轮（对齐 Windows 程序员计算器）
 
 - **补齐位运算**：新增 NAND（与非）、NOR（或非），连同原有 AND、OR、XOR、NOT；NAND 与 AND 同优先级，NOR 与 OR 同优先级。
 - **四种移位模式**：算术移位、逻辑移位、旋转循环、带进位旋转；页面上的“移位”下拉框切换。旋转按字长取模，带进位旋转按字长 + 1 取模（与 CPU 的 RCL/RCR 一样把进位位当作额外一位）。
-- **进位位可见**：带进位旋转时在移位行显示“进位 0/1”按钮，可点击切换；清除或切换字长会把进位归零（Windows 隐藏该位，LeCal 显示出来便于复现）。
+- **进位位可见**：带进位旋转时在移位行显示“进位 0/1”按钮，可点击切换；清除或切换字长会把进位归零（Windows 隐藏该位，LeCalc 显示出来便于复现）。
 - **记忆功能**：MS 存入当前值、M+ / M− 累加或累减、MR 读回、MC 清空，记忆栏显示当前值并随输入进制/字长更新；Ctrl+M / Ctrl+P / Ctrl+Q / Ctrl+R / Ctrl+L 快捷键（对应 Windows 计算器的记忆快捷键）。
 - **界面调整**：位运算六个按钮独立成行；键位底行改为整行宽“=”；帮助卡补充位运算、移位模式、优先级与记忆说明；截图脚本改为展示 `F0A5 XOR 3FF = F35A`（WORD 16 位、带进位旋转模式、记忆 F35A）。
-- **版本**：`versionCode 4`、`versionName 1.3`、`package.json` 1.3.0；侧栏/设置显示 `LeCal v1.3`。
+- **版本**：`versionCode 4`、`versionName 1.3`、`package.json` 1.3.0；侧栏/设置显示 `LeCalc v1.3`。
 
 ### v1.2 第三轮（个人自用）
 
@@ -146,27 +159,27 @@
 - **Android 模型重新内置（撤回 v1.1 的按需下载）**：按用户决定（GitHub 下载不稳定，个人自用不介意包大）恢复 `pnpm cap:sync` 为原始 `cap sync android`，删除 `scripts/strip-android-models.mjs`；`src/lib/platform.ts`、`modelPacks.ts`、`VoicePanel`、`ScanPanel`、`HandwritingPanel`、`ModelPacksSection`、`SettingsModal` 均恢复使用本机 assets 模型与“Android 版已内置全部模型”的提示。APK/AAB 回到约 223 MB。
 - **不上架小米应用商店**：按用户决定仅个人自用，继续通过 GitHub Release 分发签名 APK；不再准备商店上架材料。
 - **README 图文同步**：功能表新增“程序员”、形态/快速开始/离线与模型/安卓构建/验证状态全部更新；`scripts/capture-screenshots.mjs` 新增程序员页截图并重拍全部截图（导航新增“程序员”），README 截图表格加入 `docs/screenshots/programmer.png`。
-- **版本**：`versionCode 3`、`versionName 1.2`、`package.json` 1.2.0；侧栏/设置显示 `LeCal v1.2`。
+- **版本**：`versionCode 3`、`versionName 1.2`、`package.json` 1.2.0；侧栏/设置显示 `LeCalc v1.2`。
 
 ### v1.1 第二轮
 
 - **语音精度**：新增音频预处理 `src/input/speechAudio.ts`（去除首尾静音、峰值归一化、静音/过短片段拒识并提示“没有检测到清晰的语音”）；转写文本新增繁简转换与数学同音字纠正（“指方/纸方/此方 → 次方”“等率/等与 → 等于”“份之 → 分之”等）；`getUserMedia` 关闭回声消除/降噪、启用自动增益。`beam search` 试过会降低二次式识别，已回退。
-- **模型按需下载（Android，v1.2 已按用户要求撤回）**：APK 只内置手写 CoMER（约 7.2 MB），语音 Whisper 与扫描 Pix2Text 改为首次使用时从 GitHub Pages 下载并缓存到 `lecal-models-v1`；新增 `scripts/strip-android-models.mjs` 并接到 `pnpm cap:sync`，`src/lib/platform.ts` 新增 `modelAssetUrl()`。重新构建 release APK 约 57 MB、AAB 约 58 MB（此前 222.6/223.1 MB），模型条目只剩 `comer`。
+- **模型按需下载（Android，v1.2 已按用户要求撤回）**：APK 只内置手写 CoMER（约 7.2 MB），语音 Whisper 与扫描 Pix2Text 改为首次使用时从 GitHub Pages 下载并缓存到 `lecalc-models-v1`；新增 `scripts/strip-android-models.mjs` 并接到 `pnpm cap:sync`，`src/lib/platform.ts` 新增 `modelAssetUrl()`。重新构建 release APK 约 57 MB、AAB 约 58 MB（此前 222.6/223.1 MB），模型条目只剩 `comer`。
 - **云端 AI（BYOK）**：新增 `/ai/cloud` 页面与 `src/lib/aiSolver.ts`，支持 OpenAI 兼容、Anthropic、Gemini 三种协议与 DeepSeek/OpenAI/通义千问/Kimi/智谱预置；支持图片（压缩到 1600px 内）与文字输入；先思路后作答的结构化渲染；**每次发送前必须确认**，注明目标地址与内容；API Key 只存本机状态，换服务商会清空 key；设置页可配置。
 - **自动安卓发版**：新增 `.github/workflows/android-release.yml`（push `v*` 标签或手动触发；类型检查、单测、Web 构建、`pnpm cap:sync`、签名 APK/AAB、校验签名、上传 artifact、标签构建自动发布 GitHub Release）。签名密钥已配置为仓库 Actions Secrets，未写入仓库。
-- **版本**：`versionCode 2`、`versionName 1.1`、`package.json` 1.1.0；侧栏/设置显示 `LeCal v1.1`。
+- **版本**：`versionCode 2`、`versionName 1.1`、`package.json` 1.1.0；侧栏/设置显示 `LeCalc v1.1`。
 
 - **用户自定义函数**：`f(x)=…`（含多参数、互相调用）可在计算页按等号保存，也可在“函数”面板管理；对计算、求解、绘图、笔记与内嵌图形生效；有参数个数、重复参数、循环定义错误提示；已补测试与 UI 验证。
 - **任意底数对数**：新增 `log_b` 键（第一层与 2nd 都有），可输入 `\log_2(8)=3`；已补单元与 UI 测试。
 - **扫描裁剪 / 多公式**：新增 `src/input/scanCrop.ts` 自动检测多行公式（墨迹投影），支持手动拖拽框选、逐条裁剪识别、逐条编辑与插入；识别前自动放大裁剪区并限制尺寸；已补纯函数测试与 UI 测试。
 - **语音实时转写**：Web 端改为约每 5 秒分段边说边识别、追加到转写框，最后一段在停止时补齐；Worker 请求串行化；Android 端因旧 WebView 重负载稳定性采用录音后整段识别。
-- **PWA 模型按需下载 / 瘦身**：Web 首次预缓存从约 344 MB 降到约 145 MB（194 项，不含模型权重）。新增构建时生成的 `model-manifest.json`、设置中的“离线模型”管理（语音/扫描/手写分别下载、补齐、清除、进度、状态）、“设置 → 离线模型”和运行时缓存 `lecal-models-v1`。Whisper Worker 与 Pix2Text 共享该缓存；扫描显式使用 WASM 提供方。
-- **PWA 更新提示**：应用能检测等待中的新 Service Worker，底部显示“LeCal 有新版本可用”，点击立即更新会跳过等待并刷新；首次安装不误报。
+- **PWA 模型按需下载 / 瘦身**：Web 首次预缓存从约 344 MB 降到约 145 MB（194 项，不含模型权重）。新增构建时生成的 `model-manifest.json`、设置中的“离线模型”管理（语音/扫描/手写分别下载、补齐、清除、进度、状态）、“设置 → 离线模型”和运行时缓存 `lecalc-models-v1`。Whisper Worker 与 Pix2Text 共享该缓存；扫描显式使用 WASM 提供方。
+- **PWA 更新提示**：应用能检测等待中的新 Service Worker，底部显示“LeCalc 有新版本可用”，点击立即更新会跳过等待并刷新；首次安装不误报。
 - **内存释放**：关闭语音/扫描/手写面板时释放对应 Worker/模型会话，避免多个大模型同时常驻 WebView。
 - **安卓**：新增可选的正式签名配置（`android/keystore.properties`，已被忽略），新增 [docs/RELEASE.md](docs/RELEASE.md)、[docs/PRIVACY.md](docs/PRIVACY.md) 和 `android/keystore.properties.example`；重新构建调试 APK。
 - **模型许可**：更新 [public/models/NOTICE.md](public/models/NOTICE.md)：Whisper 权重为 Apache-2.0（OpenAI 代码库 MIT），Pix2Text 模型为 MIT，CoMER 权重仍不明确（ink-on 仓库 Apache-2.0 但没有公开确认权重许可）；列出 SHA-256 与证据链接。
 
-- **GitHub Pages 公网发布**：启用 GitHub Pages（workflow 构建），新增 `.github/workflows/deploy-pages.yml`；推送到 `main` 后自动类型检查、测试、构建并部署到 <https://lelandycrain.github.io/LeCal/>。为公网首开做了两项处理：Service Worker 等数学引擎就绪后再注册，避免 145 MB 预缓存抢带宽；数学引擎启动上限从 30 秒提高到 120 秒，以适应慢网首次下载约 8 MB 的引擎。APK 命名区分为发布包 `LeCal-<versionName>.apk`（当前 `LeCal-1.0.apk`）与调试包 `LeCal-<versionName>-debug.apk`，避免把调试包装给普通用户；README 全部页面截图已用当前界面重拍，并新增“智解”截图。
+- **GitHub Pages 公网发布**：启用 GitHub Pages（workflow 构建），新增 `.github/workflows/deploy-pages.yml`；推送到 `main` 后自动类型检查、测试、构建并部署到 <https://lelandycrain.github.io/LeCalc/>。为公网首开做了两项处理：Service Worker 等数学引擎就绪后再注册，避免 145 MB 预缓存抢带宽；数学引擎启动上限从 30 秒提高到 120 秒，以适应慢网首次下载约 8 MB 的引擎。APK 命名区分为发布包 `LeCalc-<versionName>.apk`（当前 `LeCalc-1.0.apk`）与调试包 `LeCalc-<versionName>-debug.apk`，避免把调试包装给普通用户；README 全部页面截图已用当前界面重拍，并新增“智解”截图。
 - **“智解”模块**：新增 `/ai` 页面与导航入口。支持扫描印刷体公式或输入题目；按题型在本机生成“解题思路”（方法、编号步骤、注意事项），再显示精确/近似答案；支持示例、按变量求解、历史、分享与送入绘图。当前为本地规则提纲 + 本机求解器，**不调用云端大模型**。
 - **输入与答案规范化（2026-12-29）**：默认改为 RAD、14 位有效数字、默认包含复数解（旧默认工作区一次性迁移）；键盘新增分式键、max/min，2nd 在“幂 / 微积分”提供平方、平方根、自定义求导变量 d/d□、不定积分、log_b 等第二层；修复 `\right` 少转义导致输入框出现 “ight”/回车字符的问题；实数根统一化简、去重并按大小排序；网页端侧栏和手机顶栏新增 Android 下载入口，指向 GitHub Releases。
 
@@ -176,13 +189,26 @@
 | --- | --- | --- |
 | P1 | 安卓真机 / 新 WebView 回归 | 用户反馈 v1.3 真机验收基本 OK。早期模拟器（Android 9 / WebView Chrome 104）验证过 UI、返回键、`f(x)`、`log_b`、OCR（`x + 1 = 2`）和手写/相机/OCR 相关路径，但旧 WebView 在反复重负载 WASM 推理时曾出现 native crash（SIGTRAP）。v1.4 移除了语音以降低负载；新增的扫描并排分栏/四角透视、程序员多槽记忆/历史持久化、云端 AI 流式与停止生成尚未在真机复测。v1.5 的计算内存浮层（MS/M+/M−/MR/MC）、绘图屏幕键盘、统一历史（程序员/云端 AI 回填）也待真机回归；v1.6 的绘图全曲线追踪、键盘固定区块、历史分栏顺序待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）。 |
 | P0 | CoMER 权重再分发许可 | 仍无明确答复。上游 CoMER 仓库 `Green-Wood/CoMER` 无 LICENSE（issue #15 未回复），论文作者为 Wenqi Zhao、Liangcai Gao（北京大学王选计算机研究所；公开邮箱 wenqizhao@stu.pku.edu.cn、gaoliangcai@pku.edu.cn）；ink-on 作者 Kim Seung-dae（kocacolla@gmail.com）的 Apache-2.0 是否覆盖权重未确认（issues #2/#3 未回复）。建议同时向两方索取书面许可，明确权重/ONNX/INT8/商业使用/修改/再分发范围；未回复不等于许可。Whisper 已随语音功能移除。详见 NOTICE。**若只在本机自用、不再公开分发（仓库改私有、下架含权重的公开 Release/网页），通常不再涉及再分发许可；当前仓库与 Release 公开，仍属公开分发。** 许可问题仍未解决，v1.6 发布不改变这一点。 |
-| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。v1.8 已发布：[Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8) 附件 `LeCal-1.8.apk`（163,512,328 字节，约 155.9 MiB，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`），CI run 52681014318 全步骤成功；仅内置扫描/手写模型。v1.9 已发布：[Release v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9) 附件 `LeCal-1.9.apk`（163,513,132 字节，约 155.9 MiB，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`），CI run 52691603034 全步骤成功；仅内置扫描/手写模型。v1.10 已发布：[Release v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10) 附件 `LeCal-1.10.apk`（163,513,000 字节，约 155.9 MiB，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`），CI run 52697945607 全步骤成功；仅内置扫描/手写模型。v1.11 已发布：[Release v1.11](https://github.com/Lelandycrain/LeCal/releases/tag/v1.11) 附件 `LeCal-1.11.apk`（163,519,324 字节，约 155.9 MiB，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`），CI run 52704941880 全步骤成功；仅内置扫描/手写模型。v1.12 已发布：[Release v1.12](https://github.com/Lelandycrain/LeCal/releases/tag/v1.12) 附件 `LeCal-1.12.apk`（163,519,660 字节，约 155.9 MiB，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`），CI run 52713131465 全步骤成功；仅内置扫描/手写模型。 |
+| — | 正式签名与分发（个人自用） | 上传密钥已备份并配置 GitHub Actions Secrets；`android-release.yml` 已验证。按用户决定**不上架应用商店**（小米应用商店暂不接受个人开发者账号，需要企业主体），仅通过 GitHub Release 分发签名 APK。v1.4 已发布：[Release v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4) 附件 `LeCalc-1.4.apk`（163,509,528 字节，约 155.9 MiB，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`），CI run 52660994657 全步骤成功；仅内置扫描/手写模型。v1.5 已发布：[Release v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5) 附件 `LeCalc-1.5.apk`（163,511,312 字节，约 155.9 MiB，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`），CI run 52668078014 全步骤成功；仅内置扫描/手写模型。v1.6 已发布：[Release v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6) 附件 `LeCalc-1.6.apk`（163,512,104 字节，约 155.9 MiB，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`），CI run 52673446838 全步骤成功；仅内置扫描/手写模型。v1.7 已发布：[Release v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7) 附件 `LeCalc-1.7.apk`（163,512,288 字节，约 155.9 MiB，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`），CI run 52677193498 全步骤成功；仅内置扫描/手写模型。v1.8 已发布：[Release v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8) 附件 `LeCalc-1.8.apk`（163,512,328 字节，约 155.9 MiB，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`），CI run 52681014318 全步骤成功；仅内置扫描/手写模型。v1.9 已发布：[Release v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9) 附件 `LeCalc-1.9.apk`（163,513,132 字节，约 155.9 MiB，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`），CI run 52691603034 全步骤成功；仅内置扫描/手写模型。v1.10 已发布：[Release v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10) 附件 `LeCalc-1.10.apk`（163,513,000 字节，约 155.9 MiB，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`），CI run 52697945607 全步骤成功；仅内置扫描/手写模型。v1.11 已发布：[Release v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11) 附件 `LeCalc-1.11.apk`（163,519,324 字节，约 155.9 MiB，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`），CI run 52704941880 全步骤成功；仅内置扫描/手写模型。v1.12 已发布：[Release v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12) 附件 `LeCalc-1.12.apk`（163,519,660 字节，约 155.9 MiB，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`），CI run 52713131465 全步骤成功；仅内置扫描/手写模型。 |
 | P1 | 扫描/手写真机复测 | 语音输入已彻底移除（不再需要语音验收）。用户反馈 v1.3 真机验收基本 OK（含手写/扫描/相机路径）；v1.4 的扫描并排分栏与四角透视、手写在新版本 WebView 中的稳定性，以及 v1.5 内存/绘图键盘/历史改动需复测；v1.13 全屏手写坐标修复后仍建议在真机重写 `x² − 6x − 7` 等公式确认识别效果。 |
 | P2 | 扫描增强（剩余） | 并排分栏与四角透视（手动拖四角）已实现；复杂背景、手写体与自动文档边缘检测仍是后续工作；当前四角默认内缩 4%，拍歪时需手动调整。 |
-| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)（`LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。v1.5 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)（`LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`）；Pages 部署成功。v1.6 标签 run 52673446838 全步骤成功并发布 [Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6)（`LeCal-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`）；Pages 部署成功。v1.7 标签 run 52677193498 全步骤成功并发布 [Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7)（`LeCal-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`）；Pages 部署成功。v1.8 标签 run 52681014318 全步骤成功并发布 [Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8)（`LeCal-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`）；Pages 部署成功。v1.9 标签 run 52691603034 全步骤成功并发布 [Release v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9)（`LeCal-1.9.apk` 163,513,132 字节，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`）；Pages 部署成功。v1.10 标签 run 52697945607 全步骤成功并发布 [Release v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10)（`LeCal-1.10.apk` 163,513,000 字节，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`）；Pages 部署成功。v1.11 标签 run 52704941880 全步骤成功并发布 [Release v1.11](https://github.com/Lelandycrain/LeCal/releases/tag/v1.11)（`LeCal-1.11.apk` 163,519,324 字节，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`）；Pages 部署成功。v1.12 标签 run 52713131465 全步骤成功并发布 [Release v1.12](https://github.com/Lelandycrain/LeCal/releases/tag/v1.12)（`LeCal-1.12.apk` 163,519,660 字节，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`）；Pages 部署成功。 |
+| P2 | CI 与 Release | Web 部署由 `.github/workflows/deploy-pages.yml` 自动完成；`.github/workflows/android-release.yml` 已完成 APK/AAB 自动构建与标签发版验证（v1.1/v1.2/v1.3）。v1.4 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4)（`LeCalc-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`）。`pnpm cap:sync` 不再剥离模型，CI 会把扫描、手写两套模型打进 APK/AAB（Whisper 已移除）；CI 干净构建比本地旧 assets 构建小约 10.8 MB。v1.5 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5)（`LeCalc-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`）；Pages 部署成功。v1.6 标签 run 52673446838 全步骤成功并发布 [Release v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6)（`LeCalc-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`）；Pages 部署成功。v1.7 标签 run 52677193498 全步骤成功并发布 [Release v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7)（`LeCalc-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`）；Pages 部署成功。v1.8 标签 run 52681014318 全步骤成功并发布 [Release v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8)（`LeCalc-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`）；Pages 部署成功。v1.9 标签 run 52691603034 全步骤成功并发布 [Release v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9)（`LeCalc-1.9.apk` 163,513,132 字节，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`）；Pages 部署成功。v1.10 标签 run 52697945607 全步骤成功并发布 [Release v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10)（`LeCalc-1.10.apk` 163,513,000 字节，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`）；Pages 部署成功。v1.11 标签 run 52704941880 全步骤成功并发布 [Release v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11)（`LeCalc-1.11.apk` 163,519,324 字节，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`）；Pages 部署成功。v1.12 标签 run 52713131465 全步骤成功并发布 [Release v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12)（`LeCalc-1.12.apk` 163,519,660 字节，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`）；Pages 部署成功。 |
 | P2 | 云端 AI（剩余） | 用户已反馈真实服务验证 OK。v1.4 新增测试连接、常用模型建议、SSE 流式输出与停止生成、401/402/403/404/429/5xx/超时/CORS 友好提示，均由本地测试覆盖；不同厂商、模型的 CORS 与图片支持仍可能不同，必要时使用兼容中转地址。 |
 
 ## 本轮验证结果
+
+### v1.14 第十五轮
+
+- `pnpm typecheck`：通过。
+- `pnpm test`：87 项全部通过（13 个测试文件）。
+- `pnpm build`：通过；PWA 预缓存 192 项（约 119.4 MiB 应用壳/运行时，不含扫描与手写权重）。
+- Playwright：24 项全部通过。新增“旧版本地笔记迁移后仍存在并更新品牌文字”用例；原有分享下载断言文件名改为 `lecalc-result.png`，Android 下载链接断言改为新仓库。
+- 手工浏览器检查：计算页左上品牌为 LeCalc，侧栏版本 LeCalc v1.14，截图已按 v1.14 重拍；分享图片仍能生成 PNG 并触发 `lecalc-result.png` 下载；Web 品牌、标题、PWA 名称与 Android artifact/Release 名均已替换。
+- Android 本地 clean 构建：`LeCalc-1.14.apk` 163,520,024 字节（SHA-256 `FEAE9BFC1B416AE99140BE47A84A613AA7301B49869166066B29AB96DD0642B6`），AAB 164,043,644 字节（SHA-256 `E2314C3B3744BF478A8759EBB1449812AC4794EF24B9D1FD5CAB995FC5E06886`）；模型 12 条（`comer`、`pix2text-mfr-1.5`）；`aapt2` 确认 package `app.lecalc.calculator`、application-label `LeCalc`、versionCode 15 / versionName 1.14；权限仅 INTERNET / CAMERA / VIBRATE 及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION；`apksigner` v2 验证通过（沿用原上传密钥，证书 DN/别名未改）。
+- Git/GitHub：本地 remote 已改为 `https://github.com/Lelandycrain/LeCalc.git`；仓库已改名；14 个 Release 标题/正文与 14 个 APK 附件名称已通过 API 改为 LeCalc；历史标签保持 v1.0–v1.13。
+- Android 真机：新包名独立应用尚未在实体设备上实测；旧包名应用与数据保留但不会自动迁移。Web 旧数据迁移已由 Playwright 覆盖。
+- CI/Release：待推送 `v1.14` 标签后补充。
+- 工作区/本地目录：待最后改名。
 
 ### v1.13 第十四轮
 
@@ -193,8 +219,8 @@
 - 浏览器验证（Chrome 模拟）：390×844 注入 `window.androidBridge` 后进入 `handwriting-modal--full`，画布高>宽，位图宽高比与 CSS 宽高比一致；Web 弹窗仍为放大的 2:1 画布。
 - Android 真机：还需在真实设备上重写 `x² − 6x − 7` 等公式确认 CoMER 的识别结果（几何输入已正确，模型准确率本身仍需真机实测）。
 - 截图：全部按 v1.13 重拍。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.13.apk` 163,519,832 字节（约 155.9 MiB），`app-release.aab` 164,043,422 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 14 / versionName 1.13、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.13` 标签 run 52726404718 全步骤成功并发布 [Release v1.13](https://github.com/Lelandycrain/LeCal/releases/tag/v1.13)；附件 `LeCal-1.13.apk` 163,519,824 字节，SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`（本地 163,519,832 字节，仅差 8 字节）。Pages 部署成功；线上主 JS `assets/index-CgmHFv6f.js` 含 `LeCal v1.13` 与“换算与计算工具”。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.13.apk` 163,519,832 字节（约 155.9 MiB），`app-release.aab` 164,043,422 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 14 / versionName 1.13，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.13` 标签 run 52726404718 全步骤成功并发布 [Release v1.13](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.13)；附件 `LeCalc-1.13.apk` 163,519,824 字节，SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`（本地 163,519,832 字节，仅差 8 字节）。Pages 部署成功；线上主 JS `assets/index-CgmHFv6f.js` 含 `LeCalc v1.13` 与“换算与计算工具”。
 
 ### v1.12 第十三轮
 
@@ -204,8 +230,8 @@
 - 浏览器验证（Chrome 模拟）：图片卡片生成 data:image/png 预览并显示；保存/分享回退均产生下载；换算页汇率默认人民币→人民币结果为 1。
 - Android 真机：Documents 写入、系统分享缓存文件、WebView 中图片生成回退仍需真机确认。
 - 截图：全部按 v1.12 重拍（分享图片卡片仍展示生成前实时卡片/预览逻辑）。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.12.apk` 163,519,668 字节（约 155.9 MiB），`app-release.aab` 164,043,262 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 13 / versionName 1.12、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.12` 标签 run 52713131465 全步骤成功并发布 [Release v1.12](https://github.com/Lelandycrain/LeCal/releases/tag/v1.12)；附件 `LeCal-1.12.apk` 163,519,660 字节，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`（本地 163,519,668 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.12` 与“换算与计算工具”。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.12.apk` 163,519,668 字节（约 155.9 MiB），`app-release.aab` 164,043,262 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 13 / versionName 1.12，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.12` 标签 run 52713131465 全步骤成功并发布 [Release v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12)；附件 `LeCalc-1.12.apk` 163,519,660 字节，SHA-256 `AAB6E29CBDE8FE05FDC1474F6D14D70A5FC86E1070683D989425AC6D355421B9`（本地 163,519,668 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.12` 与“换算与计算工具”。
 
 ### v1.11 第十二轮
 
@@ -214,8 +240,8 @@
 - Playwright：22 项全部通过；新增复制菜单/换算工具 2 项，mobile 用例增加宽度与小数点顺序断言。
 - 手工验证：393×854 下程序员 HEX 模式卡片 x=14、宽度 365、右边界 379（页面宽 365，无右侧空白）；复制菜单在 390×844 下左边界 ≥0、可点击并复制；换算页 19 个工具；大写数字/个税/房贷/称呼/BMI/进制默认示例结果均正确。
 - 截图：全部按 v1.11 重拍（换算页展示 19 个工具网格；手机计算/程序员页撑满全屏并改用小数点位置）。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.11.apk` 163,519,332 字节（约 155.9 MiB），`app-release.aab` 164,042,943 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 12 / versionName 1.11、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.11` 标签 run 52704941880 全步骤成功并发布 [Release v1.11](https://github.com/Lelandycrain/LeCal/releases/tag/v1.11)；附件 `LeCal-1.11.apk` 163,519,324 字节，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`（本地 163,519,332 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.11` 与“换算与计算工具”。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.11.apk` 163,519,332 字节（约 155.9 MiB），`app-release.aab` 164,042,943 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 12 / versionName 1.11，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.11` 标签 run 52704941880 全步骤成功并发布 [Release v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11)；附件 `LeCalc-1.11.apk` 163,519,324 字节，SHA-256 `3306B5BC0C32A96D526D068758BDB52E8CD287B73B5936F67621DA2A1FDAE683`（本地 163,519,332 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.11` 与“换算与计算工具”。
 
 ### v1.10 第十一轮
 
@@ -224,8 +250,8 @@
 - Playwright：20 项全部通过；mobile 用例移除模式按钮断言并新增卡片撑满视口断言，其余用例均通过。
 - 布局实测：393×854、390×844、360×800、320×700 下计算页（空/有结果）与程序员页无页面级滚动，卡片底边接近视口底部；390 宽计算页键高约 69–91px、程序员约 64px，320×700 有结果键约 38px 不裁切。
 - 截图：全部按 v1.10 重拍（手机计算/程序员页已撑满屏幕、无基础/科学切换）。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.10.apk` 163,513,004 字节（约 155.9 MiB），`app-release.aab` 164,036,601 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 11 / versionName 1.10、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.10` 标签 run 52697945607 全步骤成功并发布 [Release v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10)；附件 `LeCal-1.10.apk` 163,513,000 字节，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`（本地 163,513,004 字节，仅差 4 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.10`、`/cloud-ai`。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.10.apk` 163,513,004 字节（约 155.9 MiB），`app-release.aab` 164,036,601 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 11 / versionName 1.10，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.10` 标签 run 52697945607 全步骤成功并发布 [Release v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10)；附件 `LeCalc-1.10.apk` 163,513,000 字节，SHA-256 `E568A52E5D361ACF06980A3E4906F64EA0AD671383D9412EFA51213B7E876EEA`（本地 163,513,004 字节，仅差 4 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.10`、`/cloud-ai`。
 
 ### v1.9 第十轮
 
@@ -235,8 +261,8 @@
 - 布局实测（Chrome 模拟）：390×844 与 360×800 下，计算页科学模式带结果、程序员页的 `workspace-content.scrollHeight` 均等于 `clientHeight`（无页面级纵向滚动）；360px 宽程序员顶栏字长/工具按钮不换行；Web 手写弹窗画布高度 > 380px（Playwright 断言）。
 - Android 真机全屏手写、系统返回键与一屏效果仍需真机确认。
 - 截图：全部按 v1.9 重拍；删除 `smart-solve.png`，`solver.png` 包含展开后的本地解题思路，`calc-mobile-dark.png` 为手机菜单/一屏布局。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.9.apk` 163,513,140 字节（约 155.9 MiB），`app-release.aab` 164,036,721 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 10 / versionName 1.9、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.9` 标签 run 52691603034 全步骤成功并发布 [Release v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9)；附件 `LeCal-1.9.apk` 163,513,132 字节，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`（本地 163,513,140 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.9` 与 `/cloud-ai`。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.9.apk` 163,513,140 字节（约 155.9 MiB），`app-release.aab` 164,036,721 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 10 / versionName 1.9，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.9` 标签 run 52691603034 全步骤成功并发布 [Release v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9)；附件 `LeCalc-1.9.apk` 163,513,132 字节，SHA-256 `DE71C972B29ADBC8C0F6DF99876463010FF5F4979E2AF77175A41E47E9B630A9`（本地 163,513,140 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.9` 与 `/cloud-ai`。
 
 ### v1.8 第九轮
 
@@ -244,8 +270,8 @@
 - `pnpm test`：78 项全部通过（11 个测试文件）；`mathKeypad.test.ts` 4 项覆盖按键模板、唯一性与新分类。
 - Playwright：18 项全部通过；键盘用例验证新分类、2nd 反函数、变量 2nd 希腊/常数、切分类复位与旧重复项消失；任意底数对数用例改到“对数”分类。
 - 截图：按 v1.8 重拍（分类标签与按键展示）。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.8.apk` 163,512,340 字节（约 155.9 MiB），`app-release.aab` 164,035,928 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 9 / versionName 1.8、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.8` 标签 run 52681014318 全步骤成功并发布 [Release v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8)；附件 `LeCal-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`（本地 163,512,340 字节，仅差 12 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.8` 与 `graph-keypad`。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.8.apk` 163,512,340 字节（约 155.9 MiB），`app-release.aab` 164,035,928 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 9 / versionName 1.8，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.8` 标签 run 52681014318 全步骤成功并发布 [Release v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8)；附件 `LeCalc-1.8.apk` 163,512,328 字节，SHA-256 `52B28F2BC96B68523D29A07D5AC9D6474BE277908795CF3522EDAB8549C5770F`（本地 163,512,340 字节，仅差 12 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.8` 与 `graph-keypad`。
 
 ### v1.7 第八轮
 
@@ -254,8 +280,8 @@
 - Playwright：18 项全部通过（含新增“unbraced function scripts parse without spurious multiplication”）。
 - 界面复测：`\log_8(8)=1`、`\log_2(8)=3`、`\log_{2}(8)=3`、`\log_2\left(8\right)=3`、`\log_2 8=3`、`\log_2^2(8)=9`、`\sin^2(30)`、`\cos^2(30)+\sin^2(30)=1`；无效输入 `\sqrt[3](8)` 仅显示“无法识别这个数学表达式。”，不再显示 `unexpected-command`/`LatexString`。
 - 截图：按 v1.7 重拍（版本号）。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.7.apk` 163,512,296 字节（约 155.9 MiB），`app-release.aab` 164,035,863 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 8 / versionName 1.7、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.7` 标签 run 52677193498 全步骤成功并发布 [Release v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7)；附件 `LeCal-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`（本地 163,512,296 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.7`、`graph-trace` 与 `graph-keypad`。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.7.apk` 163,512,296 字节（约 155.9 MiB），`app-release.aab` 164,035,863 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 8 / versionName 1.7，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.7` 标签 run 52677193498 全步骤成功并发布 [Release v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7)；附件 `LeCalc-1.7.apk` 163,512,288 字节，SHA-256 `A92D740A50489CE651D002265D9F0CE4A6B6284CD7BBE1091A29B9F3F717AB61`（本地 163,512,296 字节，仅差 8 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.7`、`graph-trace` 与 `graph-keypad`。
 
 ### v1.6 第七轮
 
@@ -263,16 +289,16 @@
 - `pnpm test`：73 项全部通过（11 个测试文件）；新增 `src/math/trace.test.ts` 3 项覆盖显式插值、空值断点、越界、隐式多交点排序去重与交点上限。
 - Playwright：17 项全部通过（含新增“绘图追踪读取全部可见曲线”；键盘用例断言 `.graph-keypad` 是独立区块且添加曲线后位置稳定；历史用例断言分栏顺序为全部、计算、程序员、求解、云端 AI、绘图）。
 - 截图：全部按 v1.6 重拍；绘图截图开启追踪并显示两条曲线的读数。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.6.apk` 163,512,116 字节（约 155.9 MiB），`app-release.aab` 164,035,716 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 7 / versionName 1.6、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.6` 标签 run 52673446838 全步骤成功并发布 [Release v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6)；附件 `LeCal-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`（本地 163,512,116 字节，仅差 12 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.6`、`graph-trace` 与 `graph-keypad`。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.6.apk` 163,512,116 字节（约 155.9 MiB），`app-release.aab` 164,035,716 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 7 / versionName 1.6，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.6` 标签 run 52673446838 全步骤成功并发布 [Release v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6)；附件 `LeCalc-1.6.apk` 163,512,104 字节，SHA-256 `21A86268C0EF08C3944A7554CD493579C861A84CC8B8CB9966E3043F66C60963`（本地 163,512,116 字节，仅差 12 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.6`、`graph-trace` 与 `graph-keypad`。
 
 ### v1.5 第六轮
 
 - `pnpm typecheck`、`pnpm test`：70 项全部通过（10 个测试文件）；新增 `formats.test.ts` 对程序员/AI 历史导出的覆盖。
 - Playwright：16 项全部通过；新增计算页内存 MS/M+/M−/MR/MC（含空内存 M− 为负、MR 回填）、绘图页屏幕键盘与键盘工具聚焦、历史抽屉程序员筛选与回填；云端 AI 用例增加历史条目断言。
 - 截图：全部截图按 v1.5 重拍；绘图页现在包含屏幕数学键盘。
-- Android 本地构建：清理生成 assets 后重建 `LeCal-1.5.apk` 163,511,000 字节（约 155.9 MiB），`app-release.aab` 164,034,587 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 6 / versionName 1.5、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
-- CI 与发布：`v1.5` 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5)；附件 `LeCal-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`（本地 163,511,000 字节，仅差 312 字节）。Pages 部署成功；线上主 JS 验证含 `LeCal v1.5`、`/programmer` 与“云端 AI”历史。
+- Android 本地构建：清理生成 assets 后重建 `LeCalc-1.5.apk` 163,511,000 字节（约 155.9 MiB），`app-release.aab` 164,034,587 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 6 / versionName 1.5，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。
+- CI 与发布：`v1.5` 标签 run 52668078014 全步骤成功并发布 [Release v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5)；附件 `LeCalc-1.5.apk` 163,511,312 字节，SHA-256 `896BE140E7EAE46FAE24234A1896C4B19DDAA94AE017A39C7A253CAC42A1BCAC`（本地 163,511,000 字节，仅差 312 字节）。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.5`、`/programmer` 与“云端 AI”历史。
 
 ### v1.4 第五轮
 
@@ -281,8 +307,8 @@
 - 离线回归（`scripts/check-offline.mjs`）：`PACK_ROWS 2`、两个模型包下载成功；断网重算 `14`；断网 OCR 识别 `x + 1 = 2`；`ERRORS []`。
 - 截图：全部截图按 v1.4 重拍，语音面板截图删除；程序员页新增历史卡片、逐位移位行与多槽记忆界面。
 - 云端 AI：用户已反馈真实厂商验证 OK；本轮的流式/测试连接/错误提示由 mock 单元测试和本地端到端测试覆盖。
-- Android 本地构建：先中止了一次误带旧 `whisper-base` 的构建，手动删除 `android/app/src/main/assets/public/models/whisper-base` 与 `android/app/build/intermediates/assets` 后重建成功；随后又删除整个生成目录 `android/app/src/main/assets/public`，重新 `cap sync` 并做最终清理构建。清理后 `LeCal-1.4.apk` 163,509,536 字节（约 155.9 MiB），`app-release.aab` 164,033,128 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 CN=LeCal；`aapt2` 确认 versionCode 5 / versionName 1.4、包名 `app.lecal.calculator`，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。清理前本地 170,341,109 字节包含旧 Web 资源，CI 附件 163,509,528 字节（差 8 字节）。
-- CI 与发布：`v1.4` 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4)；附件 `LeCal-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`。Pages 部署成功；线上主 JS 验证含 `LeCal v1.4`、`/programmer` 与 NAND。
+- Android 本地构建：先中止了一次误带旧 `whisper-base` 的构建，手动删除 `android/app/src/main/assets/public/models/whisper-base` 与 `android/app/build/intermediates/assets` 后重建成功；随后又删除整个生成目录 `android/app/src/main/assets/public`，重新 `cap sync` 并做最终清理构建。清理后 `LeCalc-1.4.apk` 163,509,536 字节（约 155.9 MiB），`app-release.aab` 164,033,128 字节（约 156.4 MiB）；模型条目 12 个（`comer`、`pix2text-mfr-1.5`）；`apksigner` v2 签名验证通过；`aapt2` 确认 versionCode 5 / versionName 1.4，权限仅 INTERNET / CAMERA / VIBRATE（及内部 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。清理前本地 170,341,109 字节包含旧 Web 资源，CI 附件 163,509,528 字节（差 8 字节）。
+- CI 与发布：`v1.4` 标签 run 52660994657 全步骤成功并发布 [Release v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4)；附件 `LeCalc-1.4.apk` 163,509,528 字节，SHA-256 `6483D2BCAA2F7E725574DC40FF2E82FD44377E68270ACD2FB6CE17650288D802`。Pages 部署成功；线上主 JS 验证含 `LeCalc v1.4`、`/programmer` 与 NAND。
 - 注意：本地 `android/app/src/main/assets/public` 在多次升级后会残留旧 Web 资源（本次本地 APK 170,341,109 字节，CI 干净构建 163,509,528 字节）；已清理生成 assets 并重新同步（只含 `comer` 与 `pix2text-mfr-1.5`），重新本地构建用于最终核对。
 
 ### v1.3 第四轮
@@ -290,45 +316,45 @@
 - `pnpm typecheck`、`pnpm test`：66 项全部通过（12 个测试文件）；`programmer.test.ts` 8 项，新增 NAND/NOR、四种移位模式、进位旋转、进位参与表达式与错误提示的覆盖。
 - Playwright：12 项全部通过；新增“NAND/NOR、算术/逻辑/旋转/带进位旋转、进位位与 MS/M+/M−/MR/MC”用例。
 - README/截图：全部截图按 v1.3 重拍，程序员页截图展示六种位运算、记忆、带进位旋转与进位位。
-- Android 本地构建：`pnpm cap:sync` 后含三套模型；`assembleRelease`/`bundleRelease` 成功。`LeCal-1.3.apk` 222,651,361 字节（约 212.3 MiB），`app-release.aab` 223,176,472 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 CN=LeCal，`aapt2` 确认包名 `app.lecal.calculator`、versionCode 4 / versionName 1.3。
-- CI 与发布：`v1.3` 标签 run 52494643252 全步骤成功并发布 [Release v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)；附件 `LeCal-1.3.apk` 222,651,349 字节，GitHub 报告 SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`。Pages 部署成功，线上主 JS 含 `LeCal v1.3`、`/programmer` 与 NAND。
+- Android 本地构建：`pnpm cap:sync` 后含三套模型；`assembleRelease`/`bundleRelease` 成功。`LeCalc-1.3.apk` 222,651,361 字节（约 212.3 MiB），`app-release.aab` 223,176,472 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 签名验证通过，`aapt2` 确认 versionCode 4 / versionName 1.3。
+- CI 与发布：`v1.3` 标签 run 52494643252 全步骤成功并发布 [Release v1.3](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.3)；附件 `LeCalc-1.3.apk` 222,651,349 字节，GitHub 报告 SHA-256 `B04774C23EE2877E299475CC8C08AE027B5BFC8B67F2366FA8BBBDD102E56C42`。Pages 部署成功，线上主 JS 含 `LeCalc v1.3`、`/programmer` 与 NAND。
 
 ### v1.2 第三轮
 
 - `pnpm typecheck`、`pnpm test`：64 项全部通过（12 个测试文件）；新增 `src/lib/programmer.test.ts` 6 项，覆盖 8/64 位掩码与补码、四种进制解析/格式化、位运算与算术右移、有符号除法/取模、表达式优先级与错误提示。
 - Playwright：11 项全部通过；新增“程序员计算器进制切换、8 位补码、位翻转、按位与与键盘输入”用例。
-- 截图：`scripts/capture-screenshots.mjs` 重拍全部 README 截图（导航含“程序员”，页脚 `LeCal v1.2`），新增 `docs/screenshots/programmer.png`（WORD 16 位、`F0A5 XOR 3FF = F35A`、DEC -3238、OCT 171532、BIN 1111 0011 0101 1010）。
-- Android 本地构建：`pnpm cap:sync` 后 assets 含 `comer`（7.6 MB）、`pix2text-mfr-1.5`（119.7 MB）、`whisper-base`（81.3 MB）；`assembleRelease`/`bundleRelease` 成功。`LeCal-1.2.apk` 222,649,781 字节（约 212.3 MiB），`app-release.aab` 223,174,885 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 验证 CN=LeCal，`aapt2` 确认包名 `app.lecal.calculator`、versionCode 3 / versionName 1.2。
+- 截图：`scripts/capture-screenshots.mjs` 重拍全部 README 截图（导航含“程序员”，页脚 `LeCalc v1.2`），新增 `docs/screenshots/programmer.png`（WORD 16 位、`F0A5 XOR 3FF = F35A`、DEC -3238、OCT 171532、BIN 1111 0011 0101 1010）。
+- Android 本地构建：`pnpm cap:sync` 后 assets 含 `comer`（7.6 MB）、`pix2text-mfr-1.5`（119.7 MB）、`whisper-base`（81.3 MB）；`assembleRelease`/`bundleRelease` 成功。`LeCalc-1.2.apk` 222,649,781 字节（约 212.3 MiB），`app-release.aab` 223,174,885 字节（约 212.8 MiB），24 个模型条目；`apksigner` v2 签名验证通过，`aapt2` 确认 versionCode 3 / versionName 1.2。
 - 云端 AI / 语音 / 手写真机行为未在本轮重新验证（与 v1.1 相同）。
-- CI 与发布：`v1.2` 标签 run 52486961927 全步骤成功（类型检查、单测、Web 构建、cap sync、JDK/SDK、签名、Gradle、apksigner、artifact、GitHub Release），发布 [Release v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)；附件 `LeCal-1.2.apk` 222,649,769 字节，GitHub 报告 SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`。Pages 部署成功，线上主 JS 已含 `LeCal v1.2` 与 `/programmer`。
+- CI 与发布：`v1.2` 标签 run 52486961927 全步骤成功（类型检查、单测、Web 构建、cap sync、JDK/SDK、签名、Gradle、apksigner、artifact、GitHub Release），发布 [Release v1.2](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.2)；附件 `LeCalc-1.2.apk` 222,649,769 字节，GitHub 报告 SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`。Pages 部署成功，线上主 JS 已含 `LeCalc v1.2` 与 `/programmer`。
 
 ### v1.1 第二轮
 
 - `pnpm test`：58 项全部通过（11 个测试文件）；新增 `speechAudio.test.ts`（2 项）、`aiSolver.test.ts`（6 项）、语音同音字与幂次解析用例。
 - Playwright：10 项通过，新增“云端 AI 确认前不发送、确认后请求头与结构化结果渲染”用例。
-- Android 清理重建：`pnpm cap:sync` 后模型只剩 `comer`（`NOTICE.md` + 3 文件）；v1.1 release APK 57.2 MB（`LeCal-1.1.apk`，versionCode 2 / versionName 1.1，apksigner v2 CN=LeCal）、AAB 57.7 MB。Gradle 旧中间目录曾报 AccessDenied，`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建成功。
+- Android 清理重建：`pnpm cap:sync` 后模型只剩 `comer`（`NOTICE.md` + 3 文件）；v1.1 release APK 57.2 MB（`LeCalc-1.1.apk`，versionCode 2 / versionName 1.1，apksigner v2 签名验证通过）、AAB 57.7 MB。Gradle 旧中间目录曾报 AccessDenied，`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建成功。
 - 语音合成测试：Windows SAPI 生成的三段语音经 Chrome 假麦克风 → Whisper 识别。greedy 输出分别为“2的6指方”“x的平方減5x加6等率0”“3分之1加0.25”，经繁简转换与同音字纠正后解析为 `2^{6}`、`x^{2}-5x+6=0` 与 `\frac{1}{3}+0.25`；更大的 beam search 反而把“减五”识别成“簡物”，已回退为 greedy。静音检测与音量归一化的最终版本未在真机验证。
 - 云端 AI：只用本地 mock 接口验证；未用真实 API Key。
-- 自动发版：`android-release.yml` 已实跑通过。手动触发的 run 52474620987 全步骤成功（SDK、签名、Gradle、apksigner、上传 artifact），Release 步骤按条件跳过；`v1.1` 标签 run 52475269633 全步骤成功并创建 [Release v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)，附件 `LeCal-1.1.apk` 59,930,270 字节，GitHub 报告 SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`。首轮修复：`setup-android` 默认 `tools` 包失效、`gradlew` 无可执行位、SDK 包名应为 `platforms;android-37.0`。
-- 在线站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.1 构建（确认主 JS 含 `LeCal v1.1` 与 `/ai/cloud` 路由）。
+- 自动发版：`android-release.yml` 已实跑通过。手动触发的 run 52474620987 全步骤成功（SDK、签名、Gradle、apksigner、上传 artifact），Release 步骤按条件跳过；`v1.1` 标签 run 52475269633 全步骤成功并创建 [Release v1.1](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.1)，附件 `LeCalc-1.1.apk` 59,930,270 字节，GitHub 报告 SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`。首轮修复：`setup-android` 默认 `tools` 包失效、`gradlew` 无可执行位、SDK 包名应为 `platforms;android-37.0`。
+- 在线站点：<https://lelandycrain.github.io/LeCalc/> 已部署 v1.1 构建（确认主 JS 含 `LeCalc v1.1` 与 `/ai/cloud` 路由）。
 
 ### v1.0 及之前
 
 
 - `pnpm test`：50 项全部通过（9 个测试文件，v1.0 时）；新增默认设置迁移、实数根规范化、键盘模板完整性测试。
 - Playwright：9 项通过，均在最终 Web 构建上运行；包括“智解”、RAD/14/复数默认值、Android 下载链接、分式键、min、2nd 第二层、自定义求导变量与求和 5050 的回归检查。
-- GitHub Release：[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 已上传签名 `LeCal-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`），与本地构建一致；网页端下载入口指向 `releases/latest`。
+- GitHub Release：[v1.0](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.0) 已上传签名 `LeCalc-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`），与本地构建一致；网页端下载入口指向 `releases/latest`。
 - PWA 离线（最终构建复测）：预缓存 194 项、约 145 MB（不含模型权重）；Service Worker 在数学引擎就绪后注册成功；在设置中下载三套离线模型后，断网重载计算 `2+3×4=14` 通过；断网扫描识别 `fixtures/scan-xplus1.png` 得到 `x + 1 = 2`（约 14 秒，含模型加载）。旧的离线脚本 `scripts/check-offline.mjs` 已更新为按需下载模型并做断网扫描。
 - 安卓模拟器（MI 9 / Android 9 / WebView Chrome 104）：功能 smoke 通过（计算 14、`f(3)=9`、`log_2(8)=3`、求解→返回计算）；OCR 识别出 `x + 1 = 2`；Whisper 单次识别完成（模拟器静音，约 79 秒）；重负载 WASM 推理崩溃问题见上。
-- 最终 APK：调试包 `android/app/build/outputs/apk/debug/LeCal-1.0-debug.apk`（241,063,456 字节）；签名发布包 `android/app/build/outputs/apk/release/LeCal-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`）；签名 AAB `android/app/build/outputs/bundle/release/app-release.aab`（223,160,402 字节）。release APK 通过 apksigner v2 校验，AAB 已通过签名/证书检查（CN=LeCal）。
+- 最终 APK：调试包 `android/app/build/outputs/apk/debug/LeCalc-1.0-debug.apk`（241,063,456 字节）；签名发布包 `android/app/build/outputs/apk/release/LeCalc-1.0.apk`（222,635,293 字节，SHA-256 `762F10B6D2B81301F4AF09ABAB3EA57C89B52B6F2FD11612F28A22EC65CA0C71`）；签名 AAB `android/app/build/outputs/bundle/release/app-release.aab`（223,160,402 字节）。release APK 通过 apksigner v2 校验，AAB 已通过签名/证书检查（签名验证通过）。
 
 ## 继续开发命令
 
-    cd "E:\workspace\DeepSeek harness workspace\LeCal"
+    cd "E:\workspace\DeepSeek harness workspace\LeCalc"
     pnpm install --frozen-lockfile
     pnpm dev
 
 - Web：`pnpm typecheck` → `pnpm test` → `pnpm build`；PNG 截图/离线检查脚本在 `scripts/`。
-- 安卓：`pnpm build` → `pnpm cap:sync`（同步扫描、手写模型；确认 assets 中没有旧 `whisper-base`；如之前生成过 assets 可先删除 `android/app/src/main/assets/public` 避免残留旧 Web 资源）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCal-1.5-debug.apk`）。自动发版：推送 `v1.5` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
-- 本机工具链在 `%LOCALAPPDATA%\lecal-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
+- 安卓：`pnpm build` → `pnpm cap:sync`（同步扫描、手写模型；确认 assets 中没有旧 `whisper-base`；如之前生成过 assets 可先删除 `android/app/src/main/assets/public` 避免残留旧 Web 资源）→ 在 `android` 运行 `.\gradlew.bat :app:assembleDebug`（输出 `LeCalc-1.5-debug.apk`）。自动发版：推送 `v1.5` 标签触发 `.github/workflows/android-release.yml`，或在该 workflow 上手动 `workflow_dispatch` 只构建不上传 Release。
+- 本机工具链在 `%LOCALAPPDATA%\lecalc-toolchain`（JDK 21、Android SDK Platform 37、Build-Tools 37.0.0）。
 - 远端认证使用 Git Credential Manager（QQ 浏览器 GitHub 登录），不要把凭据写入仓库；本机推送如遇 GitHub 网络错误，检查 Clash 代理并重试。

@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw
 from pathlib import Path
-root = Path(r'E:\workspace\DeepSeek harness workspace\LeCal')
+root = Path(r'E:\workspace\DeepSeek harness workspace\LeCalc')
 res = root / 'android' / 'app' / 'src' / 'main' / 'res'
 ACCENT = (179, 65, 19, 255)
 CREAM = (255, 247, 237, 255)

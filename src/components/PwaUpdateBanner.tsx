@@ -10,7 +10,7 @@ export function PwaUpdateBanner() {
   return (
     <div className="update-banner" role="status" aria-live="polite">
       <RefreshCw size={16} />
-      <span className="update-banner__text"><strong>LeCal 有新版本可用</strong><small>更新会刷新页面，本机保存的公式、笔记和函数不会丢失。</small></span>
+      <span className="update-banner__text"><strong>LeCalc 有新版本可用</strong><small>更新会刷新页面，本机保存的公式、笔记和函数不会丢失。</small></span>
       <button type="button" className="tool-button tool-button--primary" onClick={applyPwaUpdate}>立即更新</button>
       <button type="button" className="tool-button" onClick={() => setDismissed(true)}>稍后</button>
     </div>

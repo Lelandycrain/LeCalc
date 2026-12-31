@@ -1,8 +1,10 @@
-# LeCal · 全功能数学工作台
+# LeCalc · 全功能数学工作台
 
-在线使用（GitHub Pages）：<https://lelandycrain.github.io/LeCal/>。代码仓库：<https://github.com/Lelandycrain/LeCal>（公开）。模型权重已包含在仓库中，克隆后无需再执行下载脚本。
+在线使用（GitHub Pages）：<https://lelandycrain.github.io/LeCalc/>。代码仓库：<https://github.com/Lelandycrain/LeCalc>（公开）。模型权重已包含在仓库中，克隆后无需再执行下载脚本。
 
-LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前端既作为可安装的 Web PWA 运行，也通过 Capacitor 打包为 Android 应用。它把自然书写计算、程序员进制与位运算、符号求解、二维绘图、数学笔记、单位换算、本地扫描/手写输入、可选的云端 AI，以及 Markdown/LaTeX 导出与分享整合在一起。
+LeCalc 是一款本地优先的数学工作台：同一套 React/TypeScript 前端既作为可安装的 Web PWA 运行，也通过 Capacitor 打包为 Android 应用。它把自然书写计算、程序员进制与位运算、符号求解、二维绘图、数学笔记、单位换算、本地扫描/手写输入、可选的云端 AI，以及 Markdown/LaTeX 导出与分享整合在一起。
+
+> **v1.14 更名说明**：项目、应用名称、仓库与发布物已统一改为 **LeCalc**，Android 包名改为 `app.lecalc.calculator`，APK 改为 `LeCalc-<版本号>.apk`，仓库与在线地址改为 `/LeCalc/`。由于 Android 包名变更，v1.14 在系统中是新的应用身份：不能覆盖安装 v1.13 及更早版本，旧版与其数据会保留但不会自动迁移；v1.14 的 Web 端会在首次启动时把旧名称下的笔记、历史与设置迁移到新存储（含旧记录中的品牌文字）。签名继续使用原上传密钥，其证书显示名没有更换。
 
 视觉方向是“纸感数学工作室”：暖纸浅色 / 墨蓝深色、柿子橙强调、Noto Sans SC 界面字、LXGW WenKai 笔记标题与 STIX 数学排版，全部随应用自托管。
 
@@ -39,8 +41,8 @@ LeCal 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
 
 从 GitHub 克隆后完整构建（首次克隆约 250 MB，主要来自本地模型）：
 
-    git clone https://github.com/Lelandycrain/LeCal.git
-    cd LeCal
+    git clone https://github.com/Lelandycrain/LeCalc.git
+    cd LeCalc
     pnpm install --frozen-lockfile
     pnpm typecheck
     pnpm test           # 69 个单元测试
@@ -56,13 +58,13 @@ Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可
 
 ## 在线使用（GitHub Pages）
 
-在线地址：<https://lelandycrain.github.io/LeCal/>
+在线地址：<https://lelandycrain.github.io/LeCalc/>
 
-**Android 版下载：** <https://github.com/Lelandycrain/LeCal/releases/latest>（签名 release APK；网页版左侧栏和手机菜单也提供“下载 Android 版”入口）
+**Android 版下载：** <https://github.com/Lelandycrain/LeCalc/releases/latest>（签名 release APK；网页版左侧栏和手机菜单也提供“下载 Android 版”入口）
 
 - 推送到 `main` 后，[GitHub Actions](.github/workflows/deploy-pages.yml) 自动执行冻结安装、类型检查、单元测试、Web 构建并部署到 GitHub Pages；不需要保持本机在线。
 - 推送 `v*` 标签或手动触发 `.github/workflows/android-release.yml`，GitHub Actions 会在云端构建签名 APK/AAB；标签构建还会把 APK 自动发布到 GitHub Release。签名密钥只存放在 Actions Secrets 中，不随仓库分发。
-- 站点使用 hash 路由（`#/calc`、`#/ai` 等），部署在仓库子路径 `/LeCal/` 下。工作区数据保存在访问者浏览器的本机存储中，不上传。
+- 站点使用 hash 路由（`#/calc`、`#/ai` 等），部署在仓库子路径 `/LeCalc/` 下。工作区数据保存在访问者浏览器的本机存储中，不上传。
 - Web 首次打开时先加载数学引擎，就绪后才注册 Service Worker 并在后台预缓存应用壳，避免公网首次计算被约 145 MB 的预缓存下载拖慢。数学引擎约 8 MB，网络较慢时首次计算可能需要等待数十秒（启动上限 120 秒）；首次访问的离线资源下载量较大，请留意访问速度与 GitHub Pages 流量。
 - 构建与部署记录见仓库的 Actions 页面。
 
@@ -76,10 +78,10 @@ Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可
 
 Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime 与小型运行时资源（约 119 MB，188 项；见 `dist/sw.js` 的 manifest）。扫描和手写权重不在首次预缓存中：
 
-- 模型包保存在 `lecal-models-v1` Cache Storage 中，首次使用对应输入工具时会自动联网读取并缓存；也可以在“设置 → 离线模型”中提前下载或清除，分别约 114 MB（扫描）和 7.2 MB（手写）。
+- 模型包保存在 `lecalc-models-v1` Cache Storage 中，首次使用对应输入工具时会自动联网读取并缓存；也可以在“设置 → 离线模型”中提前下载或清除，分别约 114 MB（扫描）和 7.2 MB（手写）。
 - 下载后可断网使用全部计算与识别功能；扫描（Pix2Text）与手写（CoMER）使用同一个缓存名与同一份模型清单。
 - 为避免公网首次计算超时，Web 会等数学引擎启动完成后再注册 Service Worker；预缓存随后在后台进行，完成后仍可离线使用。
-- 发现新的 Service Worker 时，页面底部会出现“LeCal 有新版本可用”提示；点“立即更新”后刷新，本机数据不受影响。
+- 发现新的 Service Worker 时，页面底部会出现“LeCalc 有新版本可用”提示；点“立即更新”后刷新，本机数据不受影响。
 - Android APK 内置扫描（Pix2Text）与手写（CoMER）离线模型，不依赖 Web Service Worker（原生端不注册 SW，避免重复缓存），也不需要联网下载模型；v1.4 起已移除语音输入与 Whisper 模型。
 - 关闭扫描或手写面板时会释放对应模型内存，避免大模型同时常驻 Android WebView。
 
@@ -151,14 +153,14 @@ Web 构建会预缓存应用壳、字体、数学引擎、手写 ONNX Runtime �
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCal-1.13.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCal-1.13-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-1.14.apk`；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-1.14-debug.apk`，不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 > 说明：`pnpm cap:sync` 会把 `dist` 里的扫描、手写模型复制进 Android assets（语音输入与 Whisper 模型已在 v1.4 移除）；`cap sync` 不会删除旧资产，升级后请确认 `android/app/src/main/assets/public/models` 里只有 `pix2text-mfr-1.5` 与 `comer`，如残留旧目录请删除整个生成目录 `android/app/src/main/assets/public` 后重新同步。v1.1 尝试过的 Android 模型按需下载已撤回。
 
 构建类型说明：
 
 - **debug**：调试构建，带调试能力、未做 R8 优化，仅供开发测试；文件自动带 `-debug` 后缀，不要发给普通用户。
-- **release**：经过 R8 压缩优化并用上传密钥签名，是给用户下载安装的 APK（`LeCal-<版本号>.apk`）。
+- **release**：经过 R8 压缩优化并用上传密钥签名，是给用户下载安装的 APK（`LeCalc-<版本号>.apk`）。
  - **AAB**：Android App Bundle，上传给应用商店发布用；商店会按设备拆分生成 APK。它不能直接安装到手机，普通用户也不需要下载。v1.4 起只内置扫描与手写模型（语音输入已移除），release APK 约 156 MiB、AAB 约 156 MiB，比 v1.3 小约 56 MiB；项目仅个人自用，不上架应用商店。
 
 权限：INTERNET（Web 版首次加载/按需下载离线模型、在线汇率、可选云端 AI；Android 核心计算与识别可完全离线）、CAMERA（WebView 媒体请求与扫描入口）、VIBRATE（触觉反馈）；v1.4 起已移除 RECORD_AUDIO 与 MODIFY_AUDIO_SETTINGS，不申请麦克风、存储、通讯录或位置权限。
@@ -168,14 +170,14 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 ## 验证状态
 
 - 单元测试：`pnpm test`，87 项全部通过（13 个测试文件；数学核心、百分比/角度/复数/解方程/不等式、根的化简与排序、绘图采样、绘图追踪（显式插值、空值断点、隐式多交点去重与上限）、格式导出（含程序员/云端 AI 历史导出）、OCR 结果归一化、用户函数、函数下标/上标与隐式乘法（`\log_8(8)`、`\log_2^2(8)`、`\sin^2(x)` 不被误插 `\times`，原始错误详情不外泄）、扫描裁剪/并排分栏/四角透视变换、解题思路生成、默认设置迁移、键盘分类与唯一性（三角函数/反函数、变量/希腊与常数、无重复 ID/aria/LaTeX、无控制字符）、云端 AI 三种协议/SSE 流式/测试连接/JSON 修复、程序员计算器的字长/补码/六种位运算/四种移位模式/进位/优先级、换算页生活工具（人民币大写、BMI、进制转换、个税、房贷、称呼关系）、手写坐标等比映射（高画布下横纵距离一致、形状不随画布宽高比变化、边界夹取））。
-- 端到端：Playwright 23 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX 面板插入；自定义函数与任意底数对数 UI；无花括号的函数下标/上标（`\log_8(8)`、`\log_2 8`、`\log_2^2(8)`、`\sin^2`）正确求值且原始引擎错误不外泄；扫描框选与四角透视控件；设置中的离线模型包下载（2 包）；合并后的求解页先显示结果、可展开/收起本地解题思路并通过输入工具栏扫描；网页 Android 下载链接与 RAD/14/复数默认值；分式、min、新的分类键盘、2nd 第二层切换（三角↔反函数、变量↔希腊/常数、切到无第二层分类时复位）与求和 5050 输入；云端 AI 确认前不发送、确认后结构化结果渲染并写入历史；程序员计算器的进制切换、补码、位翻转、按位与与键盘输入；NAND/NOR、四种移位模式、进位位与记忆按钮；多槽记忆/历史/偏好刷新后保留、记忆列表读取与即时单步移位；计算页记忆 MS/M+/M−/MR/MC；绘图页屏幕数学键盘、独立键盘区块位置稳定与键盘工具聚焦；绘图追踪同时读取两条默认曲线并随指针更新；历史抽屉分栏顺序与工作区一致、程序员筛选与回填，以及云端 AI 历史条目；手机壳只保留计算/程序员主标签与菜单、390×844 与 360×800 下计算页与程序员页无页面级纵向滚动且卡片撑满视口、程序员工具抽屉；Web 手写弹窗放大画布；模拟 Android 原生 390×844 全屏手写，确认竖长画布、位图宽高比与显示宽高比一致；复制格式下拉菜单在键盘上方且不超出屏幕；分享图片先生成 PNG 预览再保存/分享（屏蔽 Web Share 时回退下载）；汇率工具默认 CNY→CNY；程序员页在 DEC/HEX 下铺满宽度；换算页 19 个工具及个税/房贷/称呼/大写数字/BMI/进制计算）。
-- PWA 离线（v1.4 复测；v1.5–v1.13 未重新下载模型）：预缓存 188 项（约 119 MB，应用壳+数学引擎+ONNX Runtime，不含扫描/手写权重）；从“设置 → 离线模型”下载 2 包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
+- 端到端：Playwright 24 项通过（计算+复制+分享+历史；求解→画图→笔记→换算；LaTeX 面板插入；自定义函数与任意底数对数 UI；无花括号的函数下标/上标（`\log_8(8)`、`\log_2 8`、`\log_2^2(8)`、`\sin^2`）正确求值且原始引擎错误不外泄；扫描框选与四角透视控件；设置中的离线模型包下载（2 包）；合并后的求解页先显示结果、可展开/收起本地解题思路并通过输入工具栏扫描；网页 Android 下载链接与 RAD/14/复数默认值；分式、min、新的分类键盘、2nd 第二层切换（三角↔反函数、变量↔希腊/常数、切到无第二层分类时复位）与求和 5050 输入；云端 AI 确认前不发送、确认后结构化结果渲染并写入历史；程序员计算器的进制切换、补码、位翻转、按位与与键盘输入；NAND/NOR、四种移位模式、进位位与记忆按钮；多槽记忆/历史/偏好刷新后保留、记忆列表读取与即时单步移位；计算页记忆 MS/M+/M−/MR/MC；绘图页屏幕数学键盘、独立键盘区块位置稳定与键盘工具聚焦；绘图追踪同时读取两条默认曲线并随指针更新；历史抽屉分栏顺序与工作区一致、程序员筛选与回填，以及云端 AI 历史条目；手机壳只保留计算/程序员主标签与菜单、390×844 与 360×800 下计算页与程序员页无页面级纵向滚动且卡片撑满视口、程序员工具抽屉；Web 手写弹窗放大画布；模拟 Android 原生 390×844 全屏手写，确认竖长画布、位图宽高比与显示宽高比一致；复制格式下拉菜单在键盘上方且不超出屏幕；分享图片先生成 PNG 预览再保存/分享（屏蔽 Web Share 时回退下载）；汇率工具默认 CNY→CNY；程序员页在 DEC/HEX 下铺满宽度；换算页 19 个工具及个税/房贷/称呼/大写数字/BMI/进制计算；旧版 Web 状态迁移后保留笔记与历史，并把旧记录中的品牌文字更新为 LeCalc）。
+- PWA 离线（v1.4 复测；v1.5–v1.14 未重新下载模型）：预缓存 188 项（约 119 MB，应用壳+数学引擎+ONNX Runtime，不含扫描/手写权重）；从“设置 → 离线模型”下载 2 包后，断网重载仍可计算 2+3×4=14。断网扫描测试中，Pix2Text 从 `fixtures/scan-xplus1.png` 识别出 `x + 1 = 2`。
 - 本地模型：Chrome 中验证过 Pix2Text 与 CoMER 推理；v1.4 移除了 Whisper 与全部语音输入代码/测试。并排分栏与四角透视由单元测试和扫描 UI 测试覆盖；真实手机拍照的透视校正效果尚未真机复测。
-- 安卓真机：用户反馈 v1.3 真机验收基本 OK。更早的模拟器（MI 9 / Android 9 / 旧 WebView Chrome 104）曾验证计算、返回键、`f(x)`、`log_b` 与 OCR（`x + 1 = 2`）；旧 WebView 在反复重负载 WASM 推理时曾崩溃，v1.4 已移除语音以降低负载。v1.4 新增的扫描并排分栏/四角透视、程序员多槽记忆/历史和云端 AI 流式输出尚未在真机复测；v1.5 的计算内存浮层、绘图屏幕键盘与统一历史（含程序员/AI 回填）也待真机回归；v1.6 的绘图键盘固定区块、全曲线追踪与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机计算/程序员页按屏幕高度自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）；v1.13 修复全屏手写笔迹坐标被压扁导致识别变差的问题，正确性由几何单元测试与模拟原生全屏的位图比例断言覆盖，但仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 的识别结果。
-- 安卓发布包：v1.13 发布包由 CI 构建（数据见下方“最新发布”）；本地清理生成 assets 后重建 release APK 163,519,832 字节（约 155.9 MiB；`apksigner` v2 验证 CN=LeCal；包名 `app.lecal.calculator`，versionCode 14 / versionName 1.13）、AAB 164,043,422 字节（约 156.4 MiB），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`；`aapt2` 确认 Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。v1.4 曾出现本地 `android/app/src/main/assets/public` 残留旧 Web 资源导致包体偏大；升级前请删除该生成目录并重新同步。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
+- 安卓真机：用户反馈 v1.3 真机验收基本 OK。更早的模拟器（MI 9 / Android 9 / 旧 WebView Chrome 104）曾验证计算、返回键、`f(x)`、`log_b` 与 OCR（`x + 1 = 2`）；旧 WebView 在反复重负载 WASM 推理时曾崩溃，v1.4 已移除语音以降低负载。v1.4 新增的扫描并排分栏/四角透视、程序员多槽记忆/历史和云端 AI 流式输出尚未在真机复测；v1.5 的计算内存浮层、绘图屏幕键盘与统一历史（含程序员/AI 回填）也待真机回归；v1.6 的绘图键盘固定区块、全曲线追踪与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数脚标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认（Web 端已用 390×844 与 360×800 视口模拟验证）；v1.10 移除基础/科学切换并让手机计算/程序员页按屏幕高度自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认（网页端图片预览、下载与分享回退已由 Playwright 覆盖）；v1.13 修复全屏手写笔迹坐标被压扁导致识别变差的问题，正确性由几何单元测试与模拟原生全屏的位图比例断言覆盖，但仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 的识别结果；v1.14 更名后的新包名 APK 需在真机上确认可独立安装、启动并访问新仓库的更新地址（Web 端旧数据迁移已由 Playwright 覆盖）。
+- 安卓发布包：v1.14 发布包由 CI 构建（数据见下方“最新发布”）；本地清理生成 assets 后做 clean 重建 release APK `LeCalc-1.14.apk` 163,520,024 字节（约 155.9 MiB；`apksigner` v2 签名验证通过；包名 `app.lecalc.calculator`，versionCode 15 / versionName 1.14）、AAB 164,043,644 字节（约 156.4 MiB），模型条目 12 个，只剩 `comer` 与 `pix2text-mfr-1.5`；`aapt2` 确认 application-label `LeCalc`、Android 权限只剩 INTERNET、CAMERA、VIBRATE（以及 Capacitor 内部的 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION）。v1.4 曾出现本地 `android/app/src/main/assets/public` 残留旧 Web 资源导致包体偏大；升级前请删除该生成目录并重新同步。Gradle 旧中间目录可能报 AccessDenied：`gradlew --stop` 并删除 `android/app/build/intermediates/assets` 后重建即可。
 - 自动发版：`.github/workflows/android-release.yml` 已在 GitHub Actions 上实测通过（手动 `workflow_dispatch` 只构建；`v1.1`、`v1.2`、`v1.3`、`v1.4`、`v1.5`、`v1.6`、`v1.7`、`v1.8`、`v1.9`、`v1.10`、`v1.11`、`v1.12`、`v1.13` 标签自动发布 Release，v1.13 标签 run 52726404718 全步骤成功）。签名密钥只存放在 Actions Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`）。首次运行时修复了三处 CI 问题：`setup-android` 默认 `tools` 包已失效（改为 `packages: ''`）、Linux 上 `gradlew` 无可执行位（构建前 `chmod +x`）、API 37 包名应为 `platforms;android-37.0`。
-- 最新发布：[v1.13](https://github.com/Lelandycrain/LeCal/releases/tag/v1.13) 附件 `LeCal-1.13.apk`（163,519,824 字节，约 155.9 MiB；SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`，由 CI 用 GitHub Secrets 中的密钥签名构建，含扫描/手写模型）；[v1.12](https://github.com/Lelandycrain/LeCal/releases/tag/v1.12) 附件 `LeCal-1.12.apk`（163,519,660 字节）、[v1.11](https://github.com/Lelandycrain/LeCal/releases/tag/v1.11) 附件 `LeCal-1.11.apk`（163,519,324 字节）、[v1.10](https://github.com/Lelandycrain/LeCal/releases/tag/v1.10) 附件 `LeCal-1.10.apk`（163,513,000 字节）、[v1.9](https://github.com/Lelandycrain/LeCal/releases/tag/v1.9) 附件 `LeCal-1.9.apk`（163,513,132 字节）、[v1.8](https://github.com/Lelandycrain/LeCal/releases/tag/v1.8) 附件 `LeCal-1.8.apk`（163,512,328 字节）、[v1.7](https://github.com/Lelandycrain/LeCal/releases/tag/v1.7) 附件 `LeCal-1.7.apk`（163,512,288 字节）、[v1.6](https://github.com/Lelandycrain/LeCal/releases/tag/v1.6) 附件 `LeCal-1.6.apk`（163,512,104 字节）、[v1.5](https://github.com/Lelandycrain/LeCal/releases/tag/v1.5) 附件 `LeCal-1.5.apk`（163,511,312 字节）、[v1.4](https://github.com/Lelandycrain/LeCal/releases/tag/v1.4) 附件 `LeCal-1.4.apk`（163,509,528 字节）、[v1.3](https://github.com/Lelandycrain/LeCal/releases/tag/v1.3)、[v1.2](https://github.com/Lelandycrain/LeCal/releases/tag/v1.2)、[v1.1](https://github.com/Lelandycrain/LeCal/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCal/releases/tag/v1.0) 保留旧包。
-- 线上站点：<https://lelandycrain.github.io/LeCal/> 已部署 v1.13 构建（主 JS `assets/index-CgmHFv6f.js` 含 `LeCal v1.13` 与换算页工具）。
+- 最新发布：[v1.13](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.13) 附件 `LeCalc-1.13.apk`（163,519,824 字节，约 155.9 MiB；SHA-256 `2FBE2794533F8E26F2577C69781C4632596031791276803D0872638638CAA96B`，由 CI 用 GitHub Secrets 中的密钥签名构建，含扫描/手写模型）；[v1.12](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.12) 附件 `LeCalc-1.12.apk`（163,519,660 字节）、[v1.11](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.11) 附件 `LeCalc-1.11.apk`（163,519,324 字节）、[v1.10](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.10) 附件 `LeCalc-1.10.apk`（163,513,000 字节）、[v1.9](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.9) 附件 `LeCalc-1.9.apk`（163,513,132 字节）、[v1.8](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.8) 附件 `LeCalc-1.8.apk`（163,512,328 字节）、[v1.7](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.7) 附件 `LeCalc-1.7.apk`（163,512,288 字节）、[v1.6](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.6) 附件 `LeCalc-1.6.apk`（163,512,104 字节）、[v1.5](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.5) 附件 `LeCalc-1.5.apk`（163,511,312 字节）、[v1.4](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.4) 附件 `LeCalc-1.4.apk`（163,509,528 字节）、[v1.3](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.3)、[v1.2](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.2)、[v1.1](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.1)、[v1.0](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.0) 保留旧包。
+- 线上站点：<https://lelandycrain.github.io/LeCalc/> 已部署 v1.13 构建（主 JS `assets/index-CgmHFv6f.js` 含 `LeCalc v1.13` 与换算页工具）。
 - 干净克隆复现（较早的提交 0d199dd）：`pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm exec cap sync android` 与 Gradle `assembleDebug` 曾全部成功；该提交的树哈希为 `fe18edd7ef30f7261cd9afa539e68b5db8775c9c`。
 
 ## 尚未覆盖 / 后续
@@ -184,7 +186,7 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 
 - 扫描的复杂背景、手写体与自动文档边缘检测（当前四角透视需手动拖四个角；默认角点是图片内缩 4%）；
 - v1.4 新功能在真实 Android 设备上的回归（扫描分栏/透视、程序员多槽记忆/历史持久化、云端 AI 流式输出与停止）；
-- 应用商店上架不在当前计划内（个人自用），v1.13 通过 GitHub Release 分发；若将来公开发布，仍需处理隐私政策联系方式与 CoMER 再分发许可；
+- 应用商店上架不在当前计划内（个人自用），v1.14 通过 GitHub Release 分发；若将来公开发布，仍需处理隐私政策联系方式与 CoMER 再分发许可；
 - CoMER 权重的公开再分发许可（见 NOTICE；Pix2Text 为 MIT；Whisper 已随语音功能移除，不再分发）。
 
 用户已反馈：v1.3 真机验收基本 OK；云端 AI 真实验证 OK。

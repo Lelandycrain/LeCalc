@@ -45,7 +45,7 @@ function buildModelManifest(): { version: number; packs: ManifestPack[] } {
 function modelManifestPlugin(): Plugin {
   const manifest = JSON.stringify(buildModelManifest(), null, 2);
   return {
-    name: 'lecal-model-manifest',
+    name: 'lecalc-model-manifest',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const pathname = (request.url ?? '').split('?')[0];
@@ -71,8 +71,8 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'],
       manifest: {
-        name: 'LeCal 全功能数学工作台',
-        short_name: 'LeCal',
+        name: 'LeCalc 全功能数学工作台',
+        short_name: 'LeCalc',
         description: '自然书写、科学计算、符号求解、绘图、数学笔记与离线识别',
         theme_color: '#d9541f',
         background_color: '#f5f1e8',
@@ -100,7 +100,7 @@ export default defineConfig({
             urlPattern: /\/models\//,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'lecal-models-v1',
+              cacheName: 'lecalc-models-v1',
               cacheableResponse: { statuses: [0, 200] },
               expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 * 2 }
             }

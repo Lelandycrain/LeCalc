@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = 'E:\workspace\DeepSeek harness workspace\LeCal'
+$root = 'E:\workspace\DeepSeek harness workspace\LeCalc'
 New-Item -ItemType Directory -Force -Path "$root\public\models\comer", "$root\public\models\pix2text-mfr-1.5" | Out-Null
 function Get-File($url, $out) {
   if (Test-Path -LiteralPath $out) { $len = (Get-Item -LiteralPath $out).Length; if ($len -gt 100) { Write-Output "SKIP $out $len"; return } }

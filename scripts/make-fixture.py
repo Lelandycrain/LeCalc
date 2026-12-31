@@ -1,5 +1,5 @@
 from PIL import Image, ImageDraw, ImageFont
-root = r'E:\workspace\DeepSeek harness workspace\LeCal'
+root = r'E:\workspace\DeepSeek harness workspace\LeCalc'
 font_path = root + r'\node_modules\katex\dist\fonts\KaTeX_Main-Regular.ttf'
 font = ImageFont.truetype(font_path, 96)
 img = Image.new('RGB', (900, 320), 'white')

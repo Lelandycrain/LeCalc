@@ -172,7 +172,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
                       result={result}
                       inputLatex={entry.inputLatex}
                       inputPlain={entry.inputPlain}
-                      source={'LeCal ' + (SOURCE_LABEL[entry.workspace] ?? '计算')}
+                      source={'LeCalc ' + (SOURCE_LABEL[entry.workspace] ?? '计算')}
                       useLabel={entry.workspace === 'graph' ? '载入绘图' : '回填'}
                       onUse={() => loadEntry(entry)}
                       onGraph={entry.workspace !== 'graph' ? () => plotEntry(entry) : undefined}

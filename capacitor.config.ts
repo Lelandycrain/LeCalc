@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'app.lecal.calculator',
-  appName: 'LeCal',
+  appId: 'app.lecalc.calculator',
+  appName: 'LeCalc',
   webDir: 'dist',
   server: { androidScheme: 'https' },
   android: { allowMixedContent: false }

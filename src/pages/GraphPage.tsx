@@ -455,7 +455,7 @@ export function GraphPage() {
     if (!canvas) return;
     canvas.toBlob(blob => {
       if (!blob) { showToast('图片导出失败'); return; }
-      downloadBlob('lecal-graph.png', blob);
+      downloadBlob('lecalc-graph.png', blob);
       showToast('图形已保存为 PNG');
     }, 'image/png');
   };

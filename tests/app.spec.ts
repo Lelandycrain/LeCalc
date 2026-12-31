@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('LeCal core workspaces', () => {
+test.describe('LeCalc core workspaces', () => {
   test('calculator, copy and share work together', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/#/calc');
@@ -22,7 +22,7 @@ test.describe('LeCal core workspaces', () => {
       page.waitForEvent('download', { timeout: 15000 }),
       page.getByRole('button', { name: /保存图片/ }).click()
     ]);
-    expect(download.suggestedFilename()).toBe('lecal-result.png');
+    expect(download.suggestedFilename()).toBe('lecalc-result.png');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
       Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
@@ -31,7 +31,7 @@ test.describe('LeCal core workspaces', () => {
       page.waitForEvent('download', { timeout: 15000 }),
       page.locator('.share-sheet').getByRole('button', { name: '分享', exact: true }).click()
     ]);
-    expect(shareDownload.suggestedFilename()).toBe('lecal-result.png');
+    expect(shareDownload.suggestedFilename()).toBe('lecalc-result.png');
     await page.locator('.share-sheet .modal__close').click();
     await page.getByRole('button', { name: '历史记录', exact: true }).click();
     await expect(page.locator('.history-item')).toHaveCount(1);
@@ -199,7 +199,7 @@ test.describe('LeCal core workspaces', () => {
     await page.waitForSelector('math-field');
     const download = page.getByRole('link', { name: '下载 Android 版', exact: true });
     await expect(download).toBeVisible();
-    await expect(download).toHaveAttribute('href', 'https://github.com/Lelandycrain/LeCal/releases/latest');
+    await expect(download).toHaveAttribute('href', 'https://github.com/Lelandycrain/LeCalc/releases/latest');
     await expect(download).toHaveAttribute('target', '_blank');
 
     await page.getByRole('button', { name: '设置', exact: true }).first().click();
@@ -763,6 +763,34 @@ test.describe('LeCal core workspaces', () => {
     expect(metrics.backingWidth / metrics.backingHeight).toBeCloseTo(metrics.cssWidth / metrics.cssHeight, 2);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+  });
+
+  test('old local notes survive the LeCalc storage rename', async ({ page }) => {
+    await page.goto('/favicon.svg');
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('lecal-storage', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('kv');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction('kv', 'readwrite');
+        transaction.objectStore('kv').put(JSON.stringify({
+          state: {
+            notePages: [{ id: 'legacy-note', title: '旧版 LeCal 笔记', blocks: [], createdAt: 1, updatedAt: 1 }],
+            activePageId: 'legacy-note'
+          },
+          version: 2
+        }), 'lecal-state-v1');
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+      db.close();
+    });
+    await page.goto('/#/notes');
+    await expect(page.locator('#note-title')).toHaveValue('旧版 LeCalc 笔记');
+    await expect(page.locator('.note-result, .empty-state__title')).toBeVisible();
   });
 
 });

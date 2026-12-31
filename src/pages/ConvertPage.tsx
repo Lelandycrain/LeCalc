@@ -165,14 +165,14 @@ export function ConvertPage() {
   const [rawValue, setRawValue] = useState('1');
   const [rates, setRates] = useState<Record<string, number>>(() => {
     try {
-      const cached = localStorage.getItem('lecal-currency-rates');
+      const cached = localStorage.getItem('lecalc-currency-rates');
       if (cached) return { ...FALLBACK_RATES, ...(JSON.parse(cached).rates as Record<string, number>) };
     } catch { /* ignore */ }
     return FALLBACK_RATES;
   });
   const [rateMeta, setRateMeta] = useState<{ date: string; source: string; stale: boolean }>(() => {
     try {
-      const cached = localStorage.getItem('lecal-currency-rates');
+      const cached = localStorage.getItem('lecalc-currency-rates');
       if (cached) {
         const parsed = JSON.parse(cached) as { date?: string };
         return { date: parsed.date || '上次更新', source: '缓存汇率', stale: true };
@@ -198,7 +198,7 @@ export function ConvertPage() {
       setRates(next);
       const meta = { date: data.date || new Date().toISOString().slice(0, 10), source: 'Frankfurter / ECB 参考汇率', stale: false };
       setRateMeta(meta);
-      try { localStorage.setItem('lecal-currency-rates', JSON.stringify({ date: meta.date, rates: data.rates })); } catch { /* ignore */ }
+      try { localStorage.setItem('lecalc-currency-rates', JSON.stringify({ date: meta.date, rates: data.rates })); } catch { /* ignore */ }
     } catch {
       setRateMeta(prev => ({ ...prev, stale: true }));
     } finally {
@@ -280,7 +280,7 @@ export function ConvertPage() {
   const share = () => {
     if (!formatted || !valueNumber) return;
     openShare({
-      title: 'LeCal 换算结果',
+      title: 'LeCalc 换算结果',
       plain: plainLine,
       markdown: wrapMath(latexLine, true, settings.markdownDelimiter),
       latex: latexLine,

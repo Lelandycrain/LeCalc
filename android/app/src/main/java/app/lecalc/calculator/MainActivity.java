@@ -1,4 +1,4 @@
-package app.lecal.calculator;
+package app.lecalc.calculator;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -61,7 +61,7 @@ function escapeMarkdownTableCell(text: string): string {
 
 export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDelimiter): string {
   const sourceName: Record<string, string> = { calc: '计算', solve: '求解', graph: '绘图', programmer: '程序员', ai: '云端 AI' };
-  const lines = ['# LeCal 计算记录', '', '| 时间 | 来源 | 表达式 | 结果 |', '| --- | --- | --- | --- |'];
+  const lines = ['# LeCalc 计算记录', '', '| 时间 | 来源 | 表达式 | 结果 |', '| --- | --- | --- | --- |'];
   for (const entry of entries) {
     const when = new Date(entry.createdAt).toLocaleString('zh-CN', { hour12: false });
     if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
@@ -187,7 +187,7 @@ interface ShareResultOptions {
 
 export function buildSharePayloadFromResult(result: MathSuccess, options: ShareResultOptions = {}): SharePayload {
   const picked = pickResultForm(result, options.useApprox);
-  const source = options.source ?? 'LeCal 计算';
+  const source = options.source ?? 'LeCalc 计算';
   const expr = options.inputLatex || '';
   const exprPlain = options.inputPlain || expr;
   const op = picked.label;
@@ -195,7 +195,7 @@ export function buildSharePayloadFromResult(result: MathSuccess, options: ShareR
   const markdown = OP_HEAD(expr ? expr + ' ' + (op === '≈' ? '\\approx' : '=') + ' ' + picked.latex : picked.latex);
   const latex = expr ? expr + ' ' + (op === '≈' ? '\\approx' : '=') + ' ' + picked.latex : picked.latex;
   return {
-    title: 'LeCal 计算结果',
+    title: 'LeCalc 计算结果',
     plain,
     markdown,
     latex,
@@ -220,7 +220,7 @@ export function buildSharePayloadFromHistoryEntry(entry: HistoryEntry): SharePay
   return buildSharePayloadFromResult(historyEntryToResult(entry), {
     inputLatex: entry.inputLatex,
     inputPlain: entry.inputPlain,
-    source: 'LeCal ' + (sourceName[entry.workspace] ?? entry.workspace),
+    source: 'LeCalc ' + (sourceName[entry.workspace] ?? entry.workspace),
     useApprox: !!entry.preferApprox
   });
 }

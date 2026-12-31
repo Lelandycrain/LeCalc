@@ -93,7 +93,7 @@ async function cropToFile(image: HTMLImageElement, rect: ScanRect): Promise<File
   ctx.drawImage(image, sourceX, sourceY, sourceW, sourceH, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('裁剪结果无法生成');
-  return new File([blob], 'lecal-scan-crop.png', { type: 'image/png' });
+  return new File([blob], 'lecalc-scan-crop.png', { type: 'image/png' });
 }
 
 async function warpQuadToFile(image: HTMLImageElement, quad: ScanQuad): Promise<File> {
@@ -124,7 +124,7 @@ async function warpQuadToFile(image: HTMLImageElement, quad: ScanQuad): Promise<
   outCtx.putImageData(outPixels, 0, 0);
   const blob = await new Promise<Blob | null>(resolve => outCanvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('透视裁剪结果无法生成');
-  return new File([blob], 'lecal-scan-perspective.png', { type: 'image/png' });
+  return new File([blob], 'lecalc-scan-perspective.png', { type: 'image/png' });
 }
 
 async function readDetectionPixels(image: HTMLImageElement): Promise<ScanRect[] | null> {

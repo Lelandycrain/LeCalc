@@ -352,7 +352,7 @@ function buildIntegralGuide(text: string): SolutionGuide {
         { title: '写出原函数', detail: '对 ' + variable + ' 积分得到全部原函数；不定积分在数学上需要加积分常数 C。' },
         { title: '求导检验', detail: '对求得的原函数求导，检查是否等于原来的被积函数。' }
       ],
-      ['LeCal 求解器按约定不自动补积分常数；若题目要求不定积分，请在最终作答中补上 +C。']);
+      ['LeCalc 求解器按约定不自动补积分常数；若题目要求不定积分，请在最终作答中补上 +C。']);
   }
   return make('integral', '定积分',
     '先用不定积分方法找到原函数，再按微积分基本定理代入上下限。定积分的结果是一个数或表达式。',

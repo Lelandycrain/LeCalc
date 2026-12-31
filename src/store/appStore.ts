@@ -218,10 +218,40 @@ export const DEMO_GRAPH: GraphExpression[] = [
   { id: 'demo-sine', latex: 'y=\\sin(2x)', color: GRAPH_COLORS[1], visible: true }
 ];
 
+const STATE_STORAGE_KEY = 'lecalc-state-v1';
+const LEGACY_STATE_STORAGE_KEY = 'lecal-state-v1';
+const LEGACY_STATE_DATABASE = 'lecal-storage';
+
+function rebrandLegacyState(value: string): string {
+  return value.replaceAll('LeCal', 'LeCalc');
+}
+
+let legacyIndexedState: Promise<string | null> | null = null;
+async function readLegacyIndexedState(): Promise<string | null> {
+  if (!legacyIndexedState) {
+    legacyIndexedState = (async () => {
+      try {
+        const databases = await (indexedDB as IDBFactory & { databases?: () => Promise<Array<{ name?: string }>> }).databases?.();
+        if (!databases?.some(database => database.name === LEGACY_STATE_DATABASE)) return null;
+        const legacyDb = await openDB(LEGACY_STATE_DATABASE, 1);
+        try {
+          const value = await legacyDb.get('kv', LEGACY_STATE_STORAGE_KEY);
+          return typeof value === 'string' ? rebrandLegacyState(value) : null;
+        } finally {
+          legacyDb.close();
+        }
+      } catch {
+        return null;
+      }
+    })();
+  }
+  return legacyIndexedState;
+}
+
 let dbPromise: Promise<import('idb').IDBPDatabase<unknown>> | null = null;
 function getDb() {
   if (!dbPromise) {
-    dbPromise = openDB('lecal-storage', 1, {
+    dbPromise = openDB('lecalc-storage', 1, {
       upgrade(db) {
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       }
@@ -233,7 +263,13 @@ function getDb() {
 const indexedStorage: StateStorage = {
   async getItem(name) {
     const db = await getDb();
-    return (await db.get('kv', name)) as string | null;
+    const value = (await db.get('kv', name)) as string | null | undefined;
+    if (value != null || name !== STATE_STORAGE_KEY) return value ?? null;
+    // One-time bridge for users who saved notes/history under the old name.
+    const legacy = await readLegacyIndexedState();
+    if (legacy == null) return null;
+    await db.put('kv', legacy, name);
+    return legacy;
   },
   async setItem(name, value) {
     const db = await getDb();
@@ -247,7 +283,16 @@ const indexedStorage: StateStorage = {
 
 const fallbackStorage: StateStorage = {
   getItem(name) {
-    try { return localStorage.getItem(name); } catch { return null; }
+    try {
+      const value = localStorage.getItem(name);
+      if (value !== null || name !== STATE_STORAGE_KEY) return value;
+      // One-time bridge for browsers where IndexedDB is unavailable.
+      const legacy = localStorage.getItem(LEGACY_STATE_STORAGE_KEY);
+      if (legacy === null) return null;
+      const migrated = rebrandLegacyState(legacy);
+      localStorage.setItem(name, migrated);
+      return migrated;
+    } catch { return null; }
   },
   setItem(name, value) {
     try { localStorage.setItem(name, value); } catch { /* storage unavailable */ }
@@ -400,7 +445,7 @@ export const useAppStore = create<AppState>()(
       closeShare: () => set({ shareRequest: null })
     }),
     {
-      name: 'lecal-state-v1',
+      name: STATE_STORAGE_KEY,
       version: PERSIST_VERSION,
       migrate: (persisted) => migratePersistedState(persisted as Partial<PersistedState>) as PersistedState,
       storage: createJSONStorage(() => (typeof indexedDB !== 'undefined' ? indexedStorage : fallbackStorage)),

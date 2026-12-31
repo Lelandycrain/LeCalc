@@ -93,7 +93,7 @@ export function ShareSheet() {
           showToast('图片生成失败，请先复制文字分享');
           return;
         }
-        const result = await shareImage(dataUrl, 'lecal-result.png', request.title);
+        const result = await shareImage(dataUrl, 'lecalc-result.png', request.title);
         if (result === 'shared') showToast('已打开分享');
         else if (result === 'downloaded') showToast('当前浏览器不能直接分享图片，已改为下载');
         else showToast('分享没有完成，可长按或右键图片保存');
@@ -113,8 +113,8 @@ export function ShareSheet() {
     try {
       const dataUrl = imageUrl ?? await makeImage();
       if (!dataUrl) { showToast('图片生成失败，请先复制文字分享'); return; }
-      const result = await saveImageFile(dataUrl, 'lecal-result.png');
-      if (result === 'saved') showToast('图片已保存到 Documents/lecal-result.png');
+      const result = await saveImageFile(dataUrl, 'lecalc-result.png');
+      if (result === 'saved') showToast('图片已保存到 Documents/lecalc-result.png');
       else if (result === 'shared') showToast('已打开系统分享，可保存到相册或文件');
       else if (result === 'downloaded') showToast('图片已保存到下载');
       else showToast('保存没有完成，可长按或右键图片保存');
@@ -141,12 +141,12 @@ export function ShareSheet() {
       <div className="share-preview">
         {format === 'image' && request.card ? (
           imageUrl ? (
-            <img className="share-card-image" src={imageUrl} alt="LeCal 分享图片预览" />
+            <img className="share-card-image" src={imageUrl} alt="LeCalc 分享图片预览" />
           ) : (
           <div className="share-card" ref={cardRef}>
             <div className="share-card__header">
               <Brand compact markOnly />
-              <span>LeCal · {request.card.source}</span>
+              <span>LeCalc · {request.card.source}</span>
             </div>
             <div className="share-card__body">
               {request.card.expressionLatex && (

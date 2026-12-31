@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = 'E:\workspace\DeepSeek harness workspace\LeCal'
+$root = 'E:\workspace\DeepSeek harness workspace\LeCalc'
 $base = 'https://hf-mirror.com/breezedeus/pix2text-mfr-1.5/resolve/main/'
 $dir = "$root\public\models\pix2text-mfr-1.5"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null

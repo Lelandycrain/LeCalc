@@ -1,6 +1,6 @@
 import { assetUrl } from './platform';
 
-export const MODEL_CACHE_NAME = 'lecal-models-v1';
+export const MODEL_CACHE_NAME = 'lecalc-models-v1';
 
 export interface ModelPackFile {
   path: string;

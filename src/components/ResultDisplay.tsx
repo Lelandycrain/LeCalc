@@ -20,7 +20,7 @@ interface ResultDisplayProps {
   className?: string;
 }
 
-export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCal 计算', useLabel = '回填', graphLabel = '画图', onUse, onGraph, showTools = true, className = '' }: ResultDisplayProps) {
+export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCalc 计算', useLabel = '回填', graphLabel = '画图', onUse, onGraph, showTools = true, className = '' }: ResultDisplayProps) {
   const approxUseful = hasUsefulApprox(result);
   const [showApprox, setShowApprox] = useState<boolean>(approxUseful && !!result.preferApprox);
   const settings = useAppStore(state => state.settings);

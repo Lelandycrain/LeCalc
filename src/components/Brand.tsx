@@ -14,7 +14,7 @@ export function Brand({ compact = false, markOnly = false, className = '' }: Bra
       </svg>
       {!markOnly && (
         <span className="brand__text">
-          <span className="brand__name">LeCal</span>
+          <span className="brand__name">LeCalc</span>
           {!compact && <span className="brand__tagline">数学工作台</span>}
         </span>
       )}

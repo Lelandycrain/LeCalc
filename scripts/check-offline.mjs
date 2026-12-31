@@ -59,7 +59,7 @@ for (let step = 0; step < packCount; step++) {
 await page.keyboard.press('Escape');
 
 const after = await page.evaluate(async () => {
-  const cache = await caches.open('lecal-models-v1');
+  const cache = await caches.open('lecalc-models-v1');
   const keys = await cache.keys();
   const urls = keys.map(req => req.url);
   return {
