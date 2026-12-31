@@ -341,7 +341,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 绘图页回归修复：视图切换入口放在工具栏而非头部后，既有“添加曲线后数学键盘位置稳定”恢复；工具栏允许换行，表格面板提供“返回坐标图”；“键盘输入”聚焦增加下一任务重试以兼容按钮焦点顺序。
 - 英文界面：新增常数库入口 aria “Scientific constants”等已翻译，并由切换 English 的回归测试断言。
 - Android 本地 clean 构建：`LeCalc-1.21.apk` 147,626,795 字节（SHA-256 `D3D58C3A1029ADE23CD388EC39CA50787EAAD6B48ED1CA4AF4E53DA25359F5E3`）；AAB 148,142,474 字节（SHA-256 `C6B2E8D73265DE784628CB83BA5DD38BC44454A4CBE65C6D117176A1E024577E`）；`apksigner` v2 通过；`aapt2` 报告 versionCode 22 / versionName 1.21；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；ORT 仍为单个 JSEP WASM。相对 v1.20 本地 APK 增加 7,740 字节。
-- CI/Release：待推送 `v1.21` 标签后补充。
+- CI/Release：`v1.21` 标签（commit `e0df566`，由本地 `e5545746` 经 GitHub API 同步；本地与远端历史继续分叉但树一致）run 52988338481 全步骤成功，发布 [Release v1.21](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.21)；附件 `LeCalc-1.21.apk` 147,626,787 字节，SHA-256 `DE0AFC94419E7E700B5BE6B692FD162835A25A898984B0C35C7E4A461A0CC11C`（本地 clean 147,626,795 字节，差 8 字节）；Pages run 52988324428 成功，线上主 JS `assets/index-DUjQxbWk.js` 含 `LeCalc v1.21`、函数表格、比例式与科学常数库。
 
 ### v1.20 第二十一轮
 
