@@ -467,7 +467,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 ### v1.37 第三十八轮
 
 - `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 20745）；typecheck、174 单元、构建、50 项 Playwright × 2、布局 360 项与离线/模型验证通过。
-- 单元测试 174 项（选区归一化/清空）；Playwright 50 项（选区复制/清空）；截图 17 张；Android 本地构建 `LeCalc-1.37.apk` 147,669,107 字节（SHA-256 `F5AEEC8FDA5856133C7DE90D53EF4EC0E0AD94DC2BFC160543BBEF94477921B3`）、AAB 148,184,775 字节（SHA-256 `1B936BC11D737988F497C14686557C89CFA8AF937819393BC5F8511F299A8A0D`）；比 v1.36 增加 708 字节；CI/Release 待标签后补充。
+- 单元测试 174 项（选区归一化/清空）；Playwright 50 项（选区复制/清空）；截图 17 张；Android 本地构建 `LeCalc-1.37.apk` 147,669,107 字节（SHA-256 `F5AEEC8FDA5856133C7DE90D53EF4EC0E0AD94DC2BFC160543BBEF94477921B3`）、AAB 148,184,775 字节（SHA-256 `1B936BC11D737988F497C14686557C89CFA8AF937819393BC5F8511F299A8A0D`）；比 v1.36 增加 708 字节；CI/Release：`v1.37` 标签（commit `10e6b27`）run 53082854102 全步骤成功，发布 [Release v1.37](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.37)，附件 `LeCalc-1.37.apk` 147,669,099 字节，SHA-256 `e96b14e731dc4dd31cda5db02470a8bbd1a1df036c44def5ed5dd4de87adcd86`（本地 147,669,107 字节，差 8 字节）；Pages run 53082841194 成功，线上主 JS `assets/index-CUV3VNG-.js`。
 
 ### v1.36 第三十七轮
 
