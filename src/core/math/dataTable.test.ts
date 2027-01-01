@@ -251,6 +251,18 @@ describe('data table bulk text', () => {
     expect(planTablePaste('"bad', createEmptyDataTable(), 0, 0)).toEqual({ ok: false, message: '文本中的引号格式不正确。' });
   });
 
+  it('serializes CSV quoting without changing the default TSV output', () => {
+    const grid = createEmptyDataTable();
+    grid[0][0] = 'a,b';
+    grid[0][1] = 'say "hi"';
+    grid[1][0] = 'line\nbreak';
+    grid[1][1] = 'plain';
+    expect(serializeTableRange(grid, 0, 0, 2, 2)).toContain('a,b\t"say ""hi"""');
+    const csv = serializeTableRange(grid, 0, 0, 2, 2, ',');
+    expect(csv).toBe('"a,b","say ""hi"""\n"line\nbreak",plain');
+    expect(parseTableText(csv)).toEqual({ ok: true, table: { rows: [['a,b', 'say "hi"'], ['line\nbreak', 'plain']], delimiter: ',' } });
+  });
+
   it('finds the used rectangle and serializes quoted TSV', () => {
     const grid = createEmptyDataTable();
     grid[1][1] = '2';

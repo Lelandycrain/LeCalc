@@ -609,7 +609,7 @@ export function usedTableBounds(cells: string[][]): TableRange {
 }
 
 /** Serialize a rectangular range as TSV; quote fields containing tabs, newlines or quotes. */
-export function serializeTableRange(cells: string[][], startRow: number, startCol: number, rows: number, cols: number): string {
+export function serializeTableRange(cells: string[][], startRow: number, startCol: number, rows: number, cols: number, delimiter: TableDelimiter = '\t'): string {
   const grid = normalizeDataTable(cells);
   const firstRow = Math.max(0, Math.trunc(startRow) || 0);
   const firstCol = Math.max(0, Math.trunc(startCol) || 0);
@@ -620,9 +620,9 @@ export function serializeTableRange(cells: string[][], startRow: number, startCo
     const fields: string[] = [];
     for (let col = firstCol; col < lastCol; col++) {
       const value = grid[row][col];
-      fields.push(/[\t\n\r"]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value);
+      fields.push((delimiter === ',' ? /[",\n\r]/ : /[\t\n\r"]/).test(value) ? '"' + value.replace(/"/g, '""') + '"' : value);
     }
-    lines.push(fields.join('\t'));
+    lines.push(fields.join(delimiter));
   }
   return lines.join('\n');
 }

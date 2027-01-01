@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardPaste, Copy, Eraser, Redo2, RefreshCw, Sheet, Trash2, Undo2 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
-import { copyText } from '../lib/platform';
+import { copyText, downloadBlob } from '../lib/platform';
 import { displayExponent, formatNumber } from '../core/math/format';
 import {
   TABLE_COLUMNS,
@@ -40,6 +40,7 @@ export function DataTablePage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [notice, setNotice] = useState('');
+  const [pasteFileError, setPasteFileError] = useState('');
   const [rangeMode, setRangeMode] = useState(false);
   const [history, setHistory] = useState<TableHistoryState>(() => createTableHistory());
   const historyRef = useRef(history);
@@ -101,11 +102,32 @@ export function DataTablePage() {
   };
   const openBatchPaste = () => {
     setPasteText('');
+    setPasteFileError('');
     setPasteOpen(true);
   };
   const closeBatchPaste = () => {
     setPasteOpen(false);
     setPasteText('');
+    setPasteFileError('');
+  };
+  const readPasteFile = async (file: File | undefined) => {
+    setPasteFileError('');
+    if (!file) return;
+    if (file.size > 1024 * 1024) {
+      setPasteFileError('文件超过 1 MB，无法导入。');
+      return;
+    }
+    try {
+      setPasteText(await file.text());
+    } catch {
+      setPasteFileError('无法读取文件。');
+    }
+  };
+  const exportCsv = () => {
+    if (usedRange.rows === 0 || usedRange.cols === 0) return;
+    const csv = serializeTableRange(dataTable.cells, usedRange.startRow, usedRange.startCol, usedRange.rows, usedRange.cols, ',');
+    downloadBlob('lecalc-table.csv', new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    setNotice('已导出 CSV。');
   };
   const applyBatchPaste = () => {
     if (!pasteOutcome?.ok) return;
@@ -188,6 +210,7 @@ export function DataTablePage() {
           <button type="button" className="button button--secondary" onClick={paste} disabled={!dataTable.clipboard}><ClipboardPaste size={15} /> 粘贴</button>
           <button type="button" className="button button--secondary" onClick={openBatchPaste}><ClipboardPaste size={15} /> 批量粘贴</button>
           <button type="button" className="button button--secondary" onClick={() => void copyUsedRange()} disabled={usedRange.rows === 0}><Copy size={15} /> 复制已用区域</button>
+          <button type="button" className="button button--secondary" onClick={exportCsv} disabled={usedRange.rows === 0}><Copy size={15} /> 导出 CSV</button>
           <button type="button" className="button button--secondary" onClick={() => applyCell('', false)}><Eraser size={15} /> 清空当前</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null }); }}><Trash2 size={15} /> 清空表格</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null }); }}><RefreshCw size={15} /> 填入示例</button>
@@ -253,6 +276,8 @@ export function DataTablePage() {
         </>}
       >
         <p className="panel-hint">从电子表格复制整块单元格后粘贴到这里；支持 TSV（制表符）与 CSV（逗号）文本、带引号的字段和公式。公式的相对引用会按粘贴起点偏移；超出行列上限的内容会被截断。</p>
+        <div className="table-file-row"><input type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" aria-label="选择 CSV 或 TSV 文件" onChange={event => { void readPasteFile(event.target.files?.[0]); event.target.value = ''; }} /><span className="table-hint">可从 UTF-8 CSV/TSV 文件读入上面的文本框，再预览确认。</span></div>
+        {pasteFileError && <div className="panel-error" role="alert">{pasteFileError}</div>}
         <textarea
           className="table-paste-area"
           aria-label="批量粘贴文本"

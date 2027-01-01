@@ -1380,6 +1380,30 @@ test.describe('LeCalc core workspaces', () => {
     await expect(cell('B2')).toHaveText('231');
   });
 
+  test('data table imports CSV files and exports the used range as CSV', async ({ page }) => {
+    await page.goto('/#/table');
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('选择 CSV 或 TSV 文件', { exact: true }).setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('5,6\n7,8') });
+    await expect(dialog.getByLabel('批量粘贴文本', { exact: true })).toHaveValue('5,6\n7,8');
+    await expect(dialog).toContainText('CSV（逗号）');
+    await dialog.getByRole('button', { name: '粘贴到表格', exact: true }).click();
+    await expect(cell('A1')).toHaveText('5');
+    await expect(cell('B1')).toHaveText('6');
+    await expect(cell('A2')).toHaveText('7');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: '导出 CSV', exact: true }).click()
+    ]);
+    const filePath = await download.path();
+    const content = filePath ? fs.readFileSync(filePath, 'utf8') : '';
+    expect(content.charCodeAt(0)).toBe(0xFEFF);
+    expect(content).toContain('5,6');
+    expect(content).toContain('7,8');
+    expect(download.suggestedFilename()).toBe('lecalc-table.csv');
+  });
+
   test('main calculator evaluates i^i and complex transcendent functions', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

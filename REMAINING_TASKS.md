@@ -1,11 +1,16 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2027-01-01（第三十九轮：v1.38 数据表格撤销/重做）。
+更新时间：2027-01-01（第四十轮：v1.39 数据表格 CSV 文件导入/导出）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2027-01-01）
+
+### v1.39 第四十轮（数据表格 CSV 文件导入/导出）
+
+- **实现**：批量粘贴弹窗增加文件选择，接受 UTF-8 CSV/TSV/TXT 并限制 1 MB，读入现有文本框预览；`serializeTableRange` 增加分隔符参数并正确处理 CSV 引号；工具栏新增“导出 CSV”（已用区域、UTF-8 BOM、下载 `lecalc-table.csv`）。
+- **测试**：单元 176 项（CSV 引号/往返）；Playwright 52 项（CSV 文件导入与下载内容/BOM）。全量验证、截图与构建见下方。
 
 ### v1.38 第三十九轮（数据表格撤销/重做）
 
@@ -468,6 +473,11 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 **待用户确认**：① 是否先做 POC；② 个人还是企业主体；③ 第一版必须包含哪些工作区；④ 扫描/手写是否必须；⑤ 是否接受注册、备案、审核；⑥ 是否接受一个只做核心功能、不是全功能的版本。确认前不写小程序代码。
 
 ## 本轮验证结果
+
+### v1.39 第四十轮
+
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 23556）；typecheck、176 单元、构建、52 项 Playwright × 2、布局 360 项与离线/模型验证通过。
+- 单元 176 项（CSV 引号/往返）；Playwright 52 项（CSV 文件导入与下载内容/BOM）；截图 17 张；Android 本地构建 `LeCalc-1.39.apk` 147,670,211 字节（SHA-256 `DA24224E79326314465B2BD4A95BB81A498DBD5444C4DC8D7104BED5DF0B9E0B`）、AAB 148,185,879 字节（SHA-256 `F52BA0FD29FCEED1B88101839BC7DEEFEDA1163563B3FB8276F69ACD2ED8FAD5`）；比 v1.38 增加 576 字节；CI/Release 待标签后补充。
 
 ### v1.38 第三十九轮
 
