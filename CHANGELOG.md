@@ -26,6 +26,7 @@
 - **真机识图实测（2027-01-02，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）**：从 v1.45 覆盖升级到 v1.46（versionCode 47），保留设备上的中文界面、已有数据和 DeepSeek API Key。DeepSeek 设置页的常用模型显示 `deepseek-flash`、`deepseek-v4-pro`，提示为“模型名看起来支持图片输入 deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”。用设备相册中的两张题图通过应用真实发送给 `deepseek-flash`：带中文题干的对称方程组（x+y+z=3、x²+y²+z²=5、x³+y³+z³=9）与三重积分题均被识别并返回结构化解答；v1.46 再次复测中文题干题图成功。本轮共向 DeepSeek 发起 3 次图片请求（v1.45 2 次、v1.46 1 次），使用设备上的用户 API Key。
 - **逍遥模拟器大屏验证**：本机 Microvirt 逍遥模拟器（MI 9 / Android 9 / SDK 28 / WebView 104.0.5112.69 / x86_64）临时设置 1600×2160、密度 240（约 1067×1440 CSS px），安装 v1.46 后验证计算（左侧栏+计算卡）、笔记（页面列表+编辑器）与云端 AI（配置分栏）的平板布局，模型快捷项和提示正确显示；随后恢复物理分辨率 1920×1080、密度 360。该验证覆盖大屏响应式布局，不等同于实体平板/新版本 WebView 的硬件验收。
 - **设备清理**：本轮测试产生的 3 条 AI 历史已清空，测试截图/临时文件已从 vivo 与模拟器删除；vivo 的 `svc power stayon` 已关闭，API Key 保留。
+- **发布**：`v1.46` tag 位于 commit `8eaa44b`；Release workflow run `53170446376` 成功，官方附件 `LeCalc-1.46.apk` 144,213,588 字节（SHA-256 `d13448893c8ead8eb7ce55ba1062e23834cb77766cb422cc64d38b74d9a84689`）；Pages workflow run `53170215202` 成功，站点返回 200（主 JS `assets/index-DoD68Xfb.js`）。
 
 ### v1.45 第四十六轮（真机缺陷修复：文件导出、分享文本、英文界面）
 
