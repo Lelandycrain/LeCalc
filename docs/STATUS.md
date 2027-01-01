@@ -1,6 +1,6 @@
 # LeCalc 当前状态与待办
 
-状态日期：2027-01-01，当前发布基线 v1.43；v1.44 候选已在 vivo Y50 5G 上验证核心升级/扫描/分享路径，仓库仍为 private，等待剩余真机项与公开发布。
+状态日期：2027-01-01，当前发布基线 v1.44；v1.44 已在 vivo Y50 5G 上验证核心升级/扫描/分享路径。剩余真机项见下方清单；仓库、Pages 与签名 Release 已恢复公开。
 
 本文件只记录尚未完成的事项、阻塞和待决策。功能变化见 [CHANGELOG.md](../CHANGELOG.md)，历史验证与发布数据见 [RELEASE_HISTORY.md](RELEASE_HISTORY.md)，当前发布操作见 [RELEASE.md](RELEASE.md)。已完成的功能不再列在这里。
 

@@ -20,12 +20,12 @@
 
 ### v1.44 第四十五轮（移除 CoMER 手写模型与模型分发清理）
 
-- **许可与分发**：按用户决定立即停止公开分发 CoMER。上游 CoMER 没有 LICENSE，ink-on 的 Apache-2.0 是否覆盖由 checkpoint 转换的 INT8 权重未获确认；本轮从 `main` 历史移除 `public/models/comer/`，下架 44 个旧 tag、44 个 Release/APK、74 个 Actions 构建产物并删除 Pages 站点，仓库暂时设为 private。旧历史只保留在仓库外 bundle 中，详见 [CoMER 移除决定](docs/decisions/comer-removal.md)。
+- **许可与分发**：按用户决定立即停止公开分发 CoMER。上游 CoMER 没有 LICENSE，ink-on 的 Apache-2.0 是否覆盖由 checkpoint 转换的 INT8 权重未获确认；本轮从 `main` 历史移除 `public/models/comer/`，下架 44 个旧 tag、44 个 Release/APK、74 个 Actions 构建产物并删除 Pages 站点，仓库暂时设为 private。复开后发现 GitHub 仍保留旧提交对象，遂将旧仓库改名并私有归档，同名重建只含清洗后历史的公开仓库；旧历史只保留在仓库外 bundle 与私有归档中，详见 [CoMER 移除决定](docs/decisions/comer-removal.md)。
 - **功能与数据**：移除“手写”输入入口、手写面板/引擎、模型设置包、笔记“识别为数学块”动作、`ink-on` 依赖及相关翻译和测试；笔记保留徒手墨迹画布、撤销/清空、旧墨迹块显示和导出，不改变 ink 数据结构。
 - **缓存与构建**：Web 启动时清理 `lecalc-models-v1` 中旧的 `models/comer/` 条目；模型清单只剩 `scan`（8 个文件，约 114 MB）。`pnpm cap:sync` 先清空生成的 Android Web assets 再同步；APK 审计和发布 workflow 遇到 `models/comer` 会失败。版本升至 v1.44（versionCode 45）。
 - **文档**：新增 CoMER 移除决策；更新 NOTICE、PRIVACY、RELEASE、COLLABORATION、STATUS、README 中英文，以及旧模型描述的当前分发说明；历史版本记录保留不改写。
 - **验证**：`pnpm verify:all --rounds=2` 通过（typecheck、架构、187 项单元、56 项 Playwright × 2、中文/English 各 260 项布局、真实断网扫描、旧 CoMER 缓存清理与预览/审计）；本地 JDK 21 构建签名 APK `LeCalc-1.44.apk` 141,892,256 字节（SHA-256 `3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`）、AAB 142,407,390 字节（SHA-256 `75365ED818FADF37FC6B43E813E99C0375A1A2AF3211798195F4B6A98B11761A`）；APK/AAB 均不含 CoMER，`apksigner` v2 通过，签名证书沿用 `CN=LeCal`。
-- **真机与发布**：vivo Y50 5G（Android 15 / WebView 126.0.6478.71）从已安装 v1.43 覆盖升级到 v1.44 通过：历史 `5+8=13` 和旧墨迹块保留，手写入口/模型包消失，设置仅显示扫描模型；相册选图 OCR `x+1=2`、边缘检测回退提示、插入公式、手机横屏双栏、分享图片预览并保存到 Documents 均通过。云端 AI（未配置 API Key）、相机拍照/权限、平板等剩余项见 [STATUS.md](docs/STATUS.md)。隐私说明已填写发布者 Lelandycrain、联系邮箱和公开链接。
+- **真机与发布**：vivo Y50 5G（Android 15 / WebView 126.0.6478.71）从已安装 v1.43 覆盖升级到 v1.44 通过：历史 `5+8=13` 和旧墨迹块保留，手写入口/模型包消失，设置仅显示扫描模型；相册选图 OCR `x+1=2`、边缘检测回退提示、插入公式、手机横屏双栏、分享图片预览并保存到 Documents 均通过。云端 AI（未配置 API Key）、相机拍照/权限、平板等剩余项见 [STATUS.md](docs/STATUS.md)。隐私说明已填写发布者 Lelandycrain、联系邮箱和公开链接；正式 `v1.44` Release 由 Actions run `53145972714` 发布（附件 141,892,256 字节，SHA-256 `302518f1e7657c30ae47db9c78f8b2201fa8da7260d4f6e8486ff2985adc4d45`），Pages run `53145640379` 成功。
 
 ### v1.43 第四十四轮（多尺寸适配、全功能自测与文档校准）
 

@@ -16,7 +16,7 @@ LeCalc v1.0–v1.43 曾随仓库、GitHub Release 和网页分发 ink-on 提供�
 
 ## 已执行的范围
 
-- 仓库 `main` 的历史中不再包含 `public/models/comer/`；旧的 44 个 tag、44 个 Release 及其 APK、旧 Actions 构建产物和旧 Pages 已下架。历史备份只保存在公开仓库之外。
+- 仓库 `main` 的历史中不再包含 `public/models/comer/`；旧的 44 个 tag、44 个 Release 及其 APK、旧 Actions 构建产物和旧 Pages 已下架。第一次恢复公开时发现 GitHub 仍保留旧提交对象，因此旧仓库已改名并私有归档，当前公开仓库使用同名重建、只含清洗后的历史；历史备份只保存在公开仓库之外。
 - 应用构建不再包含 CoMER 权重和 `ink-on` 依赖；输入栏的“手写”入口、模型设置包、笔记的“识别为数学块”以及相关测试已移除。
 - 笔记的徒手墨迹画布、撤销/清空、旧墨迹块显示和导出保留，数据格式不迁移。
 - Web 启动时会删除旧版本留在 `lecalc-models-v1` 中的 `models/comer/` 条目；新的模型清单只包含 Pix2Text 扫描包。
