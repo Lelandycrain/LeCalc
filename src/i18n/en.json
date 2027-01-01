@@ -2187,5 +2187,5 @@
   "选区：": "Selection: ",
   "已复制选区为 TSV。": "Copied the selection as TSV.",
   "已清空选区。": "Cleared the selection.",
-  "LeCalc v1.37 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.37 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
+  "LeCalc v1.38 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.38 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
 }

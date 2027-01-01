@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTableHistory, pushTableHistory, redoTableHistory, undoTableHistory } from './dataTableHistory';
 import {
   TABLE_COLUMNS,
   TABLE_ROWS,
@@ -283,5 +284,21 @@ describe('data table selection helpers', () => {
     const cleared = clearTableRange(grid, 1, 2, 3, 4);
     expect(cleared[1][2]).toBe(''); expect(cleared[1][4]).toBe(''); expect(cleared[3][2]).toBe('');
     expect(grid[1][2]).toBe('B');
+  });
+});
+
+describe('data table history helpers', () => {
+  it('keeps bounded undo snapshots and clears redo on new edits', () => {
+    const snapshot = (value: string) => ({ cells: [[value]], selectedRow: 0, selectedCol: 0, selection: null });
+    let history = createTableHistory();
+    history = pushTableHistory(history, snapshot('a'));
+    history = pushTableHistory(history, snapshot('b'));
+    const undone = undoTableHistory(history, snapshot('c'));
+    expect(undone?.snapshot.cells[0][0]).toBe('b');
+    expect(undone?.history.redo).toHaveLength(1);
+    const redone = redoTableHistory(undone!.history, undone!.snapshot);
+    expect(redone?.snapshot.cells[0][0]).toBe('c');
+    expect(redone?.history.redo).toHaveLength(0);
+    expect(pushTableHistory(undone!.history, snapshot('d')).redo).toHaveLength(0);
   });
 });

@@ -1360,6 +1360,26 @@ test.describe('LeCalc core workspaces', () => {
     await expect(cell('B2')).toHaveText('');
   });
 
+  test('data table undo and redo restore edits and bulk paste', async ({ page }) => {
+    await page.goto('/#/table');
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await cell('A1').click();
+    await page.getByLabel('单元格内容').fill('77');
+    await expect(cell('A1')).toHaveText('77');
+    await page.getByRole('button', { name: '撤销', exact: true }).click();
+    await expect(cell('A1')).toHaveText('10');
+    await page.getByRole('button', { name: '重做', exact: true }).click();
+    await expect(cell('A1')).toHaveText('77');
+    await cell('B2').click();
+    await page.getByRole('button', { name: '批量粘贴', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('批量粘贴文本', { exact: true }).fill('1\t2');
+    await dialog.getByRole('button', { name: '粘贴到表格', exact: true }).click();
+    await expect(cell('B2')).toHaveText('1');
+    await page.getByRole('button', { name: '撤销', exact: true }).click();
+    await expect(cell('B2')).toHaveText('231');
+  });
+
   test('main calculator evaluates i^i and complex transcendent functions', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

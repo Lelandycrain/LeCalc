@@ -1,5 +1,5 @@
-import { Fragment, useMemo, useState } from 'react';
-import { ClipboardPaste, Copy, Eraser, RefreshCw, Sheet, Trash2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { ClipboardPaste, Copy, Eraser, Redo2, RefreshCw, Sheet, Trash2, Undo2 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
 import { copyText } from '../lib/platform';
@@ -20,6 +20,7 @@ import {
   updateTableCell,
   usedTableBounds
 } from '../core/math/dataTable';
+import { createTableHistory, pushTableHistory, redoTableHistory, undoTableHistory, type TableHistoryState, type TableSnapshot } from '../core/math/dataTableHistory';
 
 export function DataTablePage() {
   const dataTable = useAppStore(state => state.dataTable);
@@ -40,6 +41,10 @@ export function DataTablePage() {
   const [pasteText, setPasteText] = useState('');
   const [notice, setNotice] = useState('');
   const [rangeMode, setRangeMode] = useState(false);
+  const [history, setHistory] = useState<TableHistoryState>(() => createTableHistory());
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const editSessionRef = useRef(false);
   const selectionRange = useMemo(() => dataTable.selection ? tableSelectionBounds(dataTable.selection) : null, [dataTable.selection]);
   const usedRange = useMemo(() => usedTableBounds(dataTable.cells), [dataTable.cells]);
   const pasteOutcome = useMemo(
@@ -56,12 +61,42 @@ export function DataTablePage() {
     const anchorCol = existing ? existing.anchorCol : shiftKey ? col : targetCol;
     updateDataTable({ selectedRow: anchorRow, selectedCol: anchorCol, selection: { anchorRow, anchorCol, focusRow: targetRow, focusCol: targetCol } });
   };
-  const setRaw = (value: string) => updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, value) });
+  const snapshot = (): TableSnapshot => ({ cells: dataTable.cells, selectedRow: row, selectedCol: col, selection: dataTable.selection });
+  const recordHistory = () => {
+    const next = pushTableHistory(historyRef.current, snapshot());
+    historyRef.current = next;
+    setHistory(next);
+  };
+  const applyCell = (value: string, coalesce: boolean) => {
+    if (!coalesce || !editSessionRef.current) {
+      recordHistory();
+      if (coalesce) editSessionRef.current = true;
+    }
+    updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, value) });
+  };
+  const setRaw = (value: string) => applyCell(value, true);
+  const undo = () => {
+    const result = undoTableHistory(historyRef.current, snapshot());
+    if (!result) return;
+    historyRef.current = result.history;
+    setHistory(result.history);
+    editSessionRef.current = false;
+    updateDataTable({ cells: result.snapshot.cells, selectedRow: result.snapshot.selectedRow, selectedCol: result.snapshot.selectedCol, selection: result.snapshot.selection });
+  };
+  const redo = () => {
+    const result = redoTableHistory(historyRef.current, snapshot());
+    if (!result) return;
+    historyRef.current = result.history;
+    setHistory(result.history);
+    editSessionRef.current = false;
+    updateDataTable({ cells: result.snapshot.cells, selectedRow: result.snapshot.selectedRow, selectedCol: result.snapshot.selectedCol, selection: result.snapshot.selection });
+  };
   const copy = () => updateDataTable({ clipboard: { content: raw, row, col } });
   const paste = () => {
     const clipboard = dataTable.clipboard;
     if (!clipboard) return;
     const content = adjustFormulaReferences(clipboard.content, row - clipboard.row, col - clipboard.col);
+    recordHistory();
     updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, content) });
   };
   const openBatchPaste = () => {
@@ -74,6 +109,7 @@ export function DataTablePage() {
   };
   const applyBatchPaste = () => {
     if (!pasteOutcome?.ok) return;
+    recordHistory();
     updateDataTable({ cells: pasteOutcome.plan.cells });
     setPasteOpen(false);
     setPasteText('');
@@ -87,6 +123,7 @@ export function DataTablePage() {
   };
   const clearSelection = () => {
     if (!selectionRange) return;
+    recordHistory();
     updateDataTable({ cells: clearTableRange(dataTable.cells, selectionRange.startRow, selectionRange.startCol, selectionRange.endRow, selectionRange.endCol), selection: null });
     setNotice('已清空选区。');
   };
@@ -96,6 +133,18 @@ export function DataTablePage() {
     const ok = await copyText(text);
     setNotice(ok ? '已复制已用区域为 TSV。' : '复制没有成功，请检查剪贴板权限');
   };
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); }
+      else if (key === 'y') { event.preventDefault(); redo(); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
   return (
     <div className="page page--table">
       <header className="page-header">
@@ -120,7 +169,9 @@ export function DataTablePage() {
         </div>
         <div className="table-editrow">
           <span className="table-address" aria-label="当前单元格">{address}</span>
-          <input className="table-input" aria-label="单元格内容" value={raw} spellCheck={false} placeholder="输入数字，或以 = 开头的公式" onChange={event => setRaw(event.target.value)} />
+          <input className="table-input" aria-label="单元格内容" value={raw} spellCheck={false} placeholder="输入数字，或以 = 开头的公式" onFocus={() => { editSessionRef.current = false; }}
+          onBlur={() => { editSessionRef.current = false; }}
+          onChange={event => setRaw(event.target.value)} />
         </div>
         {selected.error ? (
           <div className="panel-error" role="alert">{selected.error}</div>
@@ -128,6 +179,8 @@ export function DataTablePage() {
           <p className="table-result">结果：{formatCell(selected)}</p>
         ) : null}
         <div className="table-actions">
+          <button type="button" className="button button--secondary" onClick={undo} disabled={history.undo.length === 0}><Undo2 size={15} /> 撤销</button>
+          <button type="button" className="button button--secondary" onClick={redo} disabled={history.redo.length === 0}><Redo2 size={15} /> 重做</button>
           <button type="button" className="button button--secondary" onClick={copy}><Copy size={15} /> 复制单元格</button>
           <button type="button" className={'button button--secondary' + (rangeMode ? ' is-active' : '')} aria-pressed={rangeMode} onClick={() => setRangeMode(value => !value)}><Sheet size={15} /> 范围选择</button>
           <button type="button" className="button button--secondary" onClick={() => void copySelection()} disabled={!selectionRange}><Copy size={15} /> 复制选区</button>
@@ -135,9 +188,9 @@ export function DataTablePage() {
           <button type="button" className="button button--secondary" onClick={paste} disabled={!dataTable.clipboard}><ClipboardPaste size={15} /> 粘贴</button>
           <button type="button" className="button button--secondary" onClick={openBatchPaste}><ClipboardPaste size={15} /> 批量粘贴</button>
           <button type="button" className="button button--secondary" onClick={() => void copyUsedRange()} disabled={usedRange.rows === 0}><Copy size={15} /> 复制已用区域</button>
-          <button type="button" className="button button--secondary" onClick={() => setRaw('')}><Eraser size={15} /> 清空当前</button>
-          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null })}><Trash2 size={15} /> 清空表格</button>
-          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null })}><RefreshCw size={15} /> 填入示例</button>
+          <button type="button" className="button button--secondary" onClick={() => applyCell('', false)}><Eraser size={15} /> 清空当前</button>
+          <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null }); }}><Trash2 size={15} /> 清空表格</button>
+          <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null }); }}><RefreshCw size={15} /> 填入示例</button>
         </div>
         {dataTable.selection && selectionRange && <p className="table-hint">选区：{cellAddress(selectionRange.startRow, selectionRange.startCol)}–{cellAddress(selectionRange.endRow, selectionRange.endCol)}</p>}
         {dataTable.clipboard && <p className="table-hint">剪贴板：{cellAddress(dataTable.clipboard.row, dataTable.clipboard.col)}</p>}
