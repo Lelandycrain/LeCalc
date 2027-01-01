@@ -487,7 +487,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 ### v1.41 第四十二轮
 
 - `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 27981）；typecheck、178 单元、构建、53 项 Playwright × 2、布局 360 项与离线/模型验证通过。
-- 单元 178 项（文档边缘检测/均匀图回退）；Playwright 53 项（扫描面板自动检测/回退提示）；截图 17 张；Android 本地构建 `LeCalc-1.41.apk` 147,671,811 字节（SHA-256 `2D8A5DA5D3120978244241B61E59CBBEE90DCC68618E143CFFE6876F1BA2157F`）、AAB 148,187,478 字节（SHA-256 `112301D656F6610F7406BF88355175A72A64A1D8E8E57E1198B90EDF72F75410`）；比 v1.40 增加 1,120 字节；CI/Release 待标签后补充。
+- 单元 178 项（文档边缘检测/均匀图回退）；Playwright 53 项（扫描面板自动检测/回退提示）；截图 17 张；Android 本地构建 `LeCalc-1.41.apk` 147,671,811 字节（SHA-256 `2D8A5DA5D3120978244241B61E59CBBEE90DCC68618E143CFFE6876F1BA2157F`）、AAB 148,187,478 字节（SHA-256 `112301D656F6610F7406BF88355175A72A64A1D8E8E57E1198B90EDF72F75410`）；比 v1.40 增加 1,120 字节；CI/Release：`v1.41` 标签（commit `399ee17`）run 53091436497 全步骤成功，附件 `LeCalc-1.41.apk` 147,671,799 字节，SHA-256 `ff2c0132078cce660b1010a643fbae3d90fa54385213994487a504a699e6e21f`（本地 147,671,811 字节，差 12 字节）；Pages run 53091424681 成功，线上主 JS `assets/index-_OYlUDK9.js`。
 
 ### v1.40 第四十一轮
 
