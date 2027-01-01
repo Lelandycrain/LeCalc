@@ -76,6 +76,21 @@ describe('numeric calculation', () => {
     expect(calc('10^{12}').approxPlain).toBe('1×10^12');
     expect(calc('10^{-10}').approxPlain).toBe('1×10^-10');
   });
+  it('evaluates complex powers and transcendent functions numerically', () => {
+    const ii = calc('i^i');
+    expect(ii.approxPlain).toContain('0.207879576');
+    expect(calc('i^2').exactPlain).toContain('-1');
+    expect(calc('2^i').approxPlain).toContain('0.769238901');
+    expect(calc('i^{1/2}').approxPlain).toContain('0.707106781');
+    expect(calc('(1+i)^{1+i}').approxPlain).toContain('0.273957253');
+    expect(calc('\\ln(-1)').approxPlain).toContain('3.141592653');
+    expect(calc('\\sin(i)', 'RAD').approxPlain).toContain('1.175201193');
+    expect(calc('\\cos(i)', 'RAD').approxPlain).toContain('1.543080634');
+    expect(calc('\\tan(i)', 'RAD').approxPlain).toContain('0.761594155');
+    expect(calc('\\sqrt{-1}').exactPlain).toContain('i');
+    expect(calculateLatex('0^0', 'RAD', 12)).toMatchObject({ ok: false, code: 'domain' });
+  });
+
   it('supports complex numbers', () => {
     const sq = calc('\\sqrt{-1}');
     expect(sq.exactPlain.toLowerCase()).toContain('i');

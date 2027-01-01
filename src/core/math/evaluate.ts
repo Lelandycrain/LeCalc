@@ -246,9 +246,11 @@ function specialNodeFailure(node: MathJson, ce: ComputeEngine): ReturnType<typeo
     try {
       const b = ce.box(base as never).evaluate().N();
       const e = ce.box(exponent as never).evaluate().N();
-      const bv = (b as unknown as { numericValue?: unknown }).numericValue;
-      const ev = (e as unknown as { numericValue?: unknown }).numericValue;
-      if (scalarNumber(bv) === 0 && scalarNumber(ev) === 0) {
+      const baseParts = numericParts(b);
+      const exponentParts = numericParts(e);
+      if (baseParts && exponentParts
+        && baseParts.re === 0 && baseParts.im === 0
+        && exponentParts.re === 0 && exponentParts.im === 0) {
         return fail('domain', '0 的 0 次方没有定义。');
       }
     } catch {

@@ -1344,6 +1344,16 @@ test.describe('LeCalc core workspaces', () => {
   });
 
 
+  test('main calculator evaluates i^i and complex transcendent functions', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '粘贴 LaTeX' }).click();
+    await page.locator('.latex-paste-input').fill('$i^{i}$');
+    await page.getByRole('button', { name: /插入公式/ }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('0.207879', { timeout: 8000 });
+  });
+
   test('number notation setting switches numeric displays without changing raw results', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
