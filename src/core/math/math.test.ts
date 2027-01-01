@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateLatex, solveLatex } from './evaluate';
 import { prepareLatexForParsing, rewritePercents } from './percent';
+import { formatComplex, formatNumber } from './format';
 import type { AngleMode, MathOutcome } from './types';
 
 function ok(outcome: MathOutcome, label: string) {
@@ -160,5 +161,20 @@ describe('symbolic solving', () => {
     expect(r.exactLatex).toContain('\\frac{1+\\sqrt{5}}{2}');
     expect(r.exactLatex).not.toContain('\\frac{-\\sqrt{5}-1}');
     expect(r.exactLatex.indexOf('1-\\sqrt{5}')).toBeLessThan(r.exactLatex.indexOf('1+\\sqrt{5}'));
+  });
+});
+
+describe('display number notation', () => {
+  it('formats auto, scientific and engineering notation without touching default behavior', () => {
+    expect(formatNumber(12345, 12, 'auto').plain).toBe('12345');
+    expect(formatNumber(12345, 12, 'scientific').plain).toBe('1.2345×10^4');
+    expect(formatNumber(12345, 12, 'engineering').plain).toBe('12.345×10^3');
+    expect(formatNumber(0.00123, 12, 'engineering').plain).toBe('1.23×10^-3');
+    expect(formatNumber(-12345, 12, 'engineering').plain).toBe('-12.345×10^3');
+    expect(formatNumber(12.345, 12, 'engineering').plain).toBe('12.345');
+    expect(formatNumber(0, 12, 'engineering').plain).toBe('0');
+    expect(formatNumber(1, 12, 'scientific').plain).toBe('1×10^0');
+    expect(formatNumber(999.9999999999, 12, 'engineering').plain).toBe('1×10^3');
+    expect(formatComplex({ re: 3, im: 4 }, 12, 'engineering').plain).toBe('3 + 4i');
   });
 });

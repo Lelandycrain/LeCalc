@@ -8,6 +8,7 @@ function legacyState(overrides: { angleMode?: 'DEG' | 'RAD'; digits?: number; so
       theme: 'system',
       angleMode: overrides.angleMode ?? 'DEG',
       digits: overrides.digits ?? 12,
+      numberNotation: 'auto',
       defaultCopyFormat: 'markdown-block',
       markdownDelimiter: 'dollar',
       haptics: true,

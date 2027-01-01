@@ -4,6 +4,7 @@ import { ModelPacksSection } from './ModelPacksSection';
 import { AiSettingsSection } from './AiSettingsSection';
 import { useAppStore, type CopyFormat, type ThemeSetting } from '../store/appStore';
 import type { AngleMode } from '../core/math/types';
+import type { NumberNotation } from '../core/math/format';
 import { getLanguage, setLanguage } from '../i18n/language';
 
 interface SettingsModalProps {
@@ -88,6 +89,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           </select>
         </div>
         <div className="setting-row">
+          <div><label>数值显示格式</label><p>只改变屏幕显示；复制、分享与历史保持原文本，自动遵循原有规则。</p></div>
+          <div className="segmented" role="group" aria-label="数值显示格式">
+            {([['auto', '自动'], ['scientific', '科学'], ['engineering', '工程']] as Array<[NumberNotation, string]>).map(([id, label]) => (
+              <button key={id} type="button" className={'segmented__item ' + (settings.numberNotation === id ? 'is-active' : '')} aria-pressed={settings.numberNotation === id} onClick={() => updateSettings({ numberNotation: id })}>{label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="setting-row">
           <div><label>求解时默认包含复数解</label><p>也可以在求解页单独切换；实数解和复数解会标注。</p></div>
           <Toggle checked={settings.solverComplex} onChange={value => setSolveComplex(value)} label="默认复数解" />
         </div>
@@ -134,7 +143,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <Info size={18} />
           <div>
             <strong>关于 LeCalc</strong>
-          <p>LeCalc v1.32 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
+          <p>LeCalc v1.33 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
           </div>
         </div>
       </section>

@@ -42,6 +42,10 @@ export interface MathSuccess {
   preferApprox?: boolean;
   /** Equality sign to use for the primary display. */
   label?: '=' | '≈';
+  /** Finite numeric parts for display-only re-formatting. */
+  numeric?: { re: number; im: number };
+  /** True when the exact form is already a numeric literal rather than a fraction/radical/symbolic expression. */
+  numericLiteral?: boolean;
   variables?: string[];
   domain?: 'real' | 'complex' | 'mixed';
   note?: string;

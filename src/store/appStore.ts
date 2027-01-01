@@ -124,6 +124,7 @@ const initialSettings: Settings = {
   theme: 'system',
   angleMode: 'RAD',
   digits: 14,
+  numberNotation: 'auto',
   defaultCopyFormat: 'markdown-block',
   markdownDelimiter: 'dollar',
   haptics: true,

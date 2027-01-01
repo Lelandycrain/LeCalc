@@ -7,6 +7,8 @@ export const FUNCTION_TABLE_TWO_LIMIT = 30;
 export interface FunctionTableCell {
   text: string;
   error?: string;
+  /** Numeric parts for display-only notation changes. */
+  numeric?: { re: number; im: number };
 }
 
 export interface FunctionTableColumn {
@@ -96,7 +98,7 @@ export function buildFunctionTable(options: FunctionTableOptions): FunctionTable
     cells: xs.map(x => {
       const outcome = calculateLatex(fn.name + '(' + latexArgument(x) + ')', options.angleMode, options.digits ?? 12, options.functions);
       if (!outcome.ok) return { text: '—', error: outcome.message };
-      return { text: outcome.approxPlain ?? outcome.exactPlain };
+      return { text: outcome.approxPlain ?? outcome.exactPlain, numeric: outcome.numeric };
     })
   }));
   return {

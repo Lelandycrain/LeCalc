@@ -3,6 +3,7 @@ import { ClipboardPaste, Copy, Eraser, RefreshCw, Sheet, Trash2 } from 'lucide-r
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
 import { copyText } from '../lib/platform';
+import { displayExponent, formatNumber } from '../core/math/format';
 import {
   TABLE_COLUMNS,
   TABLE_COLUMN_LABELS,
@@ -27,6 +28,12 @@ export function DataTablePage() {
   const address = cellAddress(row, col);
   const raw = dataTable.cells[row]?.[col] ?? '';
   const selected = result.cells[row][col];
+  const formatCell = (cell: (typeof result.cells)[number][number]) => {
+    if (cell.error) return '错误';
+    if (!cell.input.trim()) return '';
+    return numberNotation === 'auto' ? cell.display : displayExponent(formatNumber(cell.value ?? 0, 12, numberNotation).plain);
+  };
+  const numberNotation = useAppStore(state => state.settings.numberNotation);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [notice, setNotice] = useState('');
@@ -93,7 +100,7 @@ export function DataTablePage() {
         {selected.error ? (
           <div className="panel-error" role="alert">{selected.error}</div>
         ) : raw.trim() !== '' ? (
-          <p className="table-result">结果：{selected.display}</p>
+          <p className="table-result">结果：{formatCell(selected)}</p>
         ) : null}
         <div className="table-actions">
           <button type="button" className="button button--secondary" onClick={copy}><Copy size={15} /> 复制单元格</button>
@@ -142,7 +149,7 @@ export function DataTablePage() {
                       className={'data-cell ' + (isSelected ? 'is-selected ' : '') + (cellResult.error ? 'is-error' : '')}
                       onClick={() => updateDataTable({ selectedRow: index, selectedCol: column })}
                     >
-                      {cellResult.error ? '错误' : cellResult.display}
+                      {formatCell(cellResult)}
                     </button>
                   );
                 })}

@@ -1,3 +1,5 @@
+export type NumberNotation = 'auto' | 'scientific' | 'engineering';
+
 export interface NumberFormat {
   plain: string;
   latex: string;
@@ -20,9 +22,38 @@ export function trimDecimal(value: string): string {
   return trimmed === '' || trimmed === '-' ? '0' : trimmed;
 }
 
-function formatAbs(value: number, digits: number): NumberFormat {
+function formatAbs(value: number, digits: number, notation: NumberNotation = 'auto'): NumberFormat {
   if (!Number.isFinite(value)) return { plain: String(value), latex: String(value), negative: value < 0, exponent: 0 };
   if (value === 0) return { plain: '0', latex: '0', negative: false, exponent: 0 };
+  if (notation === 'engineering') {
+    let exponent = Math.floor(Math.log10(value) / 3) * 3;
+    let rounded = (value / 10 ** exponent).toPrecision(digits);
+    if (Number(rounded) >= 1000) {
+      exponent += 3;
+      rounded = (value / 10 ** exponent).toPrecision(digits);
+    }
+    if (Number(rounded) < 1) {
+      exponent -= 3;
+      rounded = (value / 10 ** exponent).toPrecision(digits);
+    }
+    const mantissa = trimDecimal(rounded);
+    if (exponent === 0) return { plain: mantissa, latex: mantissa, negative: false, exponent: 0 };
+    return { plain: mantissa + '×10^' + exponent, latex: mantissa + ' \\times 10^{' + exponent + '}', negative: false, exponent };
+  }
+  if (notation === 'scientific') {
+    let exponent = Math.floor(Math.log10(value));
+    let rounded = (value / 10 ** exponent).toPrecision(digits);
+    if (Number(rounded) >= 10) {
+      exponent += 1;
+      rounded = (value / 10 ** exponent).toPrecision(digits);
+    }
+    if (Number(rounded) < 1) {
+      exponent -= 1;
+      rounded = (value / 10 ** exponent).toPrecision(digits);
+    }
+    const mantissa = trimDecimal(rounded);
+    return { plain: mantissa + '×10^' + exponent, latex: mantissa + ' \\times 10^{' + exponent + '}', negative: false, exponent };
+  }
   let exponent = Math.floor(Math.log10(value));
   const scientific = exponent >= 12 || exponent <= -10;
   if (scientific) {
@@ -56,7 +87,7 @@ function formatAbs(value: number, digits: number): NumberFormat {
 }
 
 /** Formats a finite real number for display and copying. */
-export function formatNumber(value: number, digits = 12): NumberFormat {
+export function formatNumber(value: number, digits = 12, notation: NumberNotation = 'auto'): NumberFormat {
   if (Number.isNaN(value)) return { plain: 'NaN', latex: '\\mathrm{NaN}', negative: false, exponent: 0 };
   if (!Number.isFinite(value)) {
     return {
@@ -67,7 +98,7 @@ export function formatNumber(value: number, digits = 12): NumberFormat {
     };
   }
   const negative = value < 0;
-  const f = formatAbs(Math.abs(value), digits);
+  const f = formatAbs(Math.abs(value), digits, notation);
   return {
     plain: (negative ? '-' : '') + f.plain,
     latex: (negative ? '-' : '') + f.latex,
@@ -82,17 +113,17 @@ export interface ComplexParts {
 }
 
 /** Formats a+bi without redundant zero/one coefficients. */
-export function formatComplex(parts: ComplexParts, digits = 12): { plain: string; latex: string } {
+export function formatComplex(parts: ComplexParts, digits = 12, notation: NumberNotation = 'auto'): { plain: string; latex: string } {
   const { re, im } = parts;
   const eps = 1e-14;
   const zeroRe = Math.abs(re) < eps;
   const zeroIm = Math.abs(im) < eps;
   if (zeroRe && zeroIm) return { plain: '0', latex: '0' };
   if (zeroIm) {
-    const r = formatNumber(re, digits);
+    const r = formatNumber(re, digits, notation);
     return { plain: r.plain, latex: r.latex };
   }
-  const imagAbs = formatAbs(Math.abs(im), digits);
+  const imagAbs = formatAbs(Math.abs(im), digits, notation);
   const coeff = trimDecimal((Math.abs(im) / 10 ** imagAbs.exponent).toPrecision(digits));
   let imagPlain: string;
   let imagLatex: string;
@@ -109,7 +140,7 @@ export function formatComplex(parts: ComplexParts, digits = 12): { plain: string
     const sign = im < 0 ? '-' : '';
     return { plain: sign + imagPlain, latex: sign + imagLatex };
   }
-  const real = formatNumber(re, digits);
+  const real = formatNumber(re, digits, notation);
   const sign = im < 0 ? ' − ' : ' + ';
   const latexSign = im < 0 ? ' - ' : ' + ';
   return {

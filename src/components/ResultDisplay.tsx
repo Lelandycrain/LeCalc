@@ -5,7 +5,7 @@ import { buildSharePayloadFromResult, hasUsefulApprox, markdownForFormula, pickR
 import { useAppStore } from '../store/appStore';
 import { MathFormula } from './MathFormula';
 import { CopyMenu, type CopyOption } from './CopyMenu';
-import { displayExponent, groupForDisplay } from '../core/math/format';
+import { displayExponent, formatComplex, groupForDisplay } from '../core/math/format';
 
 interface ResultDisplayProps {
   result: MathSuccess;
@@ -31,6 +31,12 @@ export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCalc
   }, [result.exactLatex, result.approxPlain, result.preferApprox, approxUseful]);
 
   const picked = pickResultForm(result, showApprox && approxUseful);
+  const numeric = result.numeric && Number.isFinite(result.numeric.re) && Number.isFinite(result.numeric.im) ? result.numeric : null;
+  const numericDisplay = numeric && settings.numberNotation !== 'auto'
+    ? displayExponent(groupForDisplay(formatComplex(numeric, settings.digits, settings.numberNotation).plain))
+    : null;
+  const showNumericPrimary = !!numericDisplay && (showApprox || !!result.numericLiteral);
+  const alternateApprox = numericDisplay ?? displayExponent(groupForDisplay(result.approxPlain ?? ''));
   const markdownDelimiter = settings.markdownDelimiter;
 
   const copyOptions = useMemo<CopyOption[]>(() => {
@@ -64,7 +70,9 @@ export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCalc
       <div className="result-panel__main">
         {!hideLabel && <span className={'result-panel__relation ' + (label === '≈' ? 'is-approx' : '')} aria-label={label === '≈' ? '约等于' : '等于'}>{label}</span>}
         <div className="result-panel__value">
-          {showApprox && approxUseful && picked.plain ? (
+          {showNumericPrimary ? (
+            <span className="result-number">{numericDisplay}</span>
+          ) : showApprox && approxUseful && picked.plain ? (
             <span className="result-number">{displayExponent(groupForDisplay(picked.plain))}</span>
           ) : (
             <MathFormula latex={result.exactLatex} className="result-formula" ariaLabel={result.exactPlain} />
@@ -77,7 +85,7 @@ export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCalc
             {showApprox ? (
               <><span className="meta-label">精确</span><MathFormula latex={result.exactLatex} ariaLabel={result.exactPlain} /></>
             ) : (
-              <><span className="meta-label">近似</span><span className="result-alternate__plain">{displayExponent(groupForDisplay(result.approxPlain ?? ''))}</span></>
+              <><span className="meta-label">近似</span><span className="result-alternate__plain">{alternateApprox}</span></>
             )}
           </div>
         )}

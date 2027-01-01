@@ -1103,6 +1103,7 @@ test.describe('LeCalc core workspaces', () => {
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     const EnglishDialog = page.getByRole('dialog');
     await EnglishDialog.waitFor();
+    await expect(EnglishDialog.getByRole('group', { name: 'Number display format', exact: true })).toBeVisible();
     const toChinese = page.waitForEvent('framenavigated');
     await EnglishDialog.getByRole('button', { name: 'Chinese', exact: true }).click();
     await toChinese;
@@ -1338,6 +1339,33 @@ test.describe('LeCalc core workspaces', () => {
     await inputs.nth(1).fill('2');
     await inputs.nth(2).fill('10');
     await expect(ratio.locator('.ratio-tool__result')).toContainText('20');
+  });
+
+
+  test('number notation setting switches numeric displays without changing raw results', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    for (const digit of ['1', '2', '3', '4', '5']) await page.getByRole('button', { name: digit, exact: true }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('12345', { timeout: 8000 });
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    const dialog = page.getByRole('dialog');
+    const notationGroup = dialog.getByRole('group', { name: '数值显示格式', exact: true });
+    await notationGroup.getByRole('button', { name: '工程', exact: true }).click();
+    await dialog.getByRole('button', { name: '完成', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('.result-panel__value')).toContainText('12.345×10³', { timeout: 8000 });
+    await page.goto('/#/table');
+    await page.locator('.data-cell[data-address="A1"]').click();
+    await page.getByLabel('单元格内容').fill('12345');
+    await expect(page.locator('.data-cell[data-address="A1"]')).toHaveText('12.345×10³');
+    await page.getByRole('button', { name: '设置', exact: true }).first().click();
+    const secondDialog = page.getByRole('dialog');
+    await secondDialog.getByRole('group', { name: '数值显示格式', exact: true }).getByRole('button', { name: '科学', exact: true }).click();
+    await secondDialog.getByRole('button', { name: '完成', exact: true }).click();
+    await expect(page.locator('.data-cell[data-address="A1"]')).toHaveText('1.2345×10⁴');
+    await page.reload();
+    await expect(page.locator('.data-cell[data-address="A1"]')).toHaveText('1.2345×10⁴', { timeout: 10000 });
   });
 
   test('scientific constants library searches and inserts an SI value', async ({ page }) => {

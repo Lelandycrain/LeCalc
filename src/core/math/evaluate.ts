@@ -207,6 +207,8 @@ function buildFromEvaluated(evaluated: BoxedExpression, digits: number, kind?: R
     approxLatex,
     preferApprox,
     label: preferApprox ? '≈' : '=',
+    numeric: parts && Number.isFinite(parts.re) && Number.isFinite(parts.im) ? { re: parts.re, im: parts.im } : undefined,
+    numericLiteral: literal,
     variables: Array.from(evaluated.unknowns ?? []) as string[]
   };
 }
@@ -344,6 +346,8 @@ function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits:
   }
   let approxPlain: string | undefined;
   let approxLatex: string | undefined;
+  let numeric: { re: number; im: number } | undefined;
+  let numericLiteral = false;
   let preferApprox = false;
   let labels: '=' | '≈' = '=';
   try {
@@ -355,7 +359,9 @@ function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits:
         const formatted = formatParts(parts, digits);
         approxPlain = formatted.plain;
         approxLatex = formatted.latex;
-        preferApprox = !isNumericLiteral(evaluated.json as unknown as MathJson);
+        numeric = { re: parts.re, im: parts.im };
+        numericLiteral = isNumericLiteral(evaluated.json as unknown as MathJson);
+        preferApprox = !numericLiteral;
         labels = preferApprox ? '≈' : '=';
       }
     }
@@ -370,7 +376,9 @@ function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits:
     approxPlain,
     approxLatex,
     preferApprox,
-    label: labels
+    label: labels,
+    numeric,
+    numericLiteral
   };
 }
 

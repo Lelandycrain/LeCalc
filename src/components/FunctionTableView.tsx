@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LineChart, SquareFunction, Table2 } from 'lucide-react';
 import { functionTable } from '../math/client';
+import { displayExponent, formatComplex, formatNumber } from '../core/math/format';
 import type { FunctionTableOutcome } from '../core/math/functionTable';
 import { FunctionPanel } from '../input/FunctionPanel';
 import { useAppStore } from '../store/appStore';
@@ -13,6 +14,7 @@ export function FunctionTableView({ onShowGraph }: FunctionTableViewProps) {
   const functions = useAppStore(state => state.functions);
   const angleMode = useAppStore(state => state.settings.angleMode);
   const digits = useAppStore(state => state.settings.digits);
+  const numberNotation = useAppStore(state => state.settings.numberNotation);
   const eligible = useMemo(() => functions.filter(fn => fn.params.length === 1), [functions]);
   const [fnA, setFnA] = useState(() => eligible[0]?.name ?? '');
   const [fnB, setFnB] = useState(() => eligible[1]?.name ?? '');
@@ -139,10 +141,11 @@ export function FunctionTableView({ onShowGraph }: FunctionTableViewProps) {
                 <tbody>
                   {outcome.xLabels.map((xLabel, rowIndex) => (
                     <tr key={xLabel + '-' + rowIndex}>
-                      <th scope="row">{xLabel}</th>
+                      <th scope="row">{numberNotation === 'auto' ? xLabel : displayExponent(formatNumber(outcome.xs[rowIndex], digits, numberNotation).plain)}</th>
                       {outcome.columns.map((column, columnIndex) => {
                         const cell = column.cells[rowIndex];
-                        return <td key={column.name + '-' + columnIndex} className={cell.error ? 'is-error' : undefined} title={cell.error}>{cell.text}</td>;
+                        const text = numberNotation !== 'auto' && cell.numeric && !cell.error ? displayExponent(formatComplex(cell.numeric, digits, numberNotation).plain) : cell.text;
+                        return <td key={column.name + '-' + columnIndex} className={cell.error ? 'is-error' : undefined} title={cell.error}>{text}</td>;
                       })}
                     </tr>
                   ))}

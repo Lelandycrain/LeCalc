@@ -1,4 +1,5 @@
 import type { AngleMode, MathSuccess, UserFunction } from '../math/types';
+import type { NumberNotation } from '../math/format';
 import type { BitWidth, NumBase, ShiftMode } from '../domain/programmer';
 import type { RegressionType } from '../math/statistics';
 import type { DistributionType } from '../math/distributions';
@@ -14,6 +15,7 @@ export interface Settings {
   theme: ThemeSetting;
   angleMode: AngleMode;
   digits: number;
+  numberNotation: NumberNotation;
   defaultCopyFormat: CopyFormat;
   markdownDelimiter: MarkdownDelimiter;
   haptics: boolean;
