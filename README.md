@@ -228,13 +228,12 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 
 权限：INTERNET（Web 版首次加载/按需下载离线模型、在线汇率、可选云端 AI；Android 核心计算与识别可完全离线）、CAMERA（WebView 媒体请求与扫描入口）、VIBRATE（触觉反馈）；v1.4 起已移除 RECORD_AUDIO 与 MODIFY_AUDIO_SETTINGS，不申请麦克风、存储、通讯录或位置权限。
 
-正式签名、AAB 构建、上架文案、隐私说明与发布检查清单见 [docs/RELEASE.md](docs/RELEASE.md) 与 [docs/PRIVACY.md](docs/PRIVACY.md)。仓库不包含生产签名密钥；`android/keystore.properties` 已在忽略列表中，示例见 `android/keystore.properties.example`。
+正式签名、AAB 构建与发布步骤见 [docs/RELEASE.md](docs/RELEASE.md)，隐私说明见 [docs/PRIVACY.md](docs/PRIVACY.md)。仓库不包含生产签名密钥；`android/keystore.properties` 已在忽略列表中，示例见 `android/keystore.properties.example`。
 
 ## 验证状态
 
-- 当前版本 v1.43：188 项单元测试、57 项 Playwright 多轮测试、26 种视口 × 10 工作区 × 中英文共 520 项布局检查，以及扩展离线/模型检查均通过；运行方式与覆盖范围见上文“自动化验证”。
-- 各版本测试计数、APK/AAB 大小与哈希、GitHub Release/Pages run、线上构建等历史记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
-- 尚未覆盖、真机待确认和发布阻塞项见 [docs/STATUS.md](docs/STATUS.md)。
+- 当前版本的自动化结果（测试与布局检查计数、离线/模型检查）、APK/AAB 数据及 CI 记录统一保存在 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)；运行方式与覆盖范围见上文“自动化验证”。
+- 真机待确认、已知限制、阻塞项与待决策只维护在 [docs/STATUS.md](docs/STATUS.md)，本页不再复制清单。
 
 ## 文档导航
 
@@ -244,7 +243,3 @@ APK 按 versionName 命名：本机自用下载的签名发布包位于 `android
 - [发布与验证历史](docs/RELEASE_HISTORY.md)
 - [多台电脑协作](docs/COLLABORATION.md)
 - [隐私说明](docs/PRIVACY.md)
-
-## 尚未覆盖 / 后续
-
-真机回归、真实云端 AI 厂商兼容性、复杂背景/手写照片的扫描准确率、CoMER 再分发许可和待决策事项见 [docs/STATUS.md](docs/STATUS.md)。

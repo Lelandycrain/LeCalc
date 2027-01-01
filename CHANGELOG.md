@@ -1,6 +1,13 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-01（v1.43）。本文件记录各版本的功能变更；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-01（v1.43）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+
+## 文档再收敛（2027-01-01）
+
+- [docs/STATUS.md](docs/STATUS.md) 只保留未完成事项、阻塞和待决策；已完成功能与逐版本真机流水账移出当前状态。微信评估移到 [docs/decisions/wechat-mini-program.md](docs/decisions/wechat-mini-program.md)，仍标明尚未决定是否做 POC。
+- [README.md](README.md) 与 [README.en.md](README.en.md) 不再复制验证计数和后续清单；测试与产物数据统一查 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)，当前事项统一查状态页。
+- [docs/RELEASE.md](docs/RELEASE.md) 只说明当前签名发布流程；商店文案、旧检查项和上架材料归档到 [docs/archive/store-submission.md](docs/archive/store-submission.md)，明确当前不上架。
+- [docs/COLLABORATION.md](docs/COLLABORATION.md) 删除重复发布步骤与个人绝对路径；删除已无引用的 `docs/MULTI_DEVICE.md` 迁移占位页。
 
 ## 文档结构整理（2027-01-01）
 

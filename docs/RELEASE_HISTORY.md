@@ -1,6 +1,6 @@
 # LeCalc 发布与验证历史
 
-本文件汇总各版本的验证结果、CI 发布记录、APK/AAB 数据与线上部署记录。当前版本信息与发布步骤见 [README.md](../README.md) 与 [RELEASE.md](RELEASE.md)；当前待办与阻塞项见 [STATUS.md](STATUS.md)；功能变更见 [CHANGELOG.md](../CHANGELOG.md)。
+本文件仅保存各版本的验证结果、CI 发布记录、APK/AAB 数据与线上部署记录，是历史证据而不是当前待办。当前状态与阻塞项只在 [STATUS.md](STATUS.md) 维护，发布步骤见 [RELEASE.md](RELEASE.md)，功能变更见 [CHANGELOG.md](../CHANGELOG.md)。
 
 ## 各版本验证结果
 

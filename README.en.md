@@ -229,13 +229,12 @@ Build types:
 
 Permissions: INTERNET (first Web load/on-demand models, online exchange rates, optional Cloud AI; Android core calculation and recognition work fully offline), CAMERA (WebView media request and scan entry), VIBRATE (haptic feedback). RECORD_AUDIO and MODIFY_AUDIO_SETTINGS were removed in v1.4; LeCalc does not request microphone, storage, contacts, or location permissions.
 
-For release signing, AAB builds, store copy, privacy notes, and release checklists, see [docs/RELEASE.md](docs/RELEASE.md) and [docs/PRIVACY.md](docs/PRIVACY.md) (both Chinese). The repository does not contain the production signing key; `android/keystore.properties` is ignored, and an example is in `android/keystore.properties.example`.
+For release signing, AAB builds, and publishing steps, see [docs/RELEASE.md](docs/RELEASE.md); for privacy notes, see [docs/PRIVACY.md](docs/PRIVACY.md) (both Chinese). The repository does not contain the production signing key; `android/keystore.properties` is ignored, and an example is in `android/keystore.properties.example`.
 
 ## Verification status
 
-- Current v1.43: 188 unit tests, 57 Playwright tests across multiple rounds, 520 Chinese/English layout checks (26 viewports × 10 workspaces), and expanded offline/model checks all pass; see “Automated verification” above for commands and scope.
-- Historical test counts, APK/AAB sizes and hashes, GitHub Release/Pages runs, and live builds are in [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md).
-- Known gaps, device checks, and release blockers are in [docs/STATUS.md](docs/STATUS.md) (Chinese).
+- Current automated results (test and layout counts plus offline/model checks), APK/AAB data, and CI runs are maintained only in [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md); see “Automated verification” above for commands and scope.
+- Device checks, known limitations, release blockers, and pending decisions are maintained only in [docs/STATUS.md](docs/STATUS.md) (Chinese); this page does not duplicate that checklist.
 
 ## Documentation
 
@@ -245,7 +244,3 @@ For release signing, AAB builds, store copy, privacy notes, and release checklis
 - [Release and verification history](docs/RELEASE_HISTORY.md)
 - [Multi-computer collaboration](docs/COLLABORATION.md)
 - [Privacy](docs/PRIVACY.md)
-
-## Not yet covered / next
-
-Real-device regression, real Cloud AI vendor compatibility, scan accuracy on complex backgrounds/handwriting, CoMER redistribution licensing, and pending decisions are tracked in [docs/STATUS.md](docs/STATUS.md) (Chinese).
