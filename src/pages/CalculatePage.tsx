@@ -46,6 +46,17 @@ export function CalculatePage() {
   const [definitionNotice, setDefinitionNotice] = useState<{ name: string; params: string[] } | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const memoryRef = useRef<HTMLDivElement>(null);
+  const lastSubmittedInputRef = useRef<string | null>(null);
+
+  // History can restore an expression while this page is already mounted. The
+  // math field updates from the store without firing onChange, so clear any
+  // result/error that belongs to the previous expression.
+  useEffect(() => {
+    if (lastSubmittedInputRef.current === calcLatex) return;
+    if (result) setResult(null);
+    if (error) setError(null);
+    if (definitionNotice) setDefinitionNotice(null);
+  }, [calcLatex, result, error, definitionNotice]);
 
   useEffect(() => {
     if (!memoryOpen) return;
@@ -66,6 +77,7 @@ export function CalculatePage() {
   const evaluate = async () => {
     if (busy) return;
     const latex = getActiveMathEditor()?.getLatex() ?? calcLatex;
+    lastSubmittedInputRef.current = latex;
     if (!latex.trim()) {
       setError(fail('empty'));
       setResult(null);

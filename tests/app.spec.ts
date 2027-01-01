@@ -1928,4 +1928,69 @@ test.describe('LeCalc core workspaces', () => {
     }
   });
 
+  test('history restores a calc entry without leaving the previous result', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const press = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); await page.waitForTimeout(60); };
+    for (const key of ['2', '加上', '2', '等于']) await press(key);
+    await expect(page.locator('.result-panel__value')).toContainText('4', { timeout: 8000 });
+    await press('全部清除');
+    for (const key of ['3', '加上', '3', '等于']) await press(key);
+    await expect(page.locator('.result-panel__value')).toContainText('6', { timeout: 8000 });
+    await page.getByRole('button', { name: '历史记录', exact: true }).first().click();
+    const entry = page.locator('.history-item').filter({ hasText: '2+2' }).first();
+    await entry.getByRole('button', { name: '回填', exact: true }).click();
+    await expect.poll(async () => page.locator('.calc-stage math-field').evaluate((el: any) => el.getValue('latex'))).toBe('2+2');
+    await expect(page.locator('.result-panel__value')).toHaveCount(0);
+    await page.getByRole('button', { name: '等于', exact: true }).last().click();
+    await expect(page.locator('.result-panel__value')).toContainText('4', { timeout: 8000 });
+  });
+
+  test('all workspace default screens render without page or KaTeX errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const workspaces: Array<[string, string]> = [
+      ['calc', '.page--calc'], ['programmer', '.page--programmer'], ['solve', '.page--solver'],
+      ['graph', '.page--graph'], ['stats', '.page--stats'], ['matrix', '.page--matrix'],
+      ['table', '.page--table'], ['tools', '.page--tools'], ['notes', '.page--notes'], ['cloud-ai', '.page--cloud-ai'],
+    ];
+    for (const [route, selector] of workspaces) {
+      await page.goto('/#/' + route);
+      await page.waitForSelector(selector, { timeout: 15000 });
+      await expect(page.locator('.katex-error')).toHaveCount(0);
+      await expect(page.locator('.math-fallback')).toHaveCount(0);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('every solver example returns its expected exact result', async ({ page }) => {
+    const examples: Array<[string, string]> = [
+      ['解一元二次方程', 'x ∈ {2, 3}'],
+      ['一元一次方程', 'x = 4'],
+      ['分式方程', '1/2 * (1 - sqrt(5))'],
+      ['解方程组', 'x = 2, y = 1'],
+      ['三元方程组', 'x = 1, y = 2, z = 0'],
+      ['解不等式', 'x ∈ (-2, 2)'],
+      ['定积分', '2'],
+      ['极限', '1'],
+      ['求导', '3x^2 + cos(x)'],
+      ['符号求和', '(1/6)*n*(1+n)*(1+2*n)'],
+      ['复根', 'x ∈ {-i, i}'],
+    ];
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    const field = page.locator('.solver-stage math-field');
+    for (const [label, expected] of examples) {
+      await page.getByRole('button', { name: new RegExp(label) }).first().click();
+      await expect(page.locator('.solver-result')).toHaveCount(0);
+      await page.getByRole('button', { name: '求解', exact: true }).last().click();
+      await expect(page.locator('.solver-result')).toBeVisible({ timeout: 20000 });
+      await expect(page.locator('.solver-result .result-panel__value .math-formula').first()).toBeVisible();
+      await expect.poll(async () => page.locator('.solver-result .result-panel__value .math-formula').first().getAttribute('aria-label'), { timeout: 20000 }).toContain(expected);
+      await expect(page.locator('.solver-result .katex-error')).toHaveCount(0);
+      await expect(page.locator('.error-banner')).toHaveCount(0);
+      expect(await field.evaluate((el: any) => el.getValue('latex'))).not.toBe('');
+    }
+  });
+
 });

@@ -15,6 +15,10 @@ const devices = [
   ['ipad', 768, 1024], ['ipad-air', 820, 1180], ['ipad-pro11', 834, 1194], ['ipad-land', 1024, 768],
   ['ipad-pro12', 1024, 1366], ['laptop', 1280, 720], ['desktop', 1440, 1000],
   ['phone-land-844', 844, 390], ['pixel-land', 915, 412], ['phone-land-932', 932, 430],
+  ['phone-land-se', 667, 375], ['phone-land-android', 740, 360],
+  ['tablet-rail-land', 900, 700], ['tablet-rail-1023', 1023, 768],
+  ['ipad-air-land', 1180, 820], ['ipad-pro11-land', 1194, 834],
+  ['ipad-pro12-land', 1366, 1024], ['desktop-1920', 1920, 1080],
 ];
 const routes = [
   ['calc', '.page--calc'], ['programmer', '.page--programmer'], ['solve', '.page--solver'],
@@ -26,6 +30,10 @@ await page.goto(baseUrl + '/#/calc');
 await page.waitForSelector('math-field', { timeout: 30000 });
 const failures = [];
 let checks = 0;
+const activeLanguage = await page.evaluate(() => document.documentElement.lang || '');
+if (language === 'en' ? !activeLanguage.startsWith('en') : activeLanguage.startsWith('en')) {
+  failures.push({ device: 'all', route: 'language', message: 'expected ' + language + ' UI but html lang is ' + activeLanguage });
+}
 
 for (const [device, width, height] of devices) {
   await page.setViewportSize({ width, height });
@@ -48,6 +56,14 @@ for (const [device, width, height] of devices) {
         if (style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') continue;
         const r = el.getBoundingClientRect();
         if (r.width > 0 && r.right > innerWidth + 1 && style.overflowX === 'visible') {
+          // Content inside a horizontally scrollable/clipped container does not
+          // overflow the page; only report elements that actually escape it.
+          let clipped = false;
+          for (let parent = el.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            const overflow = getComputedStyle(parent).overflowX;
+            if (overflow !== 'visible') { clipped = true; break; }
+          }
+          if (clipped) continue;
           const key = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(/\s+/).slice(0, 2).join('.') : '');
           if (!offenders.some(item => item === key)) offenders.push(key);
         }
@@ -63,6 +79,22 @@ for (const [device, width, height] of devices) {
         offenders: offenders.slice(0, 3),
         navOverflow: topbarNav ? topbarNav.scrollWidth - topbarNav.clientWidth : 0,
         progTopOverflow: progTopRow ? progTopRow.scrollWidth - progTopRow.clientWidth : 0,
+        calc: (() => {
+          const card = document.querySelector('.calculator-card');
+          const keypad = document.querySelector('.page--calc .keypad');
+          const stage = document.querySelector('.calc-stage');
+          if (!card || !keypad || !stage) return null;
+          const cr = card.getBoundingClientRect();
+          const kr = keypad.getBoundingClientRect();
+          const sr = stage.getBoundingClientRect();
+          return {
+            display: getComputedStyle(card).display,
+            keypadBottom: Math.round(kr.bottom),
+            keypadLeft: Math.round(kr.left),
+            stageRight: Math.round(sr.right),
+            cardBottom: Math.round(cr.bottom),
+          };
+        })(),
       };
     });
     checks += 1;
@@ -81,6 +113,17 @@ for (const [device, width, height] of devices) {
     if (height < 600 && width <= 1023) {
       if (m.rail !== 'none' || m.topbar === 'none') fail('landscape phone should use compact topbar, not the side rail');
     }
+    const shortLandscape = height <= 599 && width <= 1023;
+    if (route === 'calc' && m.calc) {
+      const keypadMustFit = mobilePortrait || (width >= 768 && height >= 600) || (shortLandscape && width >= 640);
+      if (keypadMustFit && m.calc.keypadBottom > height + 1) {
+        fail('calculator keypad extends below the viewport: bottom=' + m.calc.keypadBottom + ', height=' + height);
+      }
+      if (shortLandscape && width >= 640) {
+        if (m.calc.display !== 'grid') fail('landscape calculator should use the two-column grid');
+        if (m.calc.keypadLeft < m.calc.stageRight - 2) fail('landscape calculator columns overlap');
+      }
+    }
   }
 }
 
@@ -90,6 +133,6 @@ if (failures.length) {
   console.log(JSON.stringify(failures, null, 2));
   process.exitCode = 1;
 } else {
-  console.log('PASS: ' + devices.length + ' viewports x ' + routes.length + ' workspaces (' + language + '), no horizontal overflow, no undersized keys, expected navigation mode.');
+  console.log('PASS: ' + devices.length + ' viewports x ' + routes.length + ' workspaces (' + language + '), no horizontal overflow, calculator keypad fit, two-column landscape layout, expected language and navigation mode.');
 }
 await browser.close();

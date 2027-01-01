@@ -154,6 +154,7 @@ try {
   await page.waitForTimeout(200);
   const programmerText = await page.locator('.prog-expression').innerText();
   console.log('OFFLINE_PROGRAMMER', programmerText);
+  await page.getByRole('button', { name: '以 HEX 为输入进制，当前值 8' }).waitFor({ timeout: 5000 });
   check(programmerText.includes('12 AND 10 ='), 'programmer calculator works offline');
 } catch (error) {
   fail('offline programmer failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
@@ -182,6 +183,12 @@ try {
   await page.goto(base + '/#/graph', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('canvas.graph-canvas', { timeout: 10000 });
   check(await page.locator('canvas.graph-canvas').isVisible(), 'graph canvas renders offline');
+  await page.getByRole('button', { name: '追踪', exact: true }).click();
+  const graphCanvas = page.locator('canvas.graph-canvas');
+  const graphBox = await graphCanvas.boundingBox();
+  if (graphBox) await page.mouse.move(graphBox.x + graphBox.width * 0.62, graphBox.y + graphBox.height * 0.3);
+  await page.waitForSelector('.graph-trace__row', { timeout: 10000 });
+  check(await page.locator('.graph-trace__row').count() === 2, 'graph trace reads visible curves offline');
   await page.goto(base + '/#/notes', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.note-result', { timeout: 10000 });
   check((await page.locator('.note-result').innerText()).includes('3'), 'notes calculate offline');
@@ -192,9 +199,90 @@ try {
   await page.waitForTimeout(200);
   const convertText = await page.locator('.convert-result__number').innerText();
   console.log('OFFLINE_CONVERT', convertText);
-  check(convertText.includes('200') || convertText.includes('2'), 'unit conversion works offline');
+  check(convertText.includes('200'), 'unit conversion works offline');
 } catch (error) {
   fail('offline graph/notes/convert failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
+}
+
+// 7. Statistics, matrix/vector, data table and science tools (all local-only).
+try {
+  await page.goto(base + '/#/stats', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.page--stats', { timeout: 10000 });
+  await page.getByRole('button', { name: '双变量', exact: true }).click();
+  await page.getByLabel('统计数据').fill('1 2\n2 4\n3 6\n4 8\n5 10');
+  await page.waitForFunction(() => { const el = document.querySelector('.stats-coefficients'); const text = el?.textContent || ''; return text.includes('a = 2') && text.includes('b = 0'); }, null, { timeout: 10000 });
+  const regression = await page.locator('.stats-regression').innerText();
+  check(regression.includes('a = 2') && regression.includes('R² = 1'), 'statistics regression works offline');
+  await page.getByRole('tab', { name: '概率分布' }).click();
+  await page.waitForSelector('.stats-results .stats-table', { timeout: 10000 });
+  check((await page.locator('.stats-results').innerText()).includes('f(1.96)'), 'probability distribution works offline');
+} catch (error) {
+  fail('offline statistics failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
+}
+
+try {
+  await page.goto(base + '/#/matrix', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.page--matrix', { timeout: 10000 });
+  const resultCard = page.locator('.linear-card').nth(1);
+  await page.waitForFunction(() => { const el = document.querySelectorAll('.linear-card')[1]; return !!el && (el.textContent || '').includes('19'); }, null, { timeout: 10000 });
+  const matrixProduct = await resultCard.locator('.linear-result').innerText();
+  check(matrixProduct.includes('19') && matrixProduct.includes('50'), 'matrix multiplication works offline');
+  await page.getByLabel('矩阵运算类型').selectOption('inverse');
+  await page.waitForFunction(() => { const el = document.querySelectorAll('.linear-card')[1]; const text = el?.textContent || ''; return text.includes('-2') && text.includes('1.5'); }, null, { timeout: 10000 });
+  check(true, 'matrix inverse works offline');
+  await page.getByRole('tab', { name: '向量', exact: true }).click();
+  await page.waitForSelector('.linear-card', { timeout: 10000 });
+  await page.waitForFunction(() => { const el = document.querySelectorAll('.linear-card')[1]; return !!el && (el.textContent || '').includes('12'); }, null, { timeout: 10000 });
+  check(true, 'vector dot product works offline');
+} catch (error) {
+  fail('offline matrix/vector failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
+}
+
+try {
+  await page.goto(base + '/#/table', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.page--table', { timeout: 10000 });
+  const cell = (address) => page.locator('.data-cell[data-address="' + address + '"]');
+  await page.waitForFunction(() => document.querySelector('.data-cell[data-address="C1"]')?.textContent === '63', null, { timeout: 10000 });
+  await cell('A1').click();
+  await page.getByLabel('单元格内容').fill('15');
+  await page.waitForFunction(() => document.querySelector('.data-cell[data-address="C1"]')?.textContent === '83', null, { timeout: 10000 });
+  check((await cell('C1').innerText()).trim() === '83', 'data table formulas recalculate offline');
+  await page.getByRole('button', { name: '添加 10 行', exact: true }).click();
+  await page.waitForSelector('.data-cell[data-address="A55"]', { timeout: 10000 });
+  check(await page.locator('.data-cell').count() === 55 * 5, 'data table expands rows offline');
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 10000 }),
+    page.getByRole('button', { name: '导出 CSV', exact: true }).click()
+  ]);
+  check(download.suggestedFilename() === 'lecalc-table.csv', 'data table CSV export works offline');
+} catch (error) {
+  fail('offline data table failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
+}
+
+try {
+  await page.goto(base + '/#/tools', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.page--tools', { timeout: 10000 });
+  await page.getByRole('button', { name: '科学与数学', exact: true }).click();
+  await page.getByRole('button', { name: '复数', exact: true }).click();
+  await page.waitForFunction(() => (document.querySelector('.science-rows')?.textContent || '').includes('3 + 4i'), null, { timeout: 10000 });
+  check(true, 'science tools (complex numbers) work offline');
+} catch (error) {
+  fail('offline science tools failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
+}
+
+try {
+  await page.goto(base + '/#/calc', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('math-field', { timeout: 10000 });
+  await page.getByRole('button', { name: '历史记录', exact: true }).first().click();
+  await page.waitForSelector('.history-toolbar', { timeout: 10000 });
+  check(await page.locator('.history-item').count() > 0, 'history opens offline with saved entries');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '设置', exact: true }).first().click();
+  await page.waitForSelector('.model-pack', { timeout: 10000 });
+  check(await page.locator('.model-pack.is-complete').count() === packCount, 'settings shows both cached model packs offline');
+  await page.keyboard.press('Escape');
+} catch (error) {
+  fail('offline history/settings failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
 }
 
 // Cloud AI is intentionally not part of the offline guarantee: it calls a
@@ -207,6 +295,7 @@ try {
   fail('cloud AI settings page failed to render offline: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
 }
 
+check((await page.locator('.katex-error').count()) === 0, 'no KaTeX errors during the offline run');
 check(errors.length === 0, 'no page errors during the offline run: ' + JSON.stringify(errors.slice(0, 4)));
 console.log('OFFLINE_SUMMARY', JSON.stringify({ failed, failures, pageErrors: errors.length }));
 await browser.close();
