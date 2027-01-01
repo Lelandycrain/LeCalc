@@ -136,14 +136,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <LockKeyhole size={18} />
           <div>
             <strong>本机计算，本机保存</strong>
-            <p>表达式、历史、笔记、图形、图片和手写笔画都不离开设备。Web 版预缓存应用壳与数学引擎，扫描、手写模型可在上一节按需下载并离线使用；Android APK 已内置全部离线模型。</p>
+            <p>表达式、历史、笔记、图形、图片和手写笔画都不离开设备。Web 版预缓存应用壳与数学引擎，扫描模型可在上一节按需下载并离线使用；Android APK 已内置扫描模型。</p>
           </div>
         </div>
         <div className="info-tile">
           <Info size={18} />
           <div>
             <strong>关于 LeCalc</strong>
-          <p>LeCalc v1.43 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。</p>
+          <p>LeCalc v1.44 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。</p>
           </div>
         </div>
       </section>

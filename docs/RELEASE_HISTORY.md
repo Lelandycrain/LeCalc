@@ -4,6 +4,15 @@
 
 ## 各版本验证结果
 
+### v1.44 第四十五轮（移除 CoMER 手写模型；当前为私有候选）
+
+- 公开下架：仓库 `Lelandycrain/LeCalc` 在清理窗口设为 private；删除 Pages 站点、44 个 Release/APK、44 个旧 tag、74 个 Actions artifacts。远端 `main` 从 `31cacfc` 重写为 `09b64fc`，新历史 `git log --all -- public/models/comer` 为空；原历史备份 `LeCalc-all-history.bundle` 保存在公开仓库之外。仓库当时 0 个 fork；已下载的旧 APK、旧 clone 和第三方镜像无法收回。
+- 自动化：`pnpm verify:all --rounds=2` 通过（端口 60602，`VERIFY_ALL_PASSED rounds=2 offline=true`）：typecheck、架构、187 项单元、构建、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）和扩展离线检查。新增端到端用例确认输入栏无手写入口、笔记徒手墨迹仍能绘制并在刷新后保留、无“识别为数学块”动作；设置只列出扫描模型包。
+- PWA / 离线：构建预缓存 186 项（约 56 MB）；`dist/model-manifest.json` 只有 `scan`（8 个文件，119,654,633 字节）。真实断网前模拟旧 `models/comer/legacy-sentinel.onnx` 缓存，启动后被清除；下载并断网重载后扫描模型可用，`CACHES_AFTER` 为 8 个文件、无 CoMER；计算 14、OCR `x + 1 = 2`、程序员、求解、绘图/追踪、笔记、换算、统计/分布、矩阵/向量、数据表格、科学工具、历史与设置均通过，无 pageerror/KaTeX error。
+- Android 本地构建（JDK 21）：干净生成 assets 后构建 release APK/AAB 成功；APK `LeCalc-1.44.apk` 141,892,256 字节（约 135.32 MiB；SHA-256 `3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`）、AAB 142,407,390 字节（SHA-256 `75365ED818FADF37FC6B43E813E99C0375A1A2AF3211798195F4B6A98B11761A`）；versionCode 45 / versionName 1.44；`apksigner` v2 通过，证书指纹与旧包一致（`CN=LeCal`）；审计 1,248 个条目、9 个模型文件（仅 `NOTICE.md` + Pix2Text）、16.42 MB 字体、单个共享 ORT WASM；AAB 的 `base/assets/public/models` 同样不含 CoMER。
+- 真机：尚未完成（设备以 MTP 连接，ADB 未授权）；P1 保留在 [STATUS.md](STATUS.md)。
+- 发布：尚未打 v1.44 tag/发布 Release；需要先完成真机回归、补齐隐私发布者信息并恢复公开。
+
 ### v1.43 第四十四轮
 
 - `pnpm verify:all --rounds=3`：`VERIFY_ALL_PASSED rounds=3 offline=true`（端口 35224）；typecheck、188 单元、构建、57 项 Playwright × 3、布局 520 项与扩展离线/模型验证通过。

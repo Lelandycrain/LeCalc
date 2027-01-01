@@ -9,8 +9,7 @@ interface ManifestFile { path: string; bytes: number }
 interface ManifestPack { id: string; title: string; description: string; directories: string[]; files: ManifestFile[]; bytes: number }
 
 const MODEL_PACK_INFO = [
-  { id: 'scan', title: '公式扫描', description: 'Pix2Text MFR 1.5：把印刷体公式图片识别为 LaTeX。', directories: ['models/pix2text-mfr-1.5'] },
-  { id: 'handwriting', title: '手写识别', description: 'CoMER / ink-on：把手写笔画识别为公式；ONNX Runtime 已随应用预缓存。', directories: ['models/comer'] }
+  { id: 'scan', title: '公式扫描', description: 'Pix2Text MFR 1.5：把印刷体公式图片识别为 LaTeX。', directories: ['models/pix2text-mfr-1.5'] }
 ];
 
 const publicDirectory = fileURLToPath(new URL('./public', import.meta.url));
@@ -66,7 +65,7 @@ export default defineConfig({
   plugins: [
     react(),
     modelManifestPlugin(),
-    // Both OCR engines use the ORT runtime in public/ort. Drop the duplicate
+    // The scan OCR engine uses the ORT runtime in public/ort. Drop the duplicate
     // wasm files that Vite would otherwise emit from the package imports; the
     // engines point ort.env.wasm.wasmPaths at public/ort at runtime.
     {
@@ -122,7 +121,7 @@ export default defineConfig({
     })
   ],
   optimizeDeps: {
-    include: ['pix2text-mfr-web', 'ink-on/core']
+    include: ['pix2text-mfr-web']
   },
   server: { host: '127.0.0.1', port: 5173 },
   preview: { host: '127.0.0.1', port: 4173 },

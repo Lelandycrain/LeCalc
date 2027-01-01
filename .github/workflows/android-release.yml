@@ -76,6 +76,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
 
+      - name: Audit Android model contents
+        run: pnpm audit:android
+
       - name: Verify APK is signed
         working-directory: android
         run: |

@@ -1,7 +1,7 @@
 {
   "name": "lecalc",
   "private": true,
-  "version": "1.43.0",
+  "version": "1.44.0",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "scripts": {
@@ -15,7 +15,7 @@
     "verify:all": "node scripts/verify-all.mjs",
     "architecture:check": "node scripts/check-architecture.mjs",
     "audit:android": "node scripts/audit-android-bundle.mjs",
-    "cap:sync": "cap sync android",
+    "cap:sync": "node scripts/clean-android-assets.mjs && cap sync android",
     "android:build": "cd android && gradlew.bat :app:assembleDebug"
   },
   "pnpm": {
@@ -39,7 +39,6 @@
     "@fontsource/lxgw-wenkai": "6.0.0",
     "html-to-image": "^2.3.27",
     "idb": "8.0.4",
-    "ink-on": "0.1.0",
     "jszip": "3.10.2",
     "katex": "0.19.4",
     "lucide-react": "1.96.0",

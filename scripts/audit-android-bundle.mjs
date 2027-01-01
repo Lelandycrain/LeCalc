@@ -55,6 +55,8 @@ for (const entry of entries) {
 }
 const ort = entries.filter(e => /^assets\/public\/.*ort-wasm.*\.wasm$/.test(e.name));
 const font = entries.filter(e => /\.woff2$/.test(e.name));
+const models = entries.filter(e => e.name.startsWith('assets/public/models/'));
+const comer = models.filter(e => e.name.includes('/models/comer/'));
 const mb = n => (n / 1048576).toFixed(2);
 console.log('APK ' + apk);
 console.log('BYTES ' + buf.length + ' (' + mb(buf.length) + ' MiB) ENTRIES ' + entries.length);
@@ -63,6 +65,11 @@ for (const [key, value] of [...totals.entries()].sort((a, b) => b[1].compressed 
 }
 console.log('FONTS compressed=' + mb(font.reduce((s, e) => s + e.compressed, 0)) + ' MB files=' + font.length);
 console.log('ORT_WASM_COUNT ' + ort.length);
+console.log('MODEL_FILES ' + models.length);
+if (comer.length) {
+  console.error('COMER_MODEL_PRESENT retired CoMER weights must not be packaged: ' + comer.map(e => e.name).join(', '));
+  process.exitCode = 1;
+}
 for (const entry of ort) console.log('  ' + mb(entry.compressed).padStart(7) + ' MB compressed  ' + entry.name);
 if (ort.length > 1) {
   console.error('DUPLICATE_ORT_WASM expected exactly one shared ORT wasm; pass --allow-multiple-ort only for a temporary fallback.');

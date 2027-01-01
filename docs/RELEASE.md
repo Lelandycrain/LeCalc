@@ -9,7 +9,7 @@
 - Android 应用 ID：`app.lecalc.calculator`；minSdk 26（Android 8.0），compileSdk / targetSdk 37。
 - 当前 `versionCode`、`versionName` 读自 `android/app/build.gradle`；Web 包版本读自 `package.json`。本文件不记录具体版本号。
 - 界面显示版本的位置是 `src/app/AppShell.tsx`（侧栏和手机菜单）与 `src/components/SettingsModal.tsx`。
-- Web 为 Vite + PWA；Android 为 Capacitor 9 WebView 外壳，内置 Web 资源和扫描/手写识别模型。
+- Web 为 Vite + PWA；Android 为 Capacitor 9 WebView 外壳，内置 Web 资源和扫描识别模型。
 
 ## 签名密钥
 
@@ -37,7 +37,7 @@ cd android
 .\gradlew.bat :app:assembleRelease
 ```
 
-`pnpm cap:sync` 会把 Web 构建和扫描、手写模型同步到 Android assets。语音与 Whisper 已移除，且 `cap sync` 不会删除旧资产：确认 `android/app/src/main/assets/public/models` 中只有 `pix2text-mfr-1.5` 和 `comer`；如残留旧模型或旧 Web 资源，删除 `android/app/src/main/assets/public` 后重新同步，并清理 `android/app/build/intermediates/assets`。
+`pnpm cap:sync` 会先清空生成的 Android Web assets（包括旧模型），再把 Web 构建和扫描模型同步到 Android assets。语音与 Whisper 已在 v1.4 移除，手写 CoMER 已在 v1.44 移除；构建后确认 `android/app/src/main/assets/public/models` 中只有 `pix2text-mfr-1.5` 和 `NOTICE.md`，审计脚本遇到 `models/comer` 会失败。
 
 有 `keystore.properties` 时 Gradle 会自动签名。`pnpm audit:android` 可检查模型、字体和 ORT 资源；发布前用 `apksigner verify --verbose` 与 `aapt2 dump badging` 核对签名、包名和版本。
 
@@ -71,4 +71,4 @@ cd android
 - 隐私说明仍为草案：[PRIVACY.md](PRIVACY.md)；若继续公开分发，发布者名称和联系方式按 [STATUS.md](STATUS.md) 的条件任务处理。
 - Android 权限：`INTERNET` 用于网页资源/离线模型下载、参考汇率和可选云端 AI；`CAMERA` 用于扫描拍照；`VIBRATE` 用于按键反馈。未申请存储、联系人、位置权限。
 - 当前没有账号体系、分析 SDK、广告 SDK 或远程日志上传。云端 AI 只有用户配置 Key 并逐次确认后才发送内容。
-- 第三方模型与许可见 `public/models/NOTICE.md`。CoMER 的公开再分发许可仍未解决，见 [STATUS.md](STATUS.md) 的 P0。
+- 第三方模型与许可见 `public/models/NOTICE.md`。CoMER 手写模型已按 [移除决定](decisions/comer-removal.md) 下架；公开恢复前仍需按 [STATUS.md](STATUS.md) 补齐隐私发布者信息。

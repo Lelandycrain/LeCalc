@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-01（v1.43）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-01（v1.44）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,15 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.44 第四十五轮（移除 CoMER 手写模型与模型分发清理）
+
+- **许可与分发**：按用户决定立即停止公开分发 CoMER。上游 CoMER 没有 LICENSE，ink-on 的 Apache-2.0 是否覆盖由 checkpoint 转换的 INT8 权重未获确认；本轮从 `main` 历史移除 `public/models/comer/`，下架 44 个旧 tag、44 个 Release/APK、74 个 Actions 构建产物并删除 Pages 站点，仓库暂时设为 private。旧历史只保留在仓库外 bundle 中，详见 [CoMER 移除决定](docs/decisions/comer-removal.md)。
+- **功能与数据**：移除“手写”输入入口、手写面板/引擎、模型设置包、笔记“识别为数学块”动作、`ink-on` 依赖及相关翻译和测试；笔记保留徒手墨迹画布、撤销/清空、旧墨迹块显示和导出，不改变 ink 数据结构。
+- **缓存与构建**：Web 启动时清理 `lecalc-models-v1` 中旧的 `models/comer/` 条目；模型清单只剩 `scan`（8 个文件，约 114 MB）。`pnpm cap:sync` 先清空生成的 Android Web assets 再同步；APK 审计和发布 workflow 遇到 `models/comer` 会失败。版本升至 v1.44（versionCode 45）。
+- **文档**：新增 CoMER 移除决策；更新 NOTICE、PRIVACY、RELEASE、COLLABORATION、STATUS、README 中英文，以及旧模型描述的当前分发说明；历史版本记录保留不改写。
+- **验证**：`pnpm verify:all --rounds=2` 通过（typecheck、架构、187 项单元、56 项 Playwright × 2、中文/English 各 260 项布局、真实断网扫描、旧 CoMER 缓存清理与预览/审计）；本地 JDK 21 构建签名 APK `LeCalc-1.44.apk` 141,892,256 字节（SHA-256 `3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`）、AAB 142,407,390 字节（SHA-256 `75365ED818FADF37FC6B43E813E99C0375A1A2AF3211798195F4B6A98B11761A`）；APK/AAB 均不含 CoMER，`apksigner` v2 通过，签名证书沿用 `CN=LeCal`。
+- **未完成**：安卓真机回归尚未进行；仓库仍为 private，需补齐隐私发布者信息后才能恢复公开与发布正式 Release。详见 [STATUS.md](docs/STATUS.md)。
 
 ### v1.43 第四十四轮（多尺寸适配、全功能自测与文档校准）
 

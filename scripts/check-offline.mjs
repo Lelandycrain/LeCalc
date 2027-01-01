@@ -24,6 +24,15 @@ if (!swInfo.ready) { console.log('OFFLINE_SKIPPED'); await browser.close(); proc
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 120000 });
 
+// Simulate a browser that still has the retired CoMER pack cached from an
+// older build. The updated app must remove it on startup.
+await page.evaluate(async () => {
+  const cache = await caches.open('lecalc-models-v1');
+  await cache.put(new URL('models/comer/legacy-sentinel.onnx', location.href).toString(), new Response('legacy'));
+});
+await page.reload({ waitUntil: 'domcontentloaded' });
+await page.waitForSelector('math-field', { timeout: 30000 });
+
 const before = await page.evaluate(async () => {
   const names = await caches.keys();
   const details = [];
@@ -33,7 +42,7 @@ const before = await page.evaluate(async () => {
     details.push({
       name,
       count: keys.length,
-      hasComer: keys.some(req => req.url.includes('/models/comer/encoder_int8.onnx')),
+      hasComer: keys.some(req => req.url.includes('/models/comer/')),
       hasOcr: keys.some(req => req.url.includes('/models/pix2text-mfr-1.5/encoder_model.onnx')),
       hasManifest: keys.some(req => req.url.includes('/model-manifest.json'))
     });
@@ -41,12 +50,14 @@ const before = await page.evaluate(async () => {
   return details;
 });
 console.log('CACHES_BEFORE', JSON.stringify(before));
+check(!before.some(item => item.hasComer), 'retired CoMER cache entries are removed at startup');
 
 // Download all model packs from Settings, exactly as a user would.
 await page.getByRole('button', { name: '设置', exact: true }).first().click();
 await page.waitForSelector('.model-pack');
 const packCount = await page.locator('.model-pack').count();
 console.log('PACK_ROWS', packCount);
+check(packCount === 1, 'only the scanning model pack is offered');
 for (let step = 0; step < packCount; step++) {
   const complete = await page.locator('.model-pack.is-complete').count();
   if (complete >= packCount) break;
@@ -73,7 +84,7 @@ const after = await page.evaluate(async () => {
   };
 });
 console.log('CACHES_AFTER', JSON.stringify(after));
-check(after.ocr && after.comer, 'both offline model packs are in Cache Storage');
+check(after.ocr && !after.comer, 'scan model is cached and no CoMER weights remain');
 
 await context.setOffline(true);
 await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -105,44 +116,7 @@ try {
   fail('offline OCR failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
 }
 
-// 3. Handwriting model (stroke input -> editable LaTeX).
-try {
-  await page.getByRole('button', { name: '手写输入', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.waitFor();
-  const canvas = dialog.locator('canvas.handwriting-canvas');
-  await canvas.waitFor();
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('handwriting canvas has no box');
-  const point = (fx, fy) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
-  const strokes = [
-    [[0.25, 0.34], [0.25, 0.66]],
-    [[0.31, 0.5], [0.42, 0.5]],
-    [[0.365, 0.39], [0.365, 0.61]],
-    [[0.5, 0.34], [0.5, 0.66]]
-  ];
-  for (const stroke of strokes) {
-    const first = point(stroke[0][0], stroke[0][1]);
-    await page.mouse.move(first.x, first.y);
-    await page.mouse.down();
-    for (const [fx, fy] of stroke.slice(1)) {
-      const next = point(fx, fy);
-      await page.mouse.move(next.x, next.y, { steps: 8 });
-    }
-    await page.mouse.up();
-    await page.waitForTimeout(80);
-  }
-  await dialog.getByRole('button', { name: '识别手写', exact: true }).click();
-  await dialog.locator('.handwriting-preview textarea').waitFor({ timeout: 180000 });
-  const hand = await dialog.locator('.handwriting-preview textarea').inputValue();
-  console.log('OFFLINE_HANDWRITING', hand.slice(0, 200));
-  check(hand.trim().length > 0, 'handwriting model runs offline');
-  await page.keyboard.press('Escape');
-} catch (error) {
-  fail('offline handwriting failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));
-}
-
-// 4. Programmer workspace.
+// 3. Programmer workspace.
 try {
   await page.goto(base + '/#/programmer', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.page--programmer', { timeout: 10000 });
@@ -279,7 +253,7 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '设置', exact: true }).first().click();
   await page.waitForSelector('.model-pack', { timeout: 10000 });
-  check(await page.locator('.model-pack.is-complete').count() === packCount, 'settings shows both cached model packs offline');
+  check(await page.locator('.model-pack.is-complete').count() === packCount, 'settings shows the cached model pack offline');
   await page.keyboard.press('Escape');
 } catch (error) {
   fail('offline history/settings failed: ' + (error instanceof Error ? error.message.slice(0, 300) : String(error)));

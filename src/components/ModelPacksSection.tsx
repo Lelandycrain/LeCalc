@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Download, HardDriveDownload, LoaderCircle, PenLine, ScanLine, Trash2 } from 'lucide-react';
+import { Check, Download, HardDriveDownload, LoaderCircle, ScanLine, Trash2 } from 'lucide-react';
 import { isNative } from '../lib/platform';
 import {
   clearPack,
@@ -19,8 +19,6 @@ interface PackRow {
   progress?: ModelDownloadProgress;
   error?: string | null;
 }
-
-const PACK_ICONS: Record<string, typeof ScanLine> = { scan: ScanLine, handwriting: PenLine };
 
 export function ModelPacksSection() {
   const native = isNative();
@@ -98,8 +96,8 @@ export function ModelPacksSection() {
         <div className="info-tile">
           <HardDriveDownload size={18} />
           <div>
-            <strong>Android 版已内置全部模型</strong>
-            <p>公式扫描（Pix2Text）和手写（CoMER）模型都随 APK 打包，不需要联网下载或额外设置。</p>
+            <strong>Android 版已内置扫描模型</strong>
+            <p>公式扫描（Pix2Text）模型已随 APK 打包，不需要联网下载或额外设置。</p>
           </div>
         </div>
       </section>
@@ -109,14 +107,13 @@ export function ModelPacksSection() {
   return (
     <section className="settings-section">
       <h3><HardDriveDownload size={17} /> 离线模型</h3>
-      <p className="settings-section__hint">Web 版默认只预缓存应用壳与数学引擎。扫描和手写模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。</p>
+      <p className="settings-section__hint">Web 版默认只预缓存应用壳与数学引擎。公式扫描模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。</p>
       {error && <div className="panel-error" role="alert">{error}</div>}
       {loading ? (
         <p className="settings-section__hint"><LoaderCircle size={14} className="is-spinning" /> 正在读取本地离线模型状态…</p>
       ) : (
         <div className="model-pack-list">
           {rows.map(row => {
-            const Icon = PACK_ICONS[row.pack.id] ?? Download;
             const { pack, status, downloading, progress } = row;
             const percent = progress ? Math.min(100, Math.round((progress.bytes / Math.max(1, progress.totalBytes)) * 100)) : 0;
             const statusText = downloading
@@ -130,7 +127,7 @@ export function ModelPacksSection() {
               <div className={'model-pack' + (status.complete ? ' is-complete' : '')} key={pack.id}>
                 <div className="model-pack__body">
                   <div className="model-pack__title">
-                    <Icon size={16} />
+                    <ScanLine size={16} />
                     <strong>{pack.title}</strong>
                     <span className="model-pack__size">{formatModelSize(pack.bytes)}</span>
                     {status.complete && !downloading && <span className="model-pack__badge"><Check size={12} /> 离线可用</span>}

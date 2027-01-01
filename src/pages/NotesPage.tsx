@@ -501,13 +501,6 @@ export function NotesPage() {
                       blockId={block.id}
                       value={block.ink ?? { width: 640, height: 180, strokes: [] }}
                       onChange={ink => updateNoteBlock(page.id, block.id, { ink })}
-                      onRecognized={latex => {
-                        pushUndo();
-                        const blockId = addNoteBlock(page.id, 'math', block.id);
-                        updateNoteBlock(page.id, blockId, { latex });
-                        focusNewBlock(blockId);
-                        showToast('已识别为新数学块，原笔迹保留');
-                      }}
                     />
                   )}
                 </div>

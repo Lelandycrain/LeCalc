@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
-import { Atom, ClipboardPaste, Keyboard, PenLine, ScanLine, SquareFunction } from 'lucide-react';
+import { Atom, ClipboardPaste, Keyboard, ScanLine, SquareFunction } from 'lucide-react';
 import { activateMathEditor, getActiveMathEditor, type MathEditorHandle } from './mathEditorBus';
-import { HandwritingPanel } from './HandwritingPanel';
 import { ScanPanel } from './ScanPanel';
 import { LatexPanel } from './LatexPanel';
 import { FunctionPanel } from './FunctionPanel';
@@ -9,11 +8,11 @@ import { ScientificConstantsPanel } from './ScientificConstantsPanel';
 import { useToastStore } from '../store/toastStore';
 import { useAppStore } from '../store/appStore';
 
-type Tool = 'handwriting' | 'scan' | 'latex' | 'functions' | 'constants' | null;
+type Tool = 'scan' | 'latex' | 'functions' | 'constants' | null;
 
 interface MathInputToolsProps {
   compact?: boolean;
-  /** Use 'dark' on a paper-like light surface such as handwriting or share cards. */
+  /** Use 'dark' on a paper-like light surface such as share cards. */
   className?: string;
   /** Replace the default focus action with a page-specific math keyboard toggle. */
   onKeyboard?: () => void;
@@ -71,9 +70,6 @@ export function MathInputTools({ compact = false, className = '', onKeyboard, ke
         <button type="button" className="input-tool" onClick={onKeyboard ?? focusKeyboard} title={onKeyboard ? '调出数学键盘' : '聚焦数学输入框'} aria-label="键盘输入" aria-expanded={onKeyboard ? keyboardOpen : undefined}>
           <Keyboard size={16} /><span className="input-tool__label">键盘</span>
         </button>
-        <button type="button" className="input-tool" onClick={() => requireEditor('handwriting')} title="手写公式（本地模型）" aria-label="手写输入">
-          <PenLine size={16} /><span className="input-tool__label">手写</span>
-        </button>
         <button type="button" className="input-tool" onClick={() => requireEditor('scan')} title="拍照或选择图片识别公式（本地模型）" aria-label="扫描输入">
           <ScanLine size={16} /><span className="input-tool__label">扫描</span>
         </button>
@@ -87,7 +83,6 @@ export function MathInputTools({ compact = false, className = '', onKeyboard, ke
           <Atom size={16} /><span className="input-tool__label">常数</span>
         </button>
       </div>
-      {tool === 'handwriting' && <HandwritingPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'constants' && <ScientificConstantsPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}

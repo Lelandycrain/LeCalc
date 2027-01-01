@@ -16,8 +16,10 @@ import './styles/table.css';
 import './styles/science.css';
 import App from './app/App';
 import { initLanguage } from './i18n/dom';
+import { purgeRetiredModelCache } from './lib/modelPacks';
 
 initLanguage();
+void purgeRetiredModelCache();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

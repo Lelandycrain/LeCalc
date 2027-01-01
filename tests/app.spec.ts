@@ -250,17 +250,14 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.scan-quad-status')).toContainText(/纸张边缘|默认四角/);
   });
 
-  test('settings lists offline model packs and can download a pack', async ({ page }) => {
+  test('settings lists only the scanning model pack', async ({ page }) => {
     await page.goto('/#/calc');
     await page.getByRole('button', { name: '设置', exact: true }).first().click();
-    await expect(page.locator('.model-pack')).toHaveCount(2);
-    const handwriting = page.locator('.model-pack').filter({ hasText: '手写识别' });
-    await expect(handwriting).toBeVisible();
-    await expect(handwriting).toContainText('尚未下载');
-    await handwriting.getByRole('button', { name: /下载离线包/ }).click();
-    await expect(handwriting.locator('.model-pack__badge')).toBeVisible({ timeout: 30000 });
-    await expect(handwriting).toContainText('已缓存，可离线使用');
-    await expect(handwriting.getByRole('button', { name: /清除手写识别离线缓存/ })).toBeVisible();
+    await expect(page.locator('.model-pack')).toHaveCount(1);
+    const scanning = page.locator('.model-pack');
+    await expect(scanning).toContainText('公式扫描');
+    await expect(scanning).not.toContainText('手写识别');
+    await expect(page.getByText('手写识别', { exact: true })).toHaveCount(0);
   });
 
   test('solver workspace includes scan and expandable local reasoning', async ({ page }) => {
@@ -923,48 +920,26 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.convert-result__number')).toContainText('100');
   });
 
-  test('web handwriting panel uses a larger canvas', async ({ page }) => {
+  test('handwriting recognition is removed while notes keep freehand ink', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
-    await page.locator('math-field').first().click();
-    await page.getByRole('button', { name: '手写输入', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveClass(/handwriting-modal--web/);
-    const box = await dialog.locator('.handwriting-canvas-wrap').boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThan(380);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-  });
-
-  test('native handwriting fullscreen canvas keeps square pixels in a tall layout', async ({ page }) => {
-    await page.addInitScript(() => {
-      (window as unknown as { androidBridge?: Record<string, never> }).androidBridge = {};
-    });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/#/calc');
-    await page.waitForSelector('math-field');
-    await page.locator('math-field').first().click();
-    await page.getByRole('button', { name: '手写输入', exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toHaveClass(/handwriting-modal--full/);
-    const canvas = dialog.locator('canvas.handwriting-canvas');
+    await expect(page.getByRole('button', { name: '手写输入', exact: true })).toHaveCount(0);
+    await page.goto('/#/notes');
+    await page.waitForSelector('.note-block--math math-field');
+    await page.locator('.note-toolbar').getByRole('button', { name: '墨迹', exact: true }).click();
+    const canvas = page.locator('.ink-block canvas');
     await expect(canvas).toBeVisible();
-    const metrics = await canvas.evaluate(node => {
-      const element = node as HTMLCanvasElement;
-      const rect = element.getBoundingClientRect();
-      return {
-        cssWidth: rect.width,
-        cssHeight: rect.height,
-        backingWidth: element.width,
-        backingHeight: element.height
-      };
-    });
-    expect(metrics.cssHeight).toBeGreaterThan(metrics.cssWidth);
-    expect(metrics.backingWidth).toBeGreaterThan(0);
-    expect(metrics.backingWidth / metrics.backingHeight).toBeCloseTo(metrics.cssWidth / metrics.cssHeight, 2);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    await page.mouse.move(box!.x + box!.width * 0.2, box!.y + box!.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(box!.x + box!.width * 0.5, box!.y + box!.height * 0.6, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator('.ink-block').getByRole('button', { name: '撤销笔画', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '识别为数学块', exact: true })).toHaveCount(0);
+    await page.reload();
+    await page.waitForSelector('.ink-block canvas');
+    await expect(page.locator('.ink-block').getByRole('button', { name: '撤销笔画', exact: true })).toBeEnabled();
   });
 
   test('old local notes survive the LeCalc storage rename', async ({ page }) => {

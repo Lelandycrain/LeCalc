@@ -133,6 +133,24 @@ export async function clearPack(pack: ModelPack): Promise<void> {
   for (const file of pack.files) await cache.delete(assetUrl(file.path));
 }
 
+/**
+ * CoMER was removed from the product after its redistribution license could
+ * not be confirmed. Delete any copy left in the shared cache by an older
+ * browser build, while keeping the scanning pack intact.
+ */
+export async function purgeRetiredModelCache(): Promise<void> {
+  if (!cacheAvailable()) return;
+  try {
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const requests = await cache.keys();
+    await Promise.all(requests
+      .filter(request => new URL(request.url).pathname.includes('/models/comer/'))
+      .map(request => cache.delete(request)));
+  } catch {
+    // The retired feature stays unavailable even if Cache Storage is blocked.
+  }
+}
+
 export function formatModelSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 MB';
   const mb = bytes / (1024 * 1024);

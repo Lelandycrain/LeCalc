@@ -908,7 +908,7 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
             <SplitSquareHorizontal size={15} /> 重新检测边缘
           </button>
         )}
-        <span className="scan-tools__hint">识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式；手写请用“手写”输入。</span>
+          <span className="scan-tools__hint">识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式。</span>
       </div>
       )}
       {quadNotice && <p className="panel-hint scan-quad-status">{quadNotice}</p>}
