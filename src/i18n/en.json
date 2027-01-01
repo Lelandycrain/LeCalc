@@ -2162,6 +2162,13 @@
   "图片题请选择带 4v 的模型。": "For images, choose a model with 4v.",
   "所选 Gemini 模型通常支持图片，仍以服务商文档为准。": "The selected Gemini model usually supports images; confirm with the provider documentation.",
   "所选 Claude 模型通常支持图片，仍以服务商文档为准。": "The selected Claude model usually supports images; confirm with the provider documentation.",
+  "deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准。": "deepseek-flash supports image input; check the provider docs for deepseek-v4-pro.",
+  "GPT-6 系列通常支持图片输入，仍以服务商文档为准。": "GPT-6 models usually support image input; confirm with the provider documentation.",
+  "Qwen4 与 Qwen3.5 及之后的模型支持图片输入；旧版纯文本模型除外。": "Qwen4 and Qwen3.5+ models support image input; legacy text-only models are excluded.",
+  "Kimi K2.5 及之后的模型（含 K3 系列）支持图片输入。": "Kimi K2.5 and later models (including the K3 series) support image input.",
+  "GLM-5.3 系列为视觉模型，支持图片输入。": "GLM-5.3 models are vision models and support image input.",
+  "Gemini 4 系列通常支持图片输入，仍以服务商文档为准。": "Gemini 4 models usually support image input; confirm with the provider documentation.",
+  "Claude 5 系列通常支持图片输入，仍以服务商文档为准。": "Claude 5 models usually support image input; confirm with the provider documentation.",
   "图片与 CORS 支持取决于兼容服务或中转，请以服务端为准。": "Image and CORS support depend on the compatible service or relay.",
   "模型名看起来支持图片输入": "The model name looks image-capable",
   "模型名看起来不支持图片输入": "The model name looks like it does not support images",
@@ -2189,5 +2196,5 @@
   "Web 版默认只预缓存应用壳与数学引擎。公式扫描模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。": "By default the Web version pre-caches only the app shell and math engine. The formula scanning model is fetched online on first use, or you can download it in advance here to use offline later. Downloaded models are stored only in this browser's local cache.",
   "表达式、历史、笔记、图形、图片和手写笔画都不离开设备。Web 版预缓存应用壳与数学引擎，扫描模型可在上一节按需下载并离线使用；Android APK 已内置扫描模型。": "Expressions, history, notes, graphs, images, and ink strokes never leave your device. The Web version pre-caches the app shell and math engine; the scanning model can be downloaded on demand in the section above for offline use. The Android APK includes the scanning model.",
   "识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式。": "When recognition finishes, edit each LaTeX result on the right, then click its \"Insert\". Scanning is for printed formulas.",
-  "LeCalc v1.45 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。": "LeCalc v1.45 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning runs on a local ONNX model."
+  "LeCalc v1.46 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。": "LeCalc v1.46 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning runs on a local ONNX model."
 }

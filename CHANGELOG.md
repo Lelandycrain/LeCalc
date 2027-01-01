@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-01（v1.45）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-02（v1.46）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,15 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.46 第四十七轮（更新 AI 模型预设并修正 DeepSeek 识图判断）
+
+- **模型预设更新**：按各服务商当前官方文档更新预置和快捷项：DeepSeek `deepseek-flash` / `deepseek-v4-pro`；OpenAI `gpt-6-astra` / `gpt-6.2-sol` / `gpt-6-luna`；Qwen `qwen4-max` / `qwen3.8-max` / `qwen3.8-flash` / `qwen3.7-plus`；Kimi `kimi-k3.1-pro` / `kimi-k3` / `kimi-k3.2-flash`；智谱 `glm-5.3` / `glm-5.3-flash` / `glm-5.3-flashx`；Gemini `gemini-4-argon` / `gemini-4-neon` / `gemini-4-hydrogen`；Anthropic `claude-opus-5-5` / `claude-sonnet-5-5` / `claude-haiku-5-5`。模型 ID 仍可直接手动输入。
+- **识图能力判断修复**：`deepseek-flash` 从 `unlikely` 改为 `likely`；移除“当前预设用于文字题”的 DeepSeek 提示，改为“deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”，其他服务商也按当前多模态系列更新提示；旧文本模型仍提示 `unlikely`，未知模型保持 `unclear`（只提示、不阻止）。同步中英文文案与单元断言。
+- **验证**：`pnpm verify:all --rounds=2` 通过（端口 61812）：196 项单元（26 文件）、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。本地 clean 构建签名 APK `LeCalc-1.46.apk` 144,213,588 字节（SHA-256 `F962D963232717F2AFB7353D08C4DC6DE5F98CED7DE267180BA613EF55409235`）、AAB 144,728,685 字节（SHA-256 `1A117071EF52EF51B0B65C1544968C6DDCED45E3E264B4FD1DE5CFEE81CDA766`）；versionCode 47 / versionName 1.46；`apksigner` v2 通过，证书 `CN=LeCal`。
+- **真机识图实测（2027-01-02，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）**：从 v1.45 覆盖升级到 v1.46（versionCode 47），保留设备上的中文界面、已有数据和 DeepSeek API Key。DeepSeek 设置页的常用模型显示 `deepseek-flash`、`deepseek-v4-pro`，提示为“模型名看起来支持图片输入 deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”。用设备相册中的两张题图通过应用真实发送给 `deepseek-flash`：带中文题干的对称方程组（x+y+z=3、x²+y²+z²=5、x³+y³+z³=9）与三重积分题均被识别并返回结构化解答；v1.46 再次复测中文题干题图成功。本轮共向 DeepSeek 发起 3 次图片请求（v1.45 2 次、v1.46 1 次），使用设备上的用户 API Key。
+- **逍遥模拟器大屏验证**：本机 Microvirt 逍遥模拟器（MI 9 / Android 9 / SDK 28 / WebView 104.0.5112.69 / x86_64）临时设置 1600×2160、密度 240（约 1067×1440 CSS px），安装 v1.46 后验证计算（左侧栏+计算卡）、笔记（页面列表+编辑器）与云端 AI（配置分栏）的平板布局，模型快捷项和提示正确显示；随后恢复物理分辨率 1920×1080、密度 360。该验证覆盖大屏响应式布局，不等同于实体平板/新版本 WebView 的硬件验收。
+- **设备清理**：本轮测试产生的 3 条 AI 历史已清空，测试截图/临时文件已从 vivo 与模拟器删除；vivo 的 `svc power stayon` 已关闭，API Key 保留。
 
 ### v1.45 第四十六轮（真机缺陷修复：文件导出、分享文本、英文界面）
 

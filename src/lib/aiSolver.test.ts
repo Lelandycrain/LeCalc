@@ -42,7 +42,7 @@ describe('AI provider presets', () => {
       protocol: 'openai',
       baseUrl: 'https://api.deepseek.com',
       defaultModel: 'deepseek-flash',
-      models: ['deepseek-chat', 'deepseek-reasoner']
+      models: ['deepseek-flash', 'deepseek-v4-pro']
     });
     expect(DEFAULT_AI_SETTINGS).toEqual({
       provider: 'deepseek',
@@ -51,6 +51,16 @@ describe('AI provider presets', () => {
       model: 'deepseek-flash',
       apiKey: ''
     });
+  });
+
+  it('suggests current model families for every provider preset', () => {
+    const models = (id: string) => AI_PROVIDER_PRESETS.find(preset => preset.id === id)?.models;
+    expect(models('openai')).toEqual(['gpt-6-astra', 'gpt-6.2-sol', 'gpt-6-luna']);
+    expect(models('qwen')).toEqual(['qwen4-max', 'qwen3.8-max', 'qwen3.8-flash', 'qwen3.7-plus']);
+    expect(models('kimi')).toEqual(['kimi-k3.1-pro', 'kimi-k3', 'kimi-k3.2-flash']);
+    expect(models('zhipu')).toEqual(['glm-5.3', 'glm-5.3-flash', 'glm-5.3-flashx']);
+    expect(models('gemini')).toEqual(['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen']);
+    expect(models('anthropic')).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']);
   });
 });
 
@@ -167,9 +177,15 @@ describe('cloud AI client', () => {
 describe('AI image capability guidance', () => {
   it('classifies model image support from names and provider presets', () => {
     expect(aiModelImageSupport({ ...base, provider: 'custom', model: 'vision-model' })).toBe('likely');
-    expect(aiModelImageSupport({ ...base, provider: 'deepseek', model: 'deepseek-flash' })).toBe('unlikely');
+    expect(aiModelImageSupport({ ...base, provider: 'deepseek', model: 'deepseek-flash' })).toBe('likely');
     expect(aiModelImageSupport({ ...base, provider: 'qwen', model: 'qwen-vl-max' })).toBe('likely');
     expect(aiModelImageSupport({ ...base, provider: 'gemini', model: 'gemini-2.5-flash' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'deepseek', model: 'deepseek-v4-pro' })).toBe('unclear');
+    expect(aiModelImageSupport({ ...base, provider: 'deepseek', model: 'deepseek-chat' })).toBe('unlikely');
+    expect(aiModelImageSupport({ ...base, provider: 'openai', model: 'gpt-6.2-sol' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'qwen', model: 'qwen3.8-flash' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'kimi', model: 'kimi-k3.1-pro' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'zhipu', model: 'glm-5.3-flash' })).toBe('likely');
     expect(aiModelImageSupport({ ...base, provider: 'custom', model: 'some-model' })).toBe('unclear');
     expect(httpErrorMessage(400, 'image input is not supported by this model')).toContain('可能不支持图片输入');
     expect(httpErrorMessage(401, 'invalid api key')).toContain('认证失败');

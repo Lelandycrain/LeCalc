@@ -4,6 +4,15 @@
 
 ## 各版本验证结果
 
+### v1.46 第四十七轮（更新 AI 模型预设、修正 DeepSeek 识图判断；已发布）
+
+- 修复：各服务商预置和常用模型更新为当前官方模型（DeepSeek `deepseek-flash` / `deepseek-v4-pro`；OpenAI `gpt-6-astra` / `gpt-6.2-sol` / `gpt-6-luna`；Qwen `qwen4-max` / `qwen3.8-max` / `qwen3.8-flash` / `qwen3.7-plus`；Kimi `kimi-k3.1-pro` / `kimi-k3` / `kimi-k3.2-flash`；智谱 `glm-5.3` / `glm-5.3-flash` / `glm-5.3-flashx`；Gemini `gemini-4-argon` / `gemini-4-neon` / `gemini-4-hydrogen`；Anthropic `claude-opus-5-5` / `claude-sonnet-5-5` / `claude-haiku-5-5`）。`deepseek-flash` 的图片能力判断由 `unlikely` 改为 `likely`，DeepSeek 提示改为“deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”；其他服务商提示同步更新，旧文本模型仍为 `unlikely`、未知模型保持 `unclear`（只提示、不阻止）。
+- 自动化：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 61812）：架构、typecheck、196 项单元（26 文件）、构建、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）与离线/模型检查。新增 1 项当前模型预设断言；更新 DeepSeek 快捷项和识图提示的端到端断言。
+- Android 本地构建（JDK 21，clean release）：APK `LeCalc-1.46.apk` 144,213,588 字节（SHA-256 `F962D963232717F2AFB7353D08C4DC6DE5F98CED7DE267180BA613EF55409235`）、AAB `app-release.aab` 144,728,685 字节（SHA-256 `1A117071EF52EF51B0B65C1544968C6DDCED45E3E264B4FD1DE5CFEE81CDA766`）；versionCode 47 / versionName 1.46；`apksigner` v2 通过，证书 `CN=LeCal`。
+- 真机（2027-01-02，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）：从 v1.45 覆盖升级到 v1.46，保留设备上的中文界面、已有数据和 DeepSeek API Key。Cloud AI 设置页常用模型显示 `deepseek-flash`、`deepseek-v4-pro`；提示为“模型名看起来支持图片输入 deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”；确认发送框同样显示该提示。相册中两张题图通过应用真实发送给 `deepseek-flash`：带中文题干的对称方程组与三重积分题均被识别并返回结构化解答；v1.46 复测中文题干题图成功。本轮共 3 次图片请求（v1.45 2 次、v1.46 1 次），使用设备上的用户 API Key。
+- 逍遥模拟器大屏验证：本机 Microvirt 逍遥模拟器（`127.0.0.1:21513`，MI 9 / Android 9 / SDK 28 / WebView 104.0.5112.69 / x86_64）临时设置 `wm size 1600x2160`、`wm density 240`（约 1067×1440 CSS px），安装 v1.46 后验证计算（左侧栏+计算卡）、笔记（页面列表+编辑器）与云端 AI（配置分栏）的平板布局，模型快捷项与提示正确；测试后恢复 `wm size reset`、`wm density reset`、`user_rotation` 为 null（物理 1920×1080、密度 360）。该结果覆盖大屏响应式布局，不等同于实体平板/新版本 WebView 的硬件验收。
+- 设备清理：本轮 3 条 AI 测试历史已清空（History 0 条）；测试截图/临时文件已从 vivo 和模拟器删除；vivo 的 `svc power stayon` 已关闭，API Key 保留。
+
 ### v1.45 第四十六轮（修复 Android 文件导出、分享文本与英文界面；已发布）
 
 - 修复：`platform.ts` 新增 `exportFile`（原生先写公共 Documents，失败则 Cache + 系统分享；Web 保留下载），数据表格 CSV、绘图 PNG、笔记 Markdown/LaTeX ZIP 改用该函数，只有实际写入/分享成功才提示成功；`inputTextFromLatex` 改为只展开隐式乘法的部分规范化解析，保留原始表达式，新增 `plainInputForHistoryEntry` 修复历史分享与导出的纯文本输入（含旧条目）；补全英文菜单副标题，Notes 页数显示 `1 page`/`N pages`，History 条目数显示 `1 entry`/`N entries`，≤430px 英文科学键盘分类栏改为单行横向滚动。
@@ -22,7 +31,7 @@
 - 真机首轮（2027-01-01，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）：设备原有 v1.43（versionCode 44）经 `adb install -r` 覆盖升级到 v1.44，安装后的 base.apk SHA-256 与本地构建一致（`3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`），签名仍为 `CN=LeCal`。升级后历史 `5+8=13`、旧墨迹块和原有笔记保留；输入栏与笔记工具栏中的手写入口、笔记“识别为数学块”按钮消失；设置显示“Android 版已内置扫描模型”。从相册选择 `fixtures/scan-xplus1.png` 后本地 OCR 得到 `x+1=2`，边缘检测提示“未检测到明显边缘，已使用默认四角”，插入公式成功；手机横屏双栏布局可用；历史结果卡片生成图片预览并保存到 Android Documents（`lecalc-result.png`）。
 - 真机补测（2027-01-01，同一设备，用户已切换 English，设备上已配置 DeepSeek Key）：系统返回键关闭菜单和 Settings；软键盘在表格单元格编辑时弹出并能输入/提交；复制公式结果后用系统粘贴键（KEYCODE_PASTE）将结果粘入输入框；数据表格可编辑、Undo/Redo、范围选择和复制选区，重启后表格数据保留；表格加 10 行到 55 行并加 1 列到 F 列后，两次 Undo 恢复 45×5 和原数据；用测试 CSV 完成文件选择与导入预览（识别 CSV、A1–B2 两行两列、覆盖 4 个非空单元格）后取消；应用重启后 English、已有笔记与程序员记忆（存入 12 后重启仍显示，随后用 MC 清空）保留。Cloud AI 使用 DeepSeek `deepseek-flash` 做真实连接测试返回 OK；发送“Explain 2 plus 2”经过确认、流式显示并渲染结构化卡片；第二个请求确认后立即 Stop，界面显示 “Generation stopped.”。Android 系统分享选择器可打开、取消后提示分享未完成。相机权限已授予，系统相机可打开并显示拍照/确认/取消；试拍内容与测试无关，已立即取消并删除，未取得公式照片。
 - 真机补测缺陷：数据表格 “Export CSV” 提示 “Exported CSV.”，但设备 Download/Documents 中没有文件（`downloadBlob` 在 Android WebView 使用 `<a download>` 静默失败；Graph PNG、Notes ZIP 复用同一函数，未单独确认）；历史 `2 + 2 = 4` 的 Plain Text 分享和 Android 系统分享预览均显示 `4 = 4`；英文菜单 Statistics/Matrices & vectors/Data table 副标题中英混排，360px 宽英文键盘分类标题重叠（系统 font_scale=1.0），Notes 显示 “1 pages”。这些已作为独立任务记入 [STATUS.md](STATUS.md)。
-- 真机仍未测：云端 AI 图片输入（当前 deepseek-flash 无图片能力）与典型错误；相机对准公式的实拍 OCR、权限拒绝；真实平板/大屏；CSV 导入的实际应用（仅验证了读取/预览）；宽矩阵溢出横向滚动（临时 2×4 内容和结果渲染正常，但内容未溢出，横滑无位移，已恢复 B 原值和 2×2 结果）；系统分享不可用回退。测试产生的历史、笔记块、程序员记忆已清理，测试截图/文件已从设备删除，用户 API Key 保留。
+- 真机仍未测：云端 AI 图片输入（当时未测，并误判 deepseek-flash 不支持图片；v1.46 已实测支持）与典型错误；相机对准公式的实拍 OCR、权限拒绝；真实平板/大屏；CSV 导入的实际应用（仅验证了读取/预览）；宽矩阵溢出横向滚动（临时 2×4 内容和结果渲染正常，但内容未溢出，横滑无位移，已恢复 B 原值和 2×2 结果）；系统分享不可用回退。测试产生的历史、笔记块、程序员记忆已清理，测试截图/文件已从设备删除，用户 API Key 保留。
 - 发布：`v1.44` tag 位于 commit `8406126`；Release workflow run `53145972714` 成功，官方附件 `LeCalc-1.44.apk` 141,892,256 字节（SHA-256 `302518f1e7657c30ae47db9c78f8b2201fa8da7260d4f6e8486ff2985adc4d45`，与 GitHub 记录的资产 digest 一致）；Pages workflow run `53145640379` 成功，公开站点返回 200。隐私说明已补齐发布者 Lelandycrain、联系邮箱 Lelandycrain@163.com 与 GitHub 文档链接。
 
 ### v1.43 第四十四轮

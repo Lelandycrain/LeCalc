@@ -76,7 +76,7 @@ Full build from a GitHub clone (the first clone is about 250 MB, mostly local mo
     cd LeCalc
     pnpm install --frozen-lockfile
     pnpm typecheck
-    pnpm test           # 195 unit tests
+    pnpm test           # 196 unit tests
     pnpm build          # dist/ + PWA service worker + model-manifest.json
 
 Local development and preview:
@@ -97,7 +97,7 @@ For pulling, branching, releasing, and conflict handling across computers, see [
 
 1. `pnpm architecture:check`: ensures `src/core` does not depend on React, Capacitor, DOM APIs, browser storage, or Zustand
 2. `pnpm typecheck`
-3. `pnpm test` (currently 195 tests)
+3. `pnpm test` (currently 196 tests)
 4. `pnpm build`, then asserts that `dist` contains exactly one shared ORT WASM and no duplicate Vite wasm output
 5. Playwright functional tests, **2 rounds** by default (`--rounds=N` to change)
 6. `scripts/check-layouts.mjs`: Chinese and English, 26 phone/tablet/landscape viewports × 10 workspaces × 2 languages = 520 layout checks
@@ -183,7 +183,7 @@ Current limitations:
 - State lives in IndexedDB: settings, global history (Programmer and Cloud AI entries included), drafts, pages, graphs, user functions, Programmer preferences/memory, and Cloud AI settings plus API key. The app shell works offline through Workbox.
 - Cloud AI's pure protocol layer is in `src/core/ai` (provider presets, request bodies, response/SSE/JSON parsing, LaTeX repair). The network/streaming facade is `src/lib/aiSolver.ts` (OpenAI/Anthropic/Gemini protocols, connection test), with `src/lib/aiImage.ts` (image compression) and `src/pages/CloudAiPage.tsx` (confirmation, streaming preview, stop, result UI). Every send goes through a confirmation dialog first.
 - Programmer logic is in `src/core/domain/programmer.ts` (BigInt word masks, two's complement, base parsing/formatting, bit operations, shift modes, expression precedence) with UI in `src/pages/ProgrammerPage.tsx`. Base, word size, shift mode, carry, and memory persist in the `programmer` slice; calculation history writes to global `history` (`workspace: 'programmer'`) and can be filtered/recalled in the History drawer. Successful Cloud AI answers also write to `history` (`workspace: 'ai'`).
-- Layering: `src/core/{model,math,domain,input,ai}` contains pure TypeScript/data and must not depend on React, DOM, Capacitor, Zustand, IndexedDB, or the store (`scripts/check-architecture.mjs`, wired into `verify:all` and PR CI). `src/lib/platform.ts`, `src/lib/modelPacks.ts`, the OCR engine, MathLive/KaTeX, and page components stay in the platform/UI layer. History sources are declared once in `HISTORY_WORKSPACES` (`calc`, `programmer`, `solve`, `ai`), with labels in `HISTORY_SOURCE_LABEL`; filters, exports, and the sidebar order stay aligned. Current coverage: 195 unit tests in 26 files and 56 end-to-end tests.
+- Layering: `src/core/{model,math,domain,input,ai}` contains pure TypeScript/data and must not depend on React, DOM, Capacitor, Zustand, IndexedDB, or the store (`scripts/check-architecture.mjs`, wired into `verify:all` and PR CI). `src/lib/platform.ts`, `src/lib/modelPacks.ts`, the OCR engine, MathLive/KaTeX, and page components stay in the platform/UI layer. History sources are declared once in `HISTORY_WORKSPACES` (`calc`, `programmer`, `solve`, `ai`), with labels in `HISTORY_SOURCE_LABEL`; filters, exports, and the sidebar order stay aligned. Current coverage: 196 unit tests in 26 files and 56 end-to-end tests.
 - Android asset audit: ORT is standardized on 1.31.1's JSEP runtime, and scanning uses the single `public/ort` WASM. Vite no longer emits an extra hashed WASM. `scripts/audit-android-bundle.mjs` checks models/fonts/ORT in the APK and asserts exactly one shared ORT WASM.
 - The PWA model manifest is generated from `public/models` by `vite.config.ts` at build time; on-demand downloads are in `src/lib/modelPacks.ts`, and the update prompt is in `src/app/pwaUpdate.ts`.
 
@@ -216,7 +216,7 @@ Requires JDK 21 (the Camera module in AGP 9.4 needs a Java 21 toolchain), Androi
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APKs are named by versionName: the locally built signed release APK is `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk` (currently `LeCalc-1.45.apk` for v1.45); debug builds add a `-debug` suffix and live at `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk` (currently `LeCalc-1.45-debug.apk`)—do not distribute them as the official build. AAB is the store-upload format (`app-release.aab`) and cannot be installed directly. The bundled Gradle Wrapper points to a Gradle 9.8.2 mirror (Tencent Cloud) because services.gradle.org redirects to GitHub, which was unreachable from the build network; outside this environment you can change it back to the official URL.
+APKs are named by versionName: the locally built signed release APK is `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk` (currently `LeCalc-1.46.apk` for v1.46); debug builds add a `-debug` suffix and live at `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk` (currently `LeCalc-1.46-debug.apk`)—do not distribute them as the official build. AAB is the store-upload format (`app-release.aab`) and cannot be installed directly. The bundled Gradle Wrapper points to a Gradle 9.8.2 mirror (Tencent Cloud) because services.gradle.org redirects to GitHub, which was unreachable from the build network; outside this environment you can change it back to the official URL.
 
 > `pnpm cap:sync` first deletes the generated `android/app/src/main/assets/public` and `android/app/build/intermediates/assets`, then copies `dist` with the scanning model into Android assets; `android/app/src/main/assets/public/models` should contain only `pix2text-mfr-1.5` and `NOTICE.md`. On-demand Android model download, tried in v1.1, was withdrawn.
 
