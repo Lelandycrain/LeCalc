@@ -16,6 +16,7 @@
 .data-grid__corner { z-index: 2; }
 .data-cell { min-width: 0; min-height: 32px; padding: 3px 4px; border: 1px solid transparent; border-radius: 7px; background: var(--surface); color: var(--ink); font-family: var(--font-mono); font-size: 0.7rem; line-height: 1.2; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .data-cell:hover { background: var(--surface-2); }
+.data-cell.is-in-range { background: var(--accent-soft); }
 .data-cell.is-selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); box-shadow: 0 0 0 2px var(--accent-ring); }
 .data-cell.is-error { color: var(--danger); }
 @media (max-width: 640px) {

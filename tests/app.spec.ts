@@ -1345,6 +1345,21 @@ test.describe('LeCalc core workspaces', () => {
   });
 
 
+  test('data table selection copies and clears a rectangular range', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/#/table');
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await cell('A1').click();
+    await cell('B2').click({ modifiers: ['Shift'] });
+    await expect(page.locator('.table-toolbar')).toContainText('选区：A1–B2');
+    await page.getByRole('button', { name: '复制选区', exact: true }).click();
+    const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+    expect(copied).toBe('10\t3\n20\t=A1*B1');
+    await page.getByRole('button', { name: '清空选区', exact: true }).click();
+    await expect(cell('A1')).toHaveText('');
+    await expect(cell('B2')).toHaveText('');
+  });
+
   test('main calculator evaluates i^i and complex transcendent functions', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

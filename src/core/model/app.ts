@@ -5,7 +5,7 @@ import type { RegressionType } from '../math/statistics';
 import type { DistributionType } from '../math/distributions';
 import type { MatrixOperation } from '../math/matrix';
 import type { VectorOperation } from '../math/vector';
-import { createSampleDataTable, type TableClipboard } from '../math/dataTable';
+import { createSampleDataTable, type TableClipboard, type TableSelection } from '../math/dataTable';
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 export type CopyFormat = 'plain' | 'latex' | 'markdown-inline' | 'markdown-block';
@@ -195,11 +195,13 @@ export interface DataTableState {
   selectedRow: number;
   selectedCol: number;
   clipboard: TableClipboard | null;
+  selection: TableSelection | null;
 }
 
 export const DEFAULT_DATA_TABLE_STATE: DataTableState = {
   cells: createSampleDataTable(),
   selectedRow: 0,
   selectedCol: 0,
-  clipboard: null
+  clipboard: null,
+  selection: null
 };

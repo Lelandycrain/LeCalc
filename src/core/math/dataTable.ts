@@ -626,3 +626,50 @@ export function serializeTableRange(cells: string[][], startRow: number, startCo
   }
   return lines.join('\n');
 }
+
+export interface TableSelection {
+  anchorRow: number;
+  anchorCol: number;
+  focusRow: number;
+  focusCol: number;
+}
+
+export interface TableSelectionBounds {
+  startRow: number;
+  startCol: number;
+  endRow: number;
+  endCol: number;
+}
+
+export function normalizeTableSelection(value: unknown): TableSelection | null {
+  if (!value || typeof value !== 'object') return null;
+  const source = value as Partial<TableSelection>;
+  const values = [source.anchorRow, source.anchorCol, source.focusRow, source.focusCol];
+  if (!values.every(item => typeof item === 'number' && Number.isInteger(item))) return null;
+  return {
+    anchorRow: Math.max(0, Math.min(TABLE_ROWS - 1, source.anchorRow as number)),
+    anchorCol: Math.max(0, Math.min(TABLE_COLUMNS - 1, source.anchorCol as number)),
+    focusRow: Math.max(0, Math.min(TABLE_ROWS - 1, source.focusRow as number)),
+    focusCol: Math.max(0, Math.min(TABLE_COLUMNS - 1, source.focusCol as number))
+  };
+}
+
+export function tableSelectionBounds(selection: TableSelection): TableSelectionBounds {
+  return {
+    startRow: Math.min(selection.anchorRow, selection.focusRow),
+    startCol: Math.min(selection.anchorCol, selection.focusCol),
+    endRow: Math.max(selection.anchorRow, selection.focusRow),
+    endCol: Math.max(selection.anchorCol, selection.focusCol)
+  };
+}
+
+export function clearTableRange(cells: string[][], startRow: number, startCol: number, endRow: number, endCol: number): string[][] {
+  const grid = normalizeDataTable(cells);
+  const firstRow = Math.max(0, Math.min(TABLE_ROWS - 1, Math.min(startRow, endRow)));
+  const lastRow = Math.max(0, Math.min(TABLE_ROWS - 1, Math.max(startRow, endRow)));
+  const firstCol = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.min(startCol, endCol)));
+  const lastCol = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.max(startCol, endCol)));
+  for (let row = firstRow; row <= lastRow; row++) for (let col = firstCol; col <= lastCol; col++) grid[row][col] = '';
+  return grid;
+}
+

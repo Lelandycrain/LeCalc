@@ -8,9 +8,12 @@ import {
   createSampleDataTable,
   evaluateDataTable,
   normalizeDataTable,
+  normalizeTableSelection,
   parseTableText,
   planTablePaste,
   serializeTableRange,
+  clearTableRange,
+  tableSelectionBounds,
   updateTableCell,
   usedTableBounds,
   type CellResult,
@@ -268,5 +271,17 @@ describe('data table bulk text', () => {
       ok: true,
       table: { rows: [['1', 'a\tb'], ['=A1+1', 'say "hi"\nnow']], delimiter: '\t' }
     });
+  });
+});
+
+describe('data table selection helpers', () => {
+  it('normalizes selection endpoints and clears a rectangular range', () => {
+    expect(normalizeTableSelection({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 9 })).toEqual({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 4 });
+    expect(normalizeTableSelection({ anchorRow: 1, anchorCol: 1 })).toBeNull();
+    expect(tableSelectionBounds({ anchorRow: 3, anchorCol: 2, focusRow: 1, focusCol: 4 })).toEqual({ startRow: 1, startCol: 2, endRow: 3, endCol: 4 });
+    const grid = createEmptyDataTable(); grid[1][2] = 'B'; grid[1][4] = 'C'; grid[3][2] = 'D';
+    const cleared = clearTableRange(grid, 1, 2, 3, 4);
+    expect(cleared[1][2]).toBe(''); expect(cleared[1][4]).toBe(''); expect(cleared[3][2]).toBe('');
+    expect(grid[1][2]).toBe('B');
   });
 });

@@ -8,7 +8,7 @@ import type { BitWidth, NumBase, ShiftMode } from '../core/domain/programmer';
 import { getLanguage } from '../i18n/language';
 import type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 import { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
-import { TABLE_COLUMNS, TABLE_ROWS, normalizeDataTable } from '../core/math/dataTable';
+import { TABLE_COLUMNS, TABLE_ROWS, normalizeDataTable, normalizeTableSelection } from '../core/math/dataTable';
 import { DEFAULT_SCIENCE_TOOLS_STATE, SCIENCE_TOOL_IDS, type ScienceToolsState } from '../core/math/scienceTools';
 export type { CopyFormat, DataTableState, GraphExpression, GraphViewport, InkData, MarkdownDelimiter, MatrixState, NoteBlock, NotePage, ProgrammerMemoryEntry, ProgrammerState, Settings, ShareCardData, SharePayload, SolveState, StatsState, StoredUserFunction, Stroke, ThemeSetting } from '../core/model/app';
 export { DEFAULT_DATA_TABLE_STATE, DEFAULT_MATRIX_STATE, DEFAULT_PROGRAMMER_STATE, DEFAULT_STATS_STATE } from '../core/model/app';
@@ -407,6 +407,7 @@ export const useAppStore = create<AppState>()(
         const savedCol = savedTable?.selectedCol;
         const tableRow = typeof savedRow === 'number' && Number.isInteger(savedRow) && savedRow >= 0 && savedRow < TABLE_ROWS ? savedRow : 0;
         const tableCol = typeof savedCol === 'number' && Number.isInteger(savedCol) && savedCol >= 0 && savedCol < TABLE_COLUMNS ? savedCol : 0;
+        const savedSelection = normalizeTableSelection(savedTable?.selection);
         const savedClipboard = savedTable?.clipboard;
         const clipboard = savedClipboard
           && typeof savedClipboard.content === 'string'
@@ -428,7 +429,8 @@ export const useAppStore = create<AppState>()(
             cells: normalizeDataTable(savedTable?.cells ?? current.dataTable.cells),
             selectedRow: tableRow,
             selectedCol: tableCol,
-            clipboard
+            clipboard,
+            selection: savedSelection
           },
           scienceTools: {
             ...DEFAULT_SCIENCE_TOOLS_STATE,

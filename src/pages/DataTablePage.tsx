@@ -10,11 +10,13 @@ import {
   TABLE_ROWS,
   adjustFormulaReferences,
   cellAddress,
+  clearTableRange,
   createEmptyDataTable,
   createSampleDataTable,
   evaluateDataTable,
   planTablePaste,
   serializeTableRange,
+  tableSelectionBounds,
   updateTableCell,
   usedTableBounds
 } from '../core/math/dataTable';
@@ -37,11 +39,23 @@ export function DataTablePage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [notice, setNotice] = useState('');
+  const [rangeMode, setRangeMode] = useState(false);
+  const selectionRange = useMemo(() => dataTable.selection ? tableSelectionBounds(dataTable.selection) : null, [dataTable.selection]);
   const usedRange = useMemo(() => usedTableBounds(dataTable.cells), [dataTable.cells]);
   const pasteOutcome = useMemo(
     () => (pasteText.trim() ? planTablePaste(pasteText, dataTable.cells, row, col) : null),
     [pasteText, dataTable.cells, row, col]
   );
+  const selectCell = (targetRow: number, targetCol: number, shiftKey: boolean) => {
+    if (!rangeMode && !shiftKey) {
+      updateDataTable({ selectedRow: targetRow, selectedCol: targetCol, selection: null });
+      return;
+    }
+    const existing = dataTable.selection;
+    const anchorRow = existing ? existing.anchorRow : shiftKey ? row : targetRow;
+    const anchorCol = existing ? existing.anchorCol : shiftKey ? col : targetCol;
+    updateDataTable({ selectedRow: anchorRow, selectedCol: anchorCol, selection: { anchorRow, anchorCol, focusRow: targetRow, focusCol: targetCol } });
+  };
   const setRaw = (value: string) => updateDataTable({ cells: updateTableCell(dataTable.cells, row, col, value) });
   const copy = () => updateDataTable({ clipboard: { content: raw, row, col } });
   const paste = () => {
@@ -64,6 +78,17 @@ export function DataTablePage() {
     setPasteOpen(false);
     setPasteText('');
     setNotice('已粘贴所选区域。');
+  };
+  const copySelection = async () => {
+    if (!selectionRange) return;
+    const text = serializeTableRange(dataTable.cells, selectionRange.startRow, selectionRange.startCol, selectionRange.endRow - selectionRange.startRow + 1, selectionRange.endCol - selectionRange.startCol + 1);
+    const ok = await copyText(text);
+    setNotice(ok ? '已复制选区为 TSV。' : '复制没有成功，请检查剪贴板权限');
+  };
+  const clearSelection = () => {
+    if (!selectionRange) return;
+    updateDataTable({ cells: clearTableRange(dataTable.cells, selectionRange.startRow, selectionRange.startCol, selectionRange.endRow, selectionRange.endCol), selection: null });
+    setNotice('已清空选区。');
   };
   const copyUsedRange = async () => {
     if (usedRange.rows === 0 || usedRange.cols === 0) return;
@@ -104,13 +129,17 @@ export function DataTablePage() {
         ) : null}
         <div className="table-actions">
           <button type="button" className="button button--secondary" onClick={copy}><Copy size={15} /> 复制单元格</button>
+          <button type="button" className={'button button--secondary' + (rangeMode ? ' is-active' : '')} aria-pressed={rangeMode} onClick={() => setRangeMode(value => !value)}><Sheet size={15} /> 范围选择</button>
+          <button type="button" className="button button--secondary" onClick={() => void copySelection()} disabled={!selectionRange}><Copy size={15} /> 复制选区</button>
+          <button type="button" className="button button--secondary" onClick={clearSelection} disabled={!selectionRange}><Eraser size={15} /> 清空选区</button>
           <button type="button" className="button button--secondary" onClick={paste} disabled={!dataTable.clipboard}><ClipboardPaste size={15} /> 粘贴</button>
           <button type="button" className="button button--secondary" onClick={openBatchPaste}><ClipboardPaste size={15} /> 批量粘贴</button>
           <button type="button" className="button button--secondary" onClick={() => void copyUsedRange()} disabled={usedRange.rows === 0}><Copy size={15} /> 复制已用区域</button>
           <button type="button" className="button button--secondary" onClick={() => setRaw('')}><Eraser size={15} /> 清空当前</button>
-          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createEmptyDataTable(), clipboard: null })}><Trash2 size={15} /> 清空表格</button>
-          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null })}><RefreshCw size={15} /> 填入示例</button>
+          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null })}><Trash2 size={15} /> 清空表格</button>
+          <button type="button" className="button button--secondary" onClick={() => updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null })}><RefreshCw size={15} /> 填入示例</button>
         </div>
+        {dataTable.selection && selectionRange && <p className="table-hint">选区：{cellAddress(selectionRange.startRow, selectionRange.startCol)}–{cellAddress(selectionRange.endRow, selectionRange.endCol)}</p>}
         {dataTable.clipboard && <p className="table-hint">剪贴板：{cellAddress(dataTable.clipboard.row, dataTable.clipboard.col)}</p>}
         {notice && <p className="table-hint table-notice" role="status">{notice}</p>}
         <p className="table-hint">公式示例：=A1+B1、=SUM(A1:B3)、=$A$1*2。复制公式后粘贴到其他单元格时会自动调整相对引用；$ 锁定列或行。支持的聚合函数：SUM、AVERAGE、MIN、MAX、COUNT、PRODUCT、MEDIAN；数值函数：ABS、SQRT、ROUND、MOD、POWER、SIGN、FLOOR、CEIL、LN、LOG、EXP（LOG 以 10 为底，LN 为自然对数）。</p>
@@ -138,16 +167,17 @@ export function DataTablePage() {
                   const cellResult = result.cells[index][column];
                   const cellId = cellAddress(index, column);
                   const isSelected = index === row && column === col;
+                  const inRange = !!selectionRange && index >= selectionRange.startRow && index <= selectionRange.endRow && column >= selectionRange.startCol && column <= selectionRange.endCol;
                   return (
                     <button
                       key={cellId}
                       type="button"
                       data-address={cellId}
                       aria-label={cellId}
-                      aria-pressed={isSelected}
+                      aria-pressed={isSelected || inRange}
                       title={cellResult.error ?? undefined}
-                      className={'data-cell ' + (isSelected ? 'is-selected ' : '') + (cellResult.error ? 'is-error' : '')}
-                      onClick={() => updateDataTable({ selectedRow: index, selectedCol: column })}
+                      className={'data-cell ' + (isSelected ? 'is-selected ' : '') + (inRange ? 'is-in-range ' : '') + (cellResult.error ? 'is-error' : '')}
+                      onClick={event => selectCell(index, column, event.shiftKey)}
                     >
                       {formatCell(cellResult)}
                     </button>
