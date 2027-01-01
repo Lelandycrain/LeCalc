@@ -1036,8 +1036,10 @@ test.describe('LeCalc core workspaces', () => {
     await constantsDialog.getByLabel('Search scientific constants', { exact: true }).fill('fine-structure');
     await expect(constantsDialog.locator('.constants-item')).toContainText('Fine-structure constant');
     await expect(constantsDialog.locator('.constants-item')).toContainText('Dimensionless');
+    await expect(constantsDialog.locator('.constants-item')).toContainText('±');
     await constantsDialog.getByLabel('Search scientific constants', { exact: true }).fill('molar volume');
     await expect(constantsDialog.locator('.constants-item')).toContainText('Molar volume of ideal gas');
+    await expect(constantsDialog.locator('.constants-item')).toContainText('Exact value');
     await constantsDialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(constantsDialog).toBeHidden();
 
@@ -1381,6 +1383,7 @@ test.describe('LeCalc core workspaces', () => {
     await dialog.getByLabel('搜索科学常数', { exact: true }).fill('光速');
     await expect(dialog.locator('.constants-item')).toHaveCount(1);
     await expect(dialog.locator('.constants-item')).toContainText('真空光速');
+    await expect(dialog.locator('.constants-item')).toContainText('精确值');
     await dialog.locator('.constants-item').click();
     await expect(dialog).toBeHidden();
     await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('299792458');
@@ -1392,6 +1395,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(expanded.locator('.constants-item')).toHaveCount(1);
     await expect(expanded.locator('.constants-item')).toContainText('精细结构常数');
     await expect(expanded.locator('.constants-item')).toContainText('无量纲');
+    await expect(expanded.locator('.constants-item')).toContainText('±');
     await expanded.locator('.constants-item').click();
     await expect(expanded).toBeHidden();
     await expect.poll(async () => field.evaluate((el: any) => el.value)).toContain('7.2973525643');

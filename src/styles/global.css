@@ -1533,6 +1533,8 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .constants-item strong { font-size: 0.82rem; font-weight: 600; overflow-wrap: anywhere; }
 .constants-item__value { color: var(--ink-2); font-family: var(--font-mono); font-size: 0.72rem; overflow-wrap: anywhere; }
 .constants-item__value sup { font-size: 0.7em; }
+.constants-item__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--muted); font-family: var(--font-mono); font-size: 0.64rem; }
+.constants-item__source { padding: 1px 6px; border: 1px solid var(--line-soft); border-radius: 999px; font-family: var(--font-ui); font-size: 0.62rem; }
 .constants-item__unit { margin-left: 3px; color: var(--muted); font-family: var(--font-ui); font-size: 0.69rem; }
 .constants-empty { padding: 30px 16px; border: 1px dashed var(--line-soft); border-radius: 16px; color: var(--muted); font-size: 0.82rem; text-align: center; }
 @media (max-width: 600px) {

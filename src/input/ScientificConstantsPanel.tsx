@@ -39,6 +39,7 @@ export function ScientificConstantsPanel({ open, onClose, onInsert }: Scientific
       footer={<button type="button" className="button button--secondary" onClick={onClose}>取消</button>}
     >
       <p className="panel-hint">点击任一常数会把其 SI 数值插入当前公式；单位不参与运算，请先统一单位。数值参考 CODATA 2022。</p>
+      <p className="panel-hint"><span>来源：</span><a href="https://physics.nist.gov/cuu/Constants/" target="_blank" rel="noreferrer">NIST CODATA 2022</a><span>；天文单位与光年采用 IAU 2012 定义。</span></p>
       <div className="constants-controls">
         <label className="constants-search">
           <Search size={16} aria-hidden="true" />
@@ -80,6 +81,7 @@ export function ScientificConstantsPanel({ open, onClose, onInsert }: Scientific
                     <span className="constants-item__body">
                       <strong>{constant.name}</strong>
                       <span className="constants-item__value"><ConstantValue value={constant.value} /> <span className="constants-item__unit">{constant.unit}</span></span>
+                      <span className="constants-item__meta">{constant.exact ? <span>精确值</span> : constant.uncertainty ? <><span>± </span><ConstantValue value={constant.uncertainty} /></> : null}<span className="constants-item__source">{constant.source}</span></span>
                     </span>
                   </button>
                 ))}

@@ -39,6 +39,21 @@ describe('scientific constants library', () => {
     expect(byId.get('thomson-cross-section')?.value).toBe('6.6524587051e-29');
   });
 
+  it('records CODATA precision flags, uncertainties and sources', () => {
+    const byId = new Map(SCIENTIFIC_CONSTANTS.map(constant => [constant.id, constant]));
+    expect(byId.get('speed-of-light')?.exact).toBe(true);
+    expect(byId.get('gravitational')?.exact).toBe(false);
+    expect(byId.get('gravitational')?.uncertainty).toBe('1.5e-15');
+    expect(byId.get('fine-structure')?.uncertainty).toBe('1.1e-12');
+    expect(byId.get('astronomical-unit')?.source).toBe('IAU 2012');
+    expect(byId.get('planck')?.source).toBe('CODATA 2022');
+    for (const constant of SCIENTIFIC_CONSTANTS) {
+      expect(constant.source).toBeTruthy();
+      if (constant.exact) expect(constant.uncertainty).toBeUndefined();
+      else expect(Number.isFinite(Number(constant.uncertainty))).toBe(true);
+    }
+  });
+
   it('searches names, symbols, aliases and units in both languages', () => {
     expect(searchScientificConstants('光速').map(constant => constant.id)).toEqual(['speed-of-light']);
     expect(searchScientificConstants('speed of light').map(constant => constant.id)).toEqual(['speed-of-light']);
