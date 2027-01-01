@@ -492,7 +492,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 ### v1.42 第四十三轮
 
 - `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 32378）；typecheck、188 单元、构建、54 项 Playwright × 2、布局 360 项与离线/模型验证通过。
-- 单元 188 项（25 个文件；名称清洗、复数/i/e/γ、正体变量计算/方程组/不等式/变量选择、旧历史导出）；Playwright 54 项（复数精确值渲染、正体变量方程组变量列表 x/y/z）；截图 17 张；Android 本地构建 `LeCalc-1.42.apk` 147,672,783 字节（SHA-256 `3B33394AC9F05A60FB52A3C5F81ADE876B3ECE2E8FBF3DEAF020DEF7B26CCC36`）、AAB 148,188,471 字节（SHA-256 `DE9DF72FE2B6211219424305E2152C52F627BD17C67589B65B1EB2C396D131EE`）；模型/字体未变，AAB/APK 审计通过（1253 项、12 模型、16.42 MB 字体、单个共享 ORT WASM），`apksigner` v2 通过；比 v1.41 增加 972 字节；CI/Release 待标签后补充。
+- 单元 188 项（25 个文件；名称清洗、复数/i/e/γ、正体变量计算/方程组/不等式/变量选择、旧历史导出）；Playwright 54 项（复数精确值渲染、正体变量方程组变量列表 x/y/z）；截图 17 张；Android 本地构建 `LeCalc-1.42.apk` 147,672,783 字节（SHA-256 `3B33394AC9F05A60FB52A3C5F81ADE876B3ECE2E8FBF3DEAF020DEF7B26CCC36`）、AAB 148,188,471 字节（SHA-256 `DE9DF72FE2B6211219424305E2152C52F627BD17C67589B65B1EB2C396D131EE`）；模型/字体未变，AAB/APK 审计通过（1253 项、12 模型、16.42 MB 字体、单个共享 ORT WASM），`apksigner` v2 通过；比 v1.41 增加 972 字节；CI/Release：`v1.42` 标签（commit `1570479`）run 53101251142 全步骤成功，附件 `LeCalc-1.42.apk` 147,672,771 字节，SHA-256 `85dd95a3af355b17b73610d2ccc37a008daaf8165b5c731807fa4211a58e547e`（本地 147,672,783 字节，差 12 字节）；Pages run 53101238138 成功，线上主 JS `assets/index-CbgxlbZe.js`。
 
 ### v1.41 第四十二轮
 
