@@ -477,7 +477,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 ### v1.39 第四十轮
 
 - `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 23556）；typecheck、176 单元、构建、52 项 Playwright × 2、布局 360 项与离线/模型验证通过。
-- 单元 176 项（CSV 引号/往返）；Playwright 52 项（CSV 文件导入与下载内容/BOM）；截图 17 张；Android 本地构建 `LeCalc-1.39.apk` 147,670,211 字节（SHA-256 `DA24224E79326314465B2BD4A95BB81A498DBD5444C4DC8D7104BED5DF0B9E0B`）、AAB 148,185,879 字节（SHA-256 `F52BA0FD29FCEED1B88101839BC7DEEFEDA1163563B3FB8276F69ACD2ED8FAD5`）；比 v1.38 增加 576 字节；CI/Release 待标签后补充。
+- 单元 176 项（CSV 引号/往返）；Playwright 52 项（CSV 文件导入与下载内容/BOM）；截图 17 张；Android 本地构建 `LeCalc-1.39.apk` 147,670,211 字节（SHA-256 `DA24224E79326314465B2BD4A95BB81A498DBD5444C4DC8D7104BED5DF0B9E0B`）、AAB 148,185,879 字节（SHA-256 `F52BA0FD29FCEED1B88101839BC7DEEFEDA1163563B3FB8276F69ACD2ED8FAD5`）；比 v1.38 增加 576 字节；CI/Release：`v1.39` 标签（commit `401e8c7`）run 53086619803 全步骤成功，附件 `LeCalc-1.39.apk` 147,670,203 字节，SHA-256 `f0ff262e9c00254b883d3300f375b8e529787b0ccd62416c9a30a2951e9b25a3`（本地 147,670,211 字节，差 8 字节）；Pages run 53086604363 成功，线上主 JS `assets/index-Bsv-vDrk.js`。
 
 ### v1.38 第三十九轮
 
