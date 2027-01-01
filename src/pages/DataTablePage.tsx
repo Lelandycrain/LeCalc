@@ -5,16 +5,18 @@ import { Modal } from '../components/Modal';
 import { copyText, downloadBlob } from '../lib/platform';
 import { displayExponent, formatNumber } from '../core/math/format';
 import {
+  MAX_TABLE_COLUMNS,
+  MAX_TABLE_ROWS,
   TABLE_COLUMNS,
-  TABLE_COLUMN_LABELS,
-  TABLE_ROWS,
   adjustFormulaReferences,
   cellAddress,
   clearTableRange,
+  columnLabel,
   createEmptyDataTable,
   createSampleDataTable,
   evaluateDataTable,
   planTablePaste,
+  resizeTable,
   serializeTableRange,
   tableSelectionBounds,
   updateTableCell,
@@ -26,8 +28,10 @@ export function DataTablePage() {
   const dataTable = useAppStore(state => state.dataTable);
   const updateDataTable = useAppStore(state => state.updateDataTable);
   const result = useMemo(() => evaluateDataTable(dataTable.cells), [dataTable.cells]);
-  const row = Math.min(Math.max(0, dataTable.selectedRow), TABLE_ROWS - 1);
-  const col = Math.min(Math.max(0, dataTable.selectedCol), TABLE_COLUMNS - 1);
+  const rowCount = dataTable.cells.length;
+  const colCount = dataTable.cells[0]?.length ?? TABLE_COLUMNS;
+  const row = Math.min(Math.max(0, dataTable.selectedRow), rowCount - 1);
+  const col = Math.min(Math.max(0, dataTable.selectedCol), colCount - 1);
   const address = cellAddress(row, col);
   const raw = dataTable.cells[row]?.[col] ?? '';
   const selected = result.cells[row][col];
@@ -149,6 +153,14 @@ export function DataTablePage() {
     updateDataTable({ cells: clearTableRange(dataTable.cells, selectionRange.startRow, selectionRange.startCol, selectionRange.endRow, selectionRange.endCol), selection: null });
     setNotice('已清空选区。');
   };
+  const addRows = () => {
+    recordHistory();
+    updateDataTable({ cells: resizeTable(dataTable.cells, Math.min(MAX_TABLE_ROWS, rowCount + 10), colCount) });
+  };
+  const addColumns = () => {
+    recordHistory();
+    updateDataTable({ cells: resizeTable(dataTable.cells, rowCount, Math.min(MAX_TABLE_COLUMNS, colCount + 1)) });
+  };
   const copyUsedRange = async () => {
     if (usedRange.rows === 0 || usedRange.cols === 0) return;
     const text = serializeTableRange(dataTable.cells, usedRange.startRow, usedRange.startCol, usedRange.rows, usedRange.cols);
@@ -173,7 +185,7 @@ export function DataTablePage() {
         <div>
           <p className="eyebrow">SPREADSHEET · 公式与引用</p>
           <h1>数据表格</h1>
-          <p className="page-subtitle">45 行 × 5 列（A–E）：录入数字或 = 公式，使用相对/绝对单元格引用；修改后自动重算。</p>
+          <p className="page-subtitle">{rowCount} 行 × {colCount} 列（A–{columnLabel(colCount - 1)}）：录入数字或 = 公式，使用相对/绝对单元格引用；修改后自动重算。</p>
         </div>
         <div className="page-header__status">
           <span className="status-pill"><span className="status-pill__dot" /> 本机计算</span>
@@ -214,6 +226,8 @@ export function DataTablePage() {
           <button type="button" className="button button--secondary" onClick={() => applyCell('', false)}><Eraser size={15} /> 清空当前</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null }); }}><Trash2 size={15} /> 清空表格</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null }); }}><RefreshCw size={15} /> 填入示例</button>
+          <button type="button" className="button button--secondary" onClick={addRows} disabled={rowCount >= MAX_TABLE_ROWS}><RefreshCw size={15} /> 添加 10 行</button>
+          <button type="button" className="button button--secondary" onClick={addColumns} disabled={colCount >= MAX_TABLE_COLUMNS}><RefreshCw size={15} /> 添加 1 列</button>
         </div>
         {dataTable.selection && selectionRange && <p className="table-hint">选区：{cellAddress(selectionRange.startRow, selectionRange.startCol)}–{cellAddress(selectionRange.endRow, selectionRange.endCol)}</p>}
         {dataTable.clipboard && <p className="table-hint">剪贴板：{cellAddress(dataTable.clipboard.row, dataTable.clipboard.col)}</p>}
@@ -233,13 +247,13 @@ export function DataTablePage() {
           </span>
         </div>
         <div className="data-grid-wrap">
-          <div className="data-grid" role="group" aria-label="数据表格网格">
+          <div className="data-grid" role="group" aria-label="数据表格网格" style={{ gridTemplateColumns: '30px repeat(' + colCount + ', minmax(' + (colCount > TABLE_COLUMNS ? '72px' : '0') + ', 1fr))' }}>
             <span className="data-grid__corner" aria-hidden="true" />
-            {TABLE_COLUMN_LABELS.map(label => <span key={label} className="data-grid__col" aria-hidden="true">{label}</span>)}
-            {Array.from({ length: TABLE_ROWS }, (_, index) => (
+            {Array.from({ length: colCount }, (_, index) => columnLabel(index)).map(label => <span key={label} className="data-grid__col" aria-hidden="true">{label}</span>)}
+            {Array.from({ length: rowCount }, (_, index) => (
               <Fragment key={index}>
                 <span className="data-grid__row" aria-hidden="true">{index + 1}</span>
-                {Array.from({ length: TABLE_COLUMNS }, (_, column) => {
+                {Array.from({ length: colCount }, (_, column) => {
                   const cellResult = result.cells[index][column];
                   const cellId = cellAddress(index, column);
                   const isSelected = index === row && column === col;

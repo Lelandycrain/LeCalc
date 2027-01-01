@@ -30,8 +30,8 @@ android {
     defaultConfig {
         applicationId "app.lecalc.calculator"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 40
-        versionName "1.39"
+        versionCode 41
+        versionName "1.40"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -50,7 +50,7 @@ android {
     }
 }
 
-// Keep one predictable artifact name per version, e.g. LeCalc-1.39.apk.
+// Keep one predictable artifact name per version, e.g. LeCalc-1.40.apk.
 // Both debug and release builds live in their own output directories.
 androidComponents {
     onVariants(selector().all()) { variant ->

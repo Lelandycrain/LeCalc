@@ -2193,5 +2193,7 @@
   "无法读取文件。": "Could not read the file.",
   "选择 CSV 或 TSV 文件": "Choose CSV or TSV file",
   "可从 UTF-8 CSV/TSV 文件读入上面的文本框，再预览确认。": "Load a UTF-8 CSV/TSV file into the text box above, then preview and confirm.",
-  "LeCalc v1.39 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.39 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
+  "添加 10 行": "Add 10 rows",
+  "添加 1 列": "Add 1 column",
+  "LeCalc v1.40 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.40 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
 }

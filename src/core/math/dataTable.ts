@@ -1,5 +1,7 @@
 export const TABLE_ROWS = 45;
 export const TABLE_COLUMNS = 5;
+export const MAX_TABLE_ROWS = 200;
+export const MAX_TABLE_COLUMNS = 26;
 export const TABLE_COLUMN_LABELS = ['A', 'B', 'C', 'D', 'E'] as const;
 
 export interface TableClipboard {
@@ -23,15 +25,17 @@ export interface DataTableResult {
 }
 
 export function columnLabel(col: number): string {
-  return TABLE_COLUMN_LABELS[col] ?? '?';
+  return col >= 0 && col < MAX_TABLE_COLUMNS ? String.fromCharCode(65 + col) : '?';
 }
 
 export function cellAddress(row: number, col: number): string {
   return columnLabel(col) + String(row + 1);
 }
 
-export function createEmptyDataTable(): string[][] {
-  return Array.from({ length: TABLE_ROWS }, () => Array.from({ length: TABLE_COLUMNS }, () => ''));
+export function createEmptyDataTable(rows = TABLE_ROWS, cols = TABLE_COLUMNS): string[][] {
+  const rowCount = Math.max(1, Math.min(MAX_TABLE_ROWS, Math.trunc(rows) || TABLE_ROWS));
+  const colCount = Math.max(1, Math.min(MAX_TABLE_COLUMNS, Math.trunc(cols) || TABLE_COLUMNS));
+  return Array.from({ length: rowCount }, () => Array.from({ length: colCount }, () => ''));
 }
 
 export function createSampleDataTable(): string[][] {
@@ -46,17 +50,35 @@ export function createSampleDataTable(): string[][] {
   return grid;
 }
 
-/** Fill missing rows/columns with empty strings so persisted or partial input is always 45 x 5. */
+/** Fill missing rows/columns with empty strings; preserve larger tables up to the maximum. */
 export function normalizeDataTable(input: unknown): string[][] {
-  const grid = createEmptyDataTable();
+  const sourceRows = Array.isArray(input) ? input.length : 0;
+  let sourceCols = 0;
+  if (Array.isArray(input)) for (const row of input) if (Array.isArray(row)) sourceCols = Math.max(sourceCols, row.length);
+  const grid = createEmptyDataTable(
+    Math.max(TABLE_ROWS, Math.min(MAX_TABLE_ROWS, sourceRows)),
+    Math.max(TABLE_COLUMNS, Math.min(MAX_TABLE_COLUMNS, sourceCols))
+  );
   if (!Array.isArray(input)) return grid;
-  for (let row = 0; row < TABLE_ROWS; row++) {
+  for (let row = 0; row < grid.length; row++) {
     const source = Array.isArray(input[row]) ? input[row] as unknown[] : [];
-    for (let col = 0; col < TABLE_COLUMNS; col++) {
+    for (let col = 0; col < grid[row].length; col++) {
       const value = source[col];
       if (typeof value === 'string') grid[row][col] = value;
       else if (typeof value === 'number' && Number.isFinite(value)) grid[row][col] = String(value);
     }
+  }
+  return grid;
+}
+
+/** Grow/shrink a table within the configured limits while preserving existing cells. */
+export function resizeTable(cells: string[][], rows: number, cols: number): string[][] {
+  const source = normalizeDataTable(cells);
+  const rowCount = Math.max(TABLE_ROWS, Math.min(MAX_TABLE_ROWS, Math.trunc(rows) || TABLE_ROWS));
+  const colCount = Math.max(TABLE_COLUMNS, Math.min(MAX_TABLE_COLUMNS, Math.trunc(cols) || TABLE_COLUMNS));
+  const grid = createEmptyDataTable(rowCount, colCount);
+  for (let row = 0; row < Math.min(source.length, rowCount); row++) {
+    for (let col = 0; col < Math.min(source[row]?.length ?? 0, colCount); col++) grid[row][col] = source[row][col] ?? '';
   }
   return grid;
 }
@@ -100,7 +122,7 @@ function tokenize(source: string): Token[] {
         const col = letter.charCodeAt(0) - 65;
         const digits = raw.replace(/^\$?[A-Za-z]\$?/, '');
         const row = Number(digits);
-        if (col >= 0 && col < TABLE_COLUMNS && row >= 1 && row <= TABLE_ROWS) tokens.push({ type: 'ref', col, row: row - 1, text: raw });
+        if (col >= 0 && col < MAX_TABLE_COLUMNS && row >= 1 && row <= MAX_TABLE_ROWS) tokens.push({ type: 'ref', col, row: row - 1, text: raw });
         else tokens.push({ type: 'badref', text: raw });
         index += raw.length;
         continue;
@@ -360,6 +382,8 @@ function evaluateNode(node: Node, env: EvalEnv): Evaluation {
 
 export function evaluateDataTable(cells: string[][]): DataTableResult {
   const grid = normalizeDataTable(cells);
+  const rowCount = grid.length;
+  const colCount = grid[0]?.length ?? 0;
   const memo = new Map<string, Evaluation>();
   const keyOf = (row: number, col: number) => row + ':' + col;
   const evaluateCell = (row: number, col: number, visiting: Set<string>): Evaluation => {
@@ -380,7 +404,7 @@ export function evaluateDataTable(cells: string[][]): DataTableResult {
       try {
         const node = parseFormula(trimmed);
         const env: EvalEnv = {
-          cell: (r, c) => evaluateCell(r, c, nextVisiting),
+          cell: (r, c) => r < 0 || c < 0 || r >= rowCount || c >= colCount ? { value: 0, error: null } : evaluateCell(r, c, nextVisiting),
           range: (startRow, startCol, endRow, endCol) => {
             const firstRow = Math.min(startRow, endRow);
             const lastRow = Math.max(startRow, endRow);
@@ -389,6 +413,7 @@ export function evaluateDataTable(cells: string[][]): DataTableResult {
             const values: number[] = [];
             for (let r = firstRow; r <= lastRow; r++) {
               for (let c = firstCol; c <= lastCol; c++) {
+                if (r < 0 || c < 0 || r >= rowCount || c >= colCount) continue;
                 if (grid[r][c].trim() === '') continue;
                 const evaluated = evaluateCell(r, c, nextVisiting);
                 if (evaluated.error) return { values: [], error: evaluated.error };
@@ -409,9 +434,9 @@ export function evaluateDataTable(cells: string[][]): DataTableResult {
   const results: CellResult[][] = [];
   let errorCount = 0;
   let valueCount = 0;
-  for (let row = 0; row < TABLE_ROWS; row++) {
+  for (let row = 0; row < rowCount; row++) {
     const resultRow: CellResult[] = [];
-    for (let col = 0; col < TABLE_COLUMNS; col++) {
+    for (let col = 0; col < colCount; col++) {
       const input = grid[row][col];
       const trimmed = input.trim();
       const evaluation = evaluateCell(row, col, new Set<string>());
@@ -438,10 +463,10 @@ export function adjustFormulaReferences(input: string, rowOffset: number, colOff
   return input.replace(pattern, (whole, prefix: string, absCol: string, letter: string, absRow: string, digits: string) => {
     const col = letter.toUpperCase().charCodeAt(0) - 65;
     const row = Number(digits) - 1;
-    if (col < 0 || col >= TABLE_COLUMNS || row < 0 || row >= TABLE_ROWS) return whole;
+    if (col < 0 || col >= MAX_TABLE_COLUMNS || row < 0 || row >= MAX_TABLE_ROWS) return whole;
     const nextCol = absCol ? col : col + colOffset;
     const nextRow = absRow ? row : row + rowOffset;
-    if (nextCol < 0 || nextCol >= TABLE_COLUMNS || nextRow < 0 || nextRow >= TABLE_ROWS) return prefix + '#REF!';
+    if (nextCol < 0 || nextCol >= MAX_TABLE_COLUMNS || nextRow < 0 || nextRow >= MAX_TABLE_ROWS) return prefix + '#REF!';
     return prefix + absCol + columnLabel(nextCol) + absRow + String(nextRow + 1);
   });
 }
@@ -552,11 +577,13 @@ export function planTablePaste(input: string, currentCells: string[][], startRow
   const { rows: source, delimiter } = parsed.table;
   const sourceRows = source.length;
   const sourceColumns = source.reduce((max, row) => Math.max(max, row.length), 0);
-  const row = Math.max(0, Math.min(TABLE_ROWS - 1, Math.trunc(startRow) || 0));
-  const col = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.trunc(startCol) || 0));
-  const pastedRows = Math.min(sourceRows, TABLE_ROWS - row);
-  const pastedColumns = Math.min(sourceColumns, TABLE_COLUMNS - col);
   const grid = normalizeDataTable(currentCells);
+  const rowCount = grid.length;
+  const colCount = grid[0]?.length ?? 0;
+  const row = Math.max(0, Math.min(rowCount - 1, Math.trunc(startRow) || 0));
+  const col = Math.max(0, Math.min(colCount - 1, Math.trunc(startCol) || 0));
+  const pastedRows = Math.min(sourceRows, rowCount - row);
+  const pastedColumns = Math.min(sourceColumns, colCount - col);
   let overwritten = 0;
   for (let rowIndex = 0; rowIndex < pastedRows; rowIndex++) {
     const sourceRow = source[rowIndex] ?? [];
@@ -591,12 +618,12 @@ export function planTablePaste(input: string, currentCells: string[][], startRow
 /** Smallest rectangle containing every non-empty cell; rows/cols are zero when the table is empty. */
 export function usedTableBounds(cells: string[][]): TableRange {
   const grid = normalizeDataTable(cells);
-  let firstRow = TABLE_ROWS;
+  let firstRow = grid.length;
   let lastRow = -1;
-  let firstCol = TABLE_COLUMNS;
+  let firstCol = grid[0]?.length ?? 0;
   let lastCol = -1;
-  for (let row = 0; row < TABLE_ROWS; row++) {
-    for (let col = 0; col < TABLE_COLUMNS; col++) {
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row].length; col++) {
       if (grid[row][col].trim() === '') continue;
       firstRow = Math.min(firstRow, row);
       lastRow = Math.max(lastRow, row);
@@ -613,8 +640,8 @@ export function serializeTableRange(cells: string[][], startRow: number, startCo
   const grid = normalizeDataTable(cells);
   const firstRow = Math.max(0, Math.trunc(startRow) || 0);
   const firstCol = Math.max(0, Math.trunc(startCol) || 0);
-  const lastRow = Math.min(TABLE_ROWS, firstRow + Math.max(0, Math.trunc(rows) || 0));
-  const lastCol = Math.min(TABLE_COLUMNS, firstCol + Math.max(0, Math.trunc(cols) || 0));
+  const lastRow = Math.min(grid.length, firstRow + Math.max(0, Math.trunc(rows) || 0));
+  const lastCol = Math.min(grid[0]?.length ?? 0, firstCol + Math.max(0, Math.trunc(cols) || 0));
   const lines: string[] = [];
   for (let row = firstRow; row < lastRow; row++) {
     const fields: string[] = [];
@@ -647,10 +674,10 @@ export function normalizeTableSelection(value: unknown): TableSelection | null {
   const values = [source.anchorRow, source.anchorCol, source.focusRow, source.focusCol];
   if (!values.every(item => typeof item === 'number' && Number.isInteger(item))) return null;
   return {
-    anchorRow: Math.max(0, Math.min(TABLE_ROWS - 1, source.anchorRow as number)),
-    anchorCol: Math.max(0, Math.min(TABLE_COLUMNS - 1, source.anchorCol as number)),
-    focusRow: Math.max(0, Math.min(TABLE_ROWS - 1, source.focusRow as number)),
-    focusCol: Math.max(0, Math.min(TABLE_COLUMNS - 1, source.focusCol as number))
+    anchorRow: Math.max(0, Math.min(MAX_TABLE_ROWS - 1, source.anchorRow as number)),
+    anchorCol: Math.max(0, Math.min(MAX_TABLE_COLUMNS - 1, source.anchorCol as number)),
+    focusRow: Math.max(0, Math.min(MAX_TABLE_ROWS - 1, source.focusRow as number)),
+    focusCol: Math.max(0, Math.min(MAX_TABLE_COLUMNS - 1, source.focusCol as number))
   };
 }
 
@@ -665,10 +692,10 @@ export function tableSelectionBounds(selection: TableSelection): TableSelectionB
 
 export function clearTableRange(cells: string[][], startRow: number, startCol: number, endRow: number, endCol: number): string[][] {
   const grid = normalizeDataTable(cells);
-  const firstRow = Math.max(0, Math.min(TABLE_ROWS - 1, Math.min(startRow, endRow)));
-  const lastRow = Math.max(0, Math.min(TABLE_ROWS - 1, Math.max(startRow, endRow)));
-  const firstCol = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.min(startCol, endCol)));
-  const lastCol = Math.max(0, Math.min(TABLE_COLUMNS - 1, Math.max(startCol, endCol)));
+  const firstRow = Math.max(0, Math.min(grid.length - 1, Math.min(startRow, endRow)));
+  const lastRow = Math.max(0, Math.min(grid.length - 1, Math.max(startRow, endRow)));
+  const firstCol = Math.max(0, Math.min((grid[0]?.length ?? 1) - 1, Math.min(startCol, endCol)));
+  const lastCol = Math.max(0, Math.min((grid[0]?.length ?? 1) - 1, Math.max(startCol, endCol)));
   for (let row = firstRow; row <= lastRow; row++) for (let col = firstCol; col <= lastCol; col++) grid[row][col] = '';
   return grid;
 }

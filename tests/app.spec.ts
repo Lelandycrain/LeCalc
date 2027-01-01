@@ -1404,6 +1404,22 @@ test.describe('LeCalc core workspaces', () => {
     expect(download.suggestedFilename()).toBe('lecalc-table.csv');
   });
 
+  test('data table expands rows and columns and evaluates formulas in the new area', async ({ page }) => {
+    await page.goto('/#/table');
+    await page.getByRole('button', { name: '添加 10 行', exact: true }).click();
+    await page.getByRole('button', { name: '添加 1 列', exact: true }).click();
+    const cell = (address: string) => page.locator('.data-cell[data-address="' + address + '"]');
+    await cell('F1').click();
+    await page.getByLabel('单元格内容').fill('=A1+1');
+    await expect(cell('F1')).toHaveText('11');
+    await cell('A55').click();
+    await page.getByLabel('单元格内容').fill('5');
+    await page.reload();
+    await expect(page.locator('.data-cell')).toHaveCount(55 * 6);
+    await expect(page.locator('.data-cell[data-address="A55"]')).toHaveText('5');
+    await expect(page.locator('.data-cell[data-address="F1"]')).toHaveText('11');
+  });
+
   test('main calculator evaluates i^i and complex transcendent functions', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

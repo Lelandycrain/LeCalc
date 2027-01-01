@@ -5,12 +5,14 @@ import {
   TABLE_ROWS,
   adjustFormulaReferences,
   cellAddress,
+  columnLabel,
   createEmptyDataTable,
   createSampleDataTable,
   evaluateDataTable,
   normalizeDataTable,
   normalizeTableSelection,
   parseTableText,
+  resizeTable,
   planTablePaste,
   serializeTableRange,
   clearTableRange,
@@ -152,7 +154,7 @@ describe('data table errors and references', () => {
 
   it('reports syntax, division, domain, name and reference errors', () => {
     const result = evaluateInput({
-      A1: '=1/0', A2: '=1+', A3: 'abc', A4: '=', A5: '=Z1', B1: '=FOO(1)',
+      A1: '=1/0', A2: '=1+', A3: 'abc', A4: '=', A5: '=A201', B1: '=FOO(1)',
       B2: '=ABS(1,2)', B3: '=ABS(A1:A2)', B4: '=SQRT(-1)', B5: '=AVERAGE(D1:D2)',
       C1: '=#REF!+1', C2: '=1E3+A1', C3: '=POWER(2)', C4: '=SIGN(A1:A2)', C5: '=LN(0)',
       D3: '=LOG(-1)', D4: '=POWER(-1,0.5)', D5: '=EXP(1000)'
@@ -289,7 +291,7 @@ describe('data table bulk text', () => {
 
 describe('data table selection helpers', () => {
   it('normalizes selection endpoints and clears a rectangular range', () => {
-    expect(normalizeTableSelection({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 9 })).toEqual({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 4 });
+    expect(normalizeTableSelection({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 9 })).toEqual({ anchorRow: 3, anchorCol: 2, focusRow: 9, focusCol: 9 });
     expect(normalizeTableSelection({ anchorRow: 1, anchorCol: 1 })).toBeNull();
     expect(tableSelectionBounds({ anchorRow: 3, anchorCol: 2, focusRow: 1, focusCol: 4 })).toEqual({ startRow: 1, startCol: 2, endRow: 3, endCol: 4 });
     const grid = createEmptyDataTable(); grid[1][2] = 'B'; grid[1][4] = 'C'; grid[3][2] = 'D';
@@ -312,5 +314,21 @@ describe('data table history helpers', () => {
     expect(redone?.snapshot.cells[0][0]).toBe('c');
     expect(redone?.history.redo).toHaveLength(0);
     expect(pushTableHistory(undone!.history, snapshot('d')).redo).toHaveLength(0);
+  });
+});
+
+describe('dynamic table size', () => {
+  it('expands rows and columns and evaluates references in the new area', () => {
+    const grid = resizeTable(createEmptyDataTable(), 55, 6);
+    expect(grid).toHaveLength(55);
+    expect(grid[0]).toHaveLength(6);
+    grid[0][5] = '=A1+1';
+    grid[0][0] = '4';
+    const result = evaluateDataTable(grid);
+    expect(result.cells).toHaveLength(55);
+    expect(result.cells[0]).toHaveLength(6);
+    expect(result.cells[0][5].value).toBe(5);
+    expect(cellAddress(0, 5)).toBe('F1');
+    expect(columnLabel(25)).toBe('Z');
   });
 });
