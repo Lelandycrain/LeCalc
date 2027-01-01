@@ -10,8 +10,8 @@
 - 自动化：`pnpm verify:all --rounds=2` 通过（端口 60602，`VERIFY_ALL_PASSED rounds=2 offline=true`）：typecheck、架构、187 项单元、构建、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）和扩展离线检查。新增端到端用例确认输入栏无手写入口、笔记徒手墨迹仍能绘制并在刷新后保留、无“识别为数学块”动作；设置只列出扫描模型包。
 - PWA / 离线：构建预缓存 186 项（约 56 MB）；`dist/model-manifest.json` 只有 `scan`（8 个文件，119,654,633 字节）。真实断网前模拟旧 `models/comer/legacy-sentinel.onnx` 缓存，启动后被清除；下载并断网重载后扫描模型可用，`CACHES_AFTER` 为 8 个文件、无 CoMER；计算 14、OCR `x + 1 = 2`、程序员、求解、绘图/追踪、笔记、换算、统计/分布、矩阵/向量、数据表格、科学工具、历史与设置均通过，无 pageerror/KaTeX error。
 - Android 本地构建（JDK 21）：干净生成 assets 后构建 release APK/AAB 成功；APK `LeCalc-1.44.apk` 141,892,256 字节（约 135.32 MiB；SHA-256 `3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`）、AAB 142,407,390 字节（SHA-256 `75365ED818FADF37FC6B43E813E99C0375A1A2AF3211798195F4B6A98B11761A`）；versionCode 45 / versionName 1.44；`apksigner` v2 通过，证书指纹与旧包一致（`CN=LeCal`）；审计 1,248 个条目、9 个模型文件（仅 `NOTICE.md` + Pix2Text）、16.42 MB 字体、单个共享 ORT WASM；AAB 的 `base/assets/public/models` 同样不含 CoMER。
-- 真机：尚未完成（设备以 MTP 连接，ADB 未授权）；P1 保留在 [STATUS.md](STATUS.md)。
-- 发布：尚未打 v1.44 tag/发布 Release；需要先完成真机回归、补齐隐私发布者信息并恢复公开。
+- 真机（2027-01-01，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）：设备原有 v1.43（versionCode 44）经 `adb install -r` 覆盖升级到 v1.44，安装后的 base.apk SHA-256 与本地构建一致（`3A1008F120433DF6C9B091FA09D7B240ACBF25ABC10643220E04A03E14042F4C`），签名仍为 `CN=LeCal`。升级后历史 `5+8=13`、旧墨迹块和原有笔记保留；输入栏与笔记工具栏中的手写入口、笔记“识别为数学块”按钮消失；设置显示“Android 版已内置扫描模型”。从相册选择 `fixtures/scan-xplus1.png` 后本地 OCR 得到 `x+1=2`，边缘检测提示“未检测到明显边缘，已使用默认四角”，插入公式成功；手机横屏双栏布局可用；历史结果卡片生成图片预览并保存到 Android Documents（`lecalc-result.png`）。其余真机项（云端 AI 真实配置、相机拍照/权限、剪贴板、平板/大屏、English、系统分享回退、数据表格/矩阵逐项操作、系统返回键）未测，保留在 [STATUS.md](STATUS.md)。
+- 发布：仓库仍为 private（2027-01-01），v1.44 tag/Release 和 Pages 尚未恢复；隐私说明已补齐发布者 Lelandycrain、联系邮箱 Lelandycrain@163.com 与 GitHub 文档链接。
 
 ### v1.43 第四十四轮
 

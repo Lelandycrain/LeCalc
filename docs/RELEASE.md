@@ -68,7 +68,7 @@ cd android
 
 ## 权限、隐私与许可材料
 
-- 隐私说明仍为草案：[PRIVACY.md](PRIVACY.md)；若继续公开分发，发布者名称和联系方式按 [STATUS.md](STATUS.md) 的条件任务处理。
+- 隐私说明：[PRIVACY.md](PRIVACY.md) 已填写发布者 Lelandycrain、联系邮箱与公开链接；如数据实践变化需同步更新。
 - Android 权限：`INTERNET` 用于网页资源/离线模型下载、参考汇率和可选云端 AI；`CAMERA` 用于扫描拍照；`VIBRATE` 用于按键反馈。未申请存储、联系人、位置权限。
 - 当前没有账号体系、分析 SDK、广告 SDK 或远程日志上传。云端 AI 只有用户配置 Key 并逐次确认后才发送内容。
 - 第三方模型与许可见 `public/models/NOTICE.md`。CoMER 手写模型已按 [移除决定](decisions/comer-removal.md) 下架；公开恢复前仍需按 [STATUS.md](STATUS.md) 补齐隐私发布者信息。
