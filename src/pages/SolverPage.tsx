@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Braces, Check, ChevronDown, ChevronUp, Lightbulb, Plus, Sigma, Sparkles } from 'lucide-react';
 import { MathField } from '../input/MathField';
@@ -13,6 +13,7 @@ import { solve } from '../math/client';
 import { translateError } from '../core/math/errors';
 import { fail, type MathFailure } from '../core/math/types';
 import { buildSolutionGuide, type SolutionGuide } from '../core/math/solutionGuide';
+import { normalizeEngineSymbol } from '../core/math/engineOutput';
 import { useAppStore } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 
@@ -50,6 +51,7 @@ export function SolverPage() {
   const [guide, setGuide] = useState<SolutionGuide | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   const result = solveState.result;
+  const solveVariables = useMemo(() => Array.from(new Set((result?.variables ?? []).map(normalizeEngineSymbol))), [result]);
 
   const changeInput = (latex: string) => {
     setSolveLatex(latex);
@@ -242,10 +244,10 @@ export function SolverPage() {
                 onGraph={plotResult}
                 className="solver-result"
               />
-              {!!result.variables?.length && result.variables.length > 1 && (
+              {solveVariables.length > 1 && (
                 <div className="variable-picker">
                   <span>按变量求解</span>
-                  {result.variables.map(variable => (
+                  {solveVariables.map(variable => (
                     <button key={variable} type="button" className={'chip ' + (solveState.variable === variable ? 'chip--active' : '')} onClick={() => chooseVariable(variable)}>
                       {variable}
                     </button>

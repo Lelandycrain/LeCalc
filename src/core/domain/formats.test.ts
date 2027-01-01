@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HISTORY_SOURCE_LABEL, historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
+import { HISTORY_SOURCE_LABEL, historyEntryToResult, historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex, recognizedLatexQuality } from '../input/latexText';
 import { HISTORY_WORKSPACES, type HistoryEntry, type MathSuccess } from '../math/types';
 import type { NotePage } from '../model/app';
@@ -99,5 +99,29 @@ describe('copy and export formats', () => {
     expect(isUncertainRecognizedLatex('\\frac{1}{}')).toBe(true);
     expect(chooseBetterRecognizedLatex(bad, good)).toBe(good);
     expect(chooseBetterRecognizedLatex(good, bad)).toBe(good);
+  });
+});
+describe('legacy engine names in saved results', () => {
+  it('cleans copied, shared and exported results from older versions', () => {
+    const legacy: MathSuccess = { ok: true, kind: 'number', exactLatex: '3+11\\imaginaryI', exactPlain: '(3 + 11i)', label: '=' };
+    expect(pickResultForm(legacy, false).latex).toBe('3+11i');
+    const entry: HistoryEntry = {
+      id: 'old', workspace: 'solve', inputLatex: '\\mathrm{x}=1', inputPlain: '"x_upright" = 1', label: '=',
+      exactLatex: 'x_upright = 1', exactPlain: 'x_upright = 1', createdAt: 0, angleMode: 'DEG', kind: 'solution'
+    };
+    expect(historyEntryToResult(entry).exactLatex).toBe('x = 1');
+    expect(historyEntryToResult(entry).exactPlain).toBe('x = 1');
+    expect(historyPlain([entry])).not.toContain('upright');
+    expect(historyMarkdown([entry], 'dollar')).not.toContain('upright');
+    expect(historyLatex([entry])).not.toContain('upright');
+    expect(historyLatex([entry])).toContain('x = 1');
+    const ai: HistoryEntry = {
+      id: 'ai-old', workspace: 'ai', inputLatex: 'solve x', inputPlain: '"solve" x', label: '=',
+      exactLatex: '', exactPlain: 'He said "GoldenRatio".', createdAt: 0, angleMode: 'DEG', kind: 'expression',
+      ai: { provider: 'DeepSeek', model: 'deepseek-chat', question: 'solve x', image: false, answer: 'He said "GoldenRatio".' }
+    };
+    expect(historyEntryToResult(ai).exactPlain).toBe('He said "GoldenRatio".');
+    expect(historyPlain([ai])).toContain('He said "GoldenRatio".');
+    expect(historyMarkdown([ai], 'dollar')).toContain('"solve" x');
   });
 });

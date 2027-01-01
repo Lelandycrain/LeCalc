@@ -2,6 +2,7 @@ import type { ComputeEngine } from '@cortex-js/compute-engine';
 import { prepareLatexForParsing, stripSizeCommands } from './percent';
 import { collectErrors, headOf, type MathJson } from './mathjson';
 import type { UserFunction } from './types';
+import { normalizeStyledSymbols } from './engineOutput';
 
 export class UserFunctionError extends Error {
   constructor(message: string) {
@@ -115,7 +116,7 @@ export function rewriteUserFunctions(
     }
     table.set(def.name, {
       params: def.params,
-      body: parsed.json as unknown as MathJson,
+      body: normalizeStyledSymbols(parsed.json as unknown as MathJson),
       bodyLatex: def.body
     });
   }

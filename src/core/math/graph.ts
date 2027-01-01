@@ -4,6 +4,7 @@ import type { AngleMode, SampledCurve, UserFunction } from './types';
 import { prepareLatexForParsing } from './percent';
 import { collectErrors, headOf, toNerdamer, type MathJson } from './mathjson';
 import { rewriteUserFunctions } from './userFunctions';
+import { normalizeStyledSymbols } from './engineOutput';
 
 interface GraphViewport {
   xMin: number;
@@ -92,6 +93,11 @@ export function sampleGraphExpressions(
       if (!expr.isValid || collectErrors(json).length > 0) {
         out.push({ id: item.id, error: '表达式无法解析' });
         continue;
+      }
+      const styledJson = normalizeStyledSymbols(json);
+      if (styledJson !== json) {
+        json = styledJson;
+        expr = ce.box(json as never);
       }
       if (functions.length > 0) {
         try {

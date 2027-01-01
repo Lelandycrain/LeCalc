@@ -1,5 +1,6 @@
 import type { HistoryEntry, HistoryWorkspace, MathSuccess } from '../math/types';
 import type { CopyFormat, MarkdownDelimiter, NoteBlock, NotePage, SharePayload } from '../model/app';
+import { normalizeEngineLatex, normalizeEnginePlain, normalizeEngineSymbol } from '../math/engineOutput';
 
 /** Labels are listed in sidebar order so history filters and exports stay in sync. */
 export const HISTORY_SOURCE_LABEL: Record<HistoryWorkspace, string> = { calc: '计算', programmer: '程序员', solve: '求解', ai: '云端 AI' };
@@ -15,13 +16,25 @@ export function pickResultForm(result: MathSuccess, useApprox?: boolean): Picked
   const approx = useApprox ?? Boolean(result.preferApprox);
   if (approx && result.approxPlain && result.approxLatex) {
     return {
-      plain: result.approxPlain,
-      latex: result.approxLatex,
+      plain: normalizeEnginePlain(result.approxPlain),
+      latex: normalizeEngineLatex(result.approxLatex),
       label: result.label === '≈' ? '≈' : '=',
       isApprox: true
     };
   }
-  return { plain: result.exactPlain, latex: result.exactLatex, label: '=', isApprox: false };
+  return { plain: normalizeEnginePlain(result.exactPlain), latex: normalizeEngineLatex(result.exactLatex), label: '=', isApprox: false };
+}
+
+/** Clean results produced (or persisted) before the engine-name normalization existed. */
+export function normalizeMathSuccess(result: MathSuccess): MathSuccess {
+  return {
+    ...result,
+    exactLatex: normalizeEngineLatex(result.exactLatex),
+    exactPlain: normalizeEnginePlain(result.exactPlain),
+    approxLatex: result.approxLatex === undefined ? undefined : normalizeEngineLatex(result.approxLatex),
+    approxPlain: result.approxPlain === undefined ? undefined : normalizeEnginePlain(result.approxPlain),
+    variables: result.variables?.map(normalizeEngineSymbol)
+  };
 }
 
 export function toPlainText(latexSource: string): string {
@@ -64,7 +77,8 @@ function escapeMarkdownTableCell(text: string): string {
 
 export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDelimiter): string {
   const lines = ['# LeCalc 计算记录', '', '| 时间 | 来源 | 表达式 | 结果 |', '| --- | --- | --- | --- |'];
-  for (const entry of entries) {
+  for (const raw of entries) {
+    const entry = normalizeHistoryEntryForOutput(raw);
     const when = new Date(entry.createdAt).toLocaleString('zh-CN', { hour12: false });
     if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
       lines.push('| ' + [when, HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace, escapeMarkdownTableCell(entry.inputPlain), escapeMarkdownTableCell(entry.label + ' ' + entry.exactPlain)].join(' | ') + ' |');
@@ -81,7 +95,8 @@ export function historyMarkdown(entries: HistoryEntry[], delimiter: MarkdownDeli
 }
 
 export function historyLatex(entries: HistoryEntry[]): string {
-  const rows = entries.map(entry => {
+  const rows = entries.map(raw => {
+    const entry = normalizeHistoryEntryForOutput(raw);
     if (entry.workspace === 'programmer' || entry.workspace === 'ai') {
       return '\\text{' + escapeLatexText(entry.inputPlain) + '} &=' + ' \\text{' + escapeLatexText(entry.exactPlain) + '}';
     }
@@ -94,7 +109,8 @@ export function historyLatex(entries: HistoryEntry[]): string {
 }
 
 export function historyPlain(entries: HistoryEntry[]): string {
-  return entries.map(entry => {
+  return entries.map(raw => {
+    const entry = normalizeHistoryEntryForOutput(raw);
     const useApprox = !!entry.preferApprox && !!entry.approxPlain;
     return '[' + (HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace) + '] ' + entry.inputPlain + ' ' + entry.label + ' ' + (useApprox ? entry.approxPlain : entry.exactPlain);
   }).join('\n');
@@ -165,8 +181,22 @@ export function formatTimestamp(value: number): string {
   return new Date(value).toLocaleString('zh-CN', { hour12: false });
 }
 
-export function historyEntryToResult(entry: HistoryEntry): MathSuccess {
+function normalizeHistoryEntryForOutput(entry: HistoryEntry): HistoryEntry {
+  // Programmer values and Cloud AI answers are not engine output; keep their
+  // text (including quotes) untouched.
+  if (entry.workspace === 'programmer' || entry.workspace === 'ai') return entry;
   return {
+    ...entry,
+    inputPlain: normalizeEnginePlain(entry.inputPlain),
+    exactLatex: normalizeEngineLatex(entry.exactLatex),
+    exactPlain: normalizeEnginePlain(entry.exactPlain),
+    approxLatex: entry.approxLatex === undefined ? undefined : normalizeEngineLatex(entry.approxLatex),
+    approxPlain: entry.approxPlain === undefined ? undefined : normalizeEnginePlain(entry.approxPlain)
+  };
+}
+
+export function historyEntryToResult(entry: HistoryEntry): MathSuccess {
+  const result: MathSuccess = {
     ok: true,
     kind: entry.kind ?? 'number',
     exactLatex: entry.exactLatex,
@@ -177,6 +207,8 @@ export function historyEntryToResult(entry: HistoryEntry): MathSuccess {
     label: entry.label,
     variables: []
   };
+  if (entry.workspace === 'programmer' || entry.workspace === 'ai') return result;
+  return normalizeMathSuccess(result);
 }
 
 interface ShareResultOptions {
@@ -217,9 +249,10 @@ function OP_HEAD(latex: string): string {
 }
 
 export function buildSharePayloadFromHistoryEntry(entry: HistoryEntry): SharePayload {
+  const custom = entry.workspace === 'programmer' || entry.workspace === 'ai';
   return buildSharePayloadFromResult(historyEntryToResult(entry), {
     inputLatex: entry.inputLatex,
-    inputPlain: entry.inputPlain,
+    inputPlain: custom ? entry.inputPlain : normalizeEnginePlain(entry.inputPlain),
     source: 'LeCalc ' + (HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace),
     useApprox: !!entry.preferApprox
   });

@@ -58,3 +58,25 @@ describe('equation-system normalization', () => {
     }
   });
 });
+describe('styled variables in solving', () => {
+  it('solves an upright-variable system and reports plain variable names', () => {
+    const styled = '\\begin{cases}\\mathrm{x}+\\mathrm{y}+\\mathrm{z}=3\\\\\\mathrm{x}^{2}+\\mathrm{y}^{2}+\\mathrm{z}^{2}=5\\\\\\mathrm{x}^{3}+\\mathrm{y}^{3}+\\mathrm{z}^{3}=9\\end{cases}';
+    const result = ok(solveLatex(styled, 'RAD'), 'styled system');
+    expect(result.kind).toBe('system');
+    expect(result.variables).toEqual(['x', 'y', 'z']);
+    expect(result.exactLatex).not.toContain('upright');
+    expect(result.exactPlain).not.toContain('upright');
+    expect(result.exactPlain).toContain('x = 1, y = 2, z = 0');
+  });
+
+  it('keeps old styled variable selections usable', () => {
+    const selected = ok(solveLatex('\\mathrm{x}+\\mathrm{y}=3', 'RAD', { variable: 'y' }), 'styled selection');
+    expect(selected.exactLatex).not.toContain('_upright');
+    expect(selected.exactLatex).toContain('y =');
+    const single = ok(solveLatex('\\mathrm{x}^{2}=1', 'RAD'), 'single');
+    expect(single.variables).toEqual(['x']);
+    expect(single.exactLatex).not.toContain('upright');
+    const inequality = ok(solveLatex('\\mathrm{x}^{2}<4', 'RAD'), 'inequality');
+    expect(inequality.exactLatex).toBe('x \\in (-2, 2)');
+  });
+});

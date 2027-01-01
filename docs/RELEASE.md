@@ -2,19 +2,19 @@
 
 最后更新：2027-01-01。本文件是工程操作手册，不替代法律或应用商店合规意见。
 
-**当前策略（v1.41）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
+**当前策略（v1.42）：仅个人自用，不自建分发渠道、不上架小米或 Google Play 等应用商店，通过 GitHub Release 下载签名 APK。** 以下商店相关章节保留作未来参考。
 
 ## 当前版本信息
 
 - 应用名：LeCalc / LeCalc · 数学工作台
 - Android applicationId：`app.lecalc.calculator`
-- versionCode：42，versionName：1.41（见 `android/app/build.gradle`；`package.json` 为 1.41.0）
+- versionCode：43，versionName：1.42（见 `android/app/build.gradle`；`package.json` 为 1.42.0）
 - minSdk 26（Android 8.0），compileSdk / targetSdk 37
 - Web：Vite + PWA；Android：Capacitor 9 WebView 外壳 + 内置 Web 资源与识别模型
 
 ## 发布前阻塞项
 
-1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.41 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。只有真正改为私人使用（仓库私有、下架含权重的公开 Release/网页并清理历史）才通常不再涉及再分发许可；个人使用例外因法域而异，不等于作者许可。上游作者与公开联系渠道见 `public/models/NOTICE.md`（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
+1. **CoMER 手写权重许可**：当前打包的 INT8 权重来自 `kimseungdae/ink-on` Release，但上游 CoMER 权重没有明确的再分发许可。公开发布/商用前必须取得书面许可，或替换为许可明确的模型。v1.42 的 Android 包仍内置 CoMER，Web 端也可按需下载。由于仅个人自用，不再做商店上架材料；但仓库与 Release 公开，若继续公开分发仍需解决该许可。只有真正改为私人使用（仓库私有、下架含权重的公开 Release/网页并清理历史）才通常不再涉及再分发许可；个人使用例外因法域而异，不等于作者许可。上游作者与公开联系渠道见 `public/models/NOTICE.md`（Wenqi Zhao、Liangcai Gao，北京大学王选计算机研究所；ink-on 作者 Kim Seung-dae）。
 2. **正式签名密钥**：已生成并离线备份上传密钥（位于仓库外），已配置到本地 `android/keystore.properties` 和 GitHub Actions Secrets；CI 首次构建及 `v1.1` 标签自动发布均已验证成功；v1.2 标签 run 52486961927 通过同一流程发布 [Release v1.2](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.2)（`LeCalc-1.2.apk` 222,649,769 字节，SHA-256 `730030D92D38ECF0BFB3FA50076D6ED34FCCE1B69746FEEA8F6A6CBDC35599AB`）。
 3. **真机验收**：用户反馈 v1.3 真机验收基本 OK；v1.4 移除语音、新增扫描四角透视/并排分栏、程序员多槽记忆/历史与云端 AI 流式输出，这些新功能尚需在真机上复测。v1.5 修复计算内存浮层并新增 MS、统一历史（程序员/云端 AI）与绘图屏幕键盘，也待真机回归；v1.6 的绘图全曲线追踪、独立键盘固定区块与历史分栏顺序同样待真机确认；v1.7 的 LaTeX 函数下标/上标解析修复也待真机确认；v1.8 重排后的数学键盘分类、2nd 切换与新版按键也待真机确认；v1.9 的合并求解、云端 AI 独立入口、手机菜单与计算/程序员一屏布局、Android 手写全屏也待真机确认；v1.10 移除基础/科学切换并让手机键盘自适应撑满的排版也待真机确认；v1.11 的程序员页宽度铺满、小数点在 0 后、复制菜单层级与换算页新工具也待真机确认；v1.12 的汇率默认 CNY→CNY、分享图片生成/保存（Android Documents 与系统分享回退）也待真机确认；v1.13 修复全屏手写笔迹纵向压扁（坐标等比映射），仍需在真实 Android 设备上重写 `x² − 6x − 7` 等公式确认 CoMER 识别效果；v1.14 更名后包名变为 `app.lecalc.calculator`，需在真机确认新 APK 可独立安装、正常启动并访问新仓库更新地址。旧包名应用与数据会保留但不会自动迁移；Web 端旧状态已完成一次性迁移测试。v1.15 的英文界面、平板/横屏布局与分享图片加速需在真机/平板浏览器回归；新的三重积分和英文切换已由自动化测试覆盖。v1.16 的 OCR 可疑结果自动重试/警告和 DeepSeek 默认预设需在真机确认；桌面 Chrome 已用截图中的公式区域复测，并覆盖 AI 预设的端到端用例。v1.17 的模块分层和 ORT 单运行时去重已由桌面、离线和 CI 验证；Android 真机仍需确认扫描/手写正常（相机插件保留）。v1.18 的桌面截屏/粘贴、三元方程组示例和多函数组合由 Playwright/单元测试覆盖；Android 原生一键截屏不在本版。v1.19 的函数面板键盘和方程组模板已由 Playwright 覆盖。v1.20 的新六列工具行、符号页和“添加方程行”仍需真机确认触控输入、加行后的光标与焦点回填。v1.21 的函数表格、比例式与科学常数库需在真机确认表格滚动、常数库搜索与插入后的焦点。v1.22 的统计工作区（数据录入/频数、7 类回归切换、概率分布）需在真机确认粘贴、参数输入与软键盘滚动。v1.23 的矩阵与向量工作区需在真机确认矩阵多行粘贴、软键盘与结果横向滚动。v1.24 的数据表格需在真机确认 45×5 网格的触控选择、编辑栏输入、内部复制粘贴与滚动。v1.25 的科学工具需在真机确认输入法、度分秒符号输入、随机整数与结果滚动。v1.26 的复数工具需在真机确认输入与结果滚动。v1.27 的侧栏滚动/页脚固定、工具合并与导航顺序需在真机确认触控滚动、页签切换与工具页渲染。v1.28 收敛全局历史来源（计算/程序员/求解/云端 AI），历史筛选顺序与抽屉交互已由 Playwright 覆盖，仍需在真机确认筛选与滚动；README 中英文切换不影响应用运行。v1.29 的笔记数学键盘、云端 AI 拍照/相册/文件/桌面截屏/粘贴图片与直接发送图片已由 Playwright 覆盖，仍需在真机确认触控、系统键盘弹出/遮挡、Android 截图回退与视觉模型的图像输入效果；残留文案清理不影响交互。v1.30 的笔记键盘跟随活动块并自动滚动、云端 AI 题目图片的扫描式裁剪/四角透视/使用流程已由 Playwright 覆盖，仍需在真机确认滚动定位、四角拖拽、触控裁剪与返回后的图片预览。v1.31 的复数整数乘方/共轭/倒数/极坐标结果与 CODATA 2022 常数库 36 项已由 Playwright 覆盖，仍需在真机确认复数输入、结果滚动与常数弹窗滚动。v1.32 的数据表格批量粘贴、覆盖/截断预览与复制已用区域已由 Playwright 覆盖，仍需在真机确认剪贴板权限、系统键盘与长文本粘贴。
 4. **商店账号与资料（当前不适用）**：小米应用商店目前不接受个人开发者账号，需要企业主体；Google Play / 小米等商店还要求软著、APP 备案、隐私政策、内容分级与截图等。当前个人自用，不准备这些材料。
@@ -48,6 +48,8 @@
 包体积补充（v1.40）：本地 clean 构建 `LeCalc-1.40.apk` 147,670,691 字节（SHA-256 `38270BBB0C71754BD78B1C7320F88C2B549CE555DACE26926B3DC3C733B1CB68`），AAB 148,186,360 字节（SHA-256 `AE3996DFFE53E39723E3801982538CBC12F505F89126866267E70C398C2193C1`）；比 v1.39 增加 480 字节。
 
 包体积补充（v1.41）：本地 clean 构建 `LeCalc-1.41.apk` 147,671,811 字节（SHA-256 `2D8A5DA5D3120978244241B61E59CBBEE90DCC68618E143CFFE6876F1BA2157F`），AAB 148,187,478 字节（SHA-256 `112301D656F6610F7406BF88355175A72A64A1D8E8E57E1198B90EDF72F75410`）；比 v1.40 增加 1,120 字节。
+
+包体积补充（v1.42）：本地 clean 构建 `LeCalc-1.42.apk` 147,672,783 字节（SHA-256 `3B33394AC9F05A60FB52A3C5F81ADE876B3ECE2E8FBF3DEAF020DEF7B26CCC36`），AAB 148,188,471 字节（SHA-256 `DE9DF72FE2B6211219424305E2152C52F627BD17C67589B65B1EB2C396D131EE`）；比 v1.41 增加 972 字节。
 
 ## 生成上传密钥（只需一次）
 
@@ -89,8 +91,9 @@
 - 流程：`pnpm install --frozen-lockfile` → `pnpm typecheck` → `pnpm test` → `pnpm build` → `pnpm cap:sync` → 安装 JDK 21 与 Android SDK 37 / Build-Tools 37.0.0 → 写入签名密钥 → `./gradlew :app:assembleRelease :app:bundleRelease` → `apksigner verify` + `sha256sum` → 上传 `LeCalc-Android` artifact。
 - 只有标签构建会创建/更新 GitHub Release 并上传 release APK（`softprops/action-gh-release@v2`）；手动触发只产出 Actions artifact。
 - 仓库 Secrets 中保存（不要写入仓库）：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.41 && git push origin v1.41` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCalc/releases/latest> 出现签名 APK。
+- 发布步骤：改版本号 → 提交并推送 `main` → `git tag v1.42 && git push origin v1.42` → 等待 Actions 成功 → 确认 <https://github.com/Lelandycrain/LeCalc/releases/latest> 出现签名 APK。
 - 已验证：`workflow_dispatch`（run 52474620987）只构建并上传 artifact；`v1.1` 标签（run 52475269633）自动发布 [Release v1.1](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.1)，附件 `LeCalc-1.1.apk`（59,930,270 字节，SHA-256 `FB4D79590DFEA26EDCC9A5794DB03D72110358A80D937D270D0DB9BF6F55CEE9`）。
+- v1.42 验证：`pnpm verify:all --rounds=2` 已在端口 32378 全部通过（188 单元、54 项 Playwright × 2、布局 360 项、离线预缓存 184 项与模型检查）；本地 clean 构建 `LeCalc-1.42.apk` 147,672,783 字节（SHA-256 `3B33394AC9F05A60FB52A3C5F81ADE876B3ECE2E8FBF3DEAF020DEF7B26CCC36`；AAB 148,188,471 字节，SHA-256 `DE9DF72FE2B6211219424305E2152C52F627BD17C67589B65B1EB2C396D131EE`），审计与 v2 签名通过；CI/Release 待标签后补充。
 - v1.41 验证：`pnpm verify:all --rounds=2` 已在端口 27981 全部通过（178 单元、53 项 Playwright × 2、布局 360 项、离线预缓存 184 项与模型检查）；本地 clean 构建 `LeCalc-1.41.apk` 147,671,811 字节（SHA-256 `2D8A5DA5D3120978244241B61E59CBBEE90DCC68618E143CFFE6876F1BA2157F`；AAB 148,187,478 字节，SHA-256 `112301D656F6610F7406BF88355175A72A64A1D8E8E57E1198B90EDF72F75410`）；`v1.41` 标签（commit `399ee17`）run 53091436497 全步骤成功，发布 [Release v1.41](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.41)；附件 `LeCalc-1.41.apk` 147,671,799 字节（本地 147,671,811 字节，差 12 字节），SHA-256 `ff2c0132078cce660b1010a643fbae3d90fa54385213994487a504a699e6e21f`；Pages run 53091424681 成功，线上主 JS `assets/index-_OYlUDK9.js`。
 - v1.40 验证：`pnpm verify:all --rounds=2` 已在端口 26233 全部通过（177 单元、53 项 Playwright × 2、布局 360 项、离线预缓存 184 项与模型检查）；本地 clean 构建 `LeCalc-1.40.apk` 147,670,691 字节（SHA-256 `38270BBB0C71754BD78B1C7320F88C2B549CE555DACE26926B3DC3C733B1CB68`；AAB 148,186,360 字节，SHA-256 `AE3996DFFE53E39723E3801982538CBC12F505F89126866267E70C398C2193C1`）；`v1.40` 标签（commit `1ed73fa`）run 53089450941 全步骤成功，发布 [Release v1.40](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.40)；附件 `LeCalc-1.40.apk` 147,670,683 字节（本地 147,670,691 字节，差 8 字节），SHA-256 `fb473f55f0e9348404f1a992128e05fdbbfc3c79c2ad930c3da100c59bd52dd1`；Pages run 53089437260 成功，线上主 JS `assets/index-Dumw3Mdi.js`。
 - v1.39 验证：`pnpm verify:all --rounds=2` 已在端口 23556 全部通过（176 单元、52 项 Playwright × 2、布局 360 项、离线预缓存 184 项与模型检查）；本地 clean 构建 `LeCalc-1.39.apk` 147,670,211 字节（SHA-256 `DA24224E79326314465B2BD4A95BB81A498DBD5444C4DC8D7104BED5DF0B9E0B`；AAB 148,185,879 字节，SHA-256 `F52BA0FD29FCEED1B88101839BC7DEEFEDA1163563B3FB8276F69ACD2ED8FAD5`）；`v1.39` 标签（commit `401e8c7`）run 53086619803 全步骤成功，发布 [Release v1.39](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.39)；附件 `LeCalc-1.39.apk` 147,670,203 字节（本地 147,670,211 字节，差 8 字节），SHA-256 `f0ff262e9c00254b883d3300f375b8e529787b0ccd62416c9a30a2951e9b25a3`；Pages run 53086604363 成功，线上主 JS `assets/index-Bsv-vDrk.js`。

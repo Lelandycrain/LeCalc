@@ -2198,5 +2198,5 @@
   "已自动识别纸张边缘，可继续拖动四角微调。": "Detected the paper edge automatically; drag the corners to fine-tune.",
   "未检测到明显边缘，已使用默认四角，可手动调整。": "No clear edge was detected; using the default corners, which you can adjust manually.",
   "重新检测边缘": "Detect edges again",
-  "LeCalc v1.41 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.41 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
+  "LeCalc v1.42 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.42 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
 }

@@ -1,11 +1,16 @@
 # LeCalc 剩余任务与发布准备
 
-更新时间：2027-01-01（第四十二轮：v1.41 扫描自动边缘检测）。
+更新时间：2027-01-01（第四十三轮：v1.42 引擎内部名称显示修复）。
 
 - 仓库：<https://github.com/Lelandycrain/LeCalc>（public，main 分支）
 - 工作目录：`E:\workspace\DeepSeek harness workspace\LeCalc`
 
 ## 本轮已完成（2027-01-01）
+
+### v1.42 第四十三轮（引擎内部名称显示修复）
+
+- **实现**：新增 `src/core/math/engineOutput.ts`，统一清洗 Compute Engine 的内部符号与 LaTeX：解析入口把 `x_upright`、`y_bold` 等样式变量还原为 `x`、`y`（扫描/绘图与自定义函数解析同步）；精确值 LaTeX 使用标准 `i`、`e`，不再出现 `\imaginaryI`、`\exponentialE`；`\gamma` 显示为 γ 而不是 `EulerGamma`；单方程、方程组、不等式结果与变量列表使用普通变量名；`ResultDisplay`、复制/分享、历史回填与 Markdown/LaTeX/纯文本导出，以及旧版本保存的历史/笔记结果都在输出/显示边界清洗。
+- **测试**：单元 188 项（25 个文件；新增名称清洗模块、复数 `3+11i`、`e^{2}`、γ、正体变量计算与方程组/不等式/变量选择、旧历史导出清洗）；Playwright 54 项（复数精确值无 KaTeX 错误、正体变量方程组变量列表为 x/y/z）。全量验证、截图与构建见下方。
 
 ### v1.41 第四十二轮（扫描自动边缘检测）
 
@@ -483,6 +488,11 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 **待用户确认**：① 是否先做 POC；② 个人还是企业主体；③ 第一版必须包含哪些工作区；④ 扫描/手写是否必须；⑤ 是否接受注册、备案、审核；⑥ 是否接受一个只做核心功能、不是全功能的版本。确认前不写小程序代码。
 
 ## 本轮验证结果
+
+### v1.42 第四十三轮
+
+- `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 32378）；typecheck、188 单元、构建、54 项 Playwright × 2、布局 360 项与离线/模型验证通过。
+- 单元 188 项（25 个文件；名称清洗、复数/i/e/γ、正体变量计算/方程组/不等式/变量选择、旧历史导出）；Playwright 54 项（复数精确值渲染、正体变量方程组变量列表 x/y/z）；截图 17 张；Android 本地构建 `LeCalc-1.42.apk` 147,672,783 字节（SHA-256 `3B33394AC9F05A60FB52A3C5F81ADE876B3ECE2E8FBF3DEAF020DEF7B26CCC36`）、AAB 148,188,471 字节（SHA-256 `DE9DF72FE2B6211219424305E2152C52F627BD17C67589B65B1EB2C396D131EE`）；模型/字体未变，AAB/APK 审计通过（1253 项、12 模型、16.42 MB 字体、单个共享 ORT WASM），`apksigner` v2 通过；比 v1.41 增加 972 字节；CI/Release 待标签后补充。
 
 ### v1.41 第四十二轮
 

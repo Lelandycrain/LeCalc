@@ -1431,6 +1431,28 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.result-panel__value')).toContainText('0.207879', { timeout: 8000 });
   });
 
+  test('exact complex results and upright variables use standard math notation', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '粘贴 LaTeX' }).click();
+    await page.locator('.latex-paste-input').fill('$(-3i+1)(2i-3)$');
+    await page.getByRole('button', { name: /插入公式/ }).click();
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value .math-formula')).toHaveAttribute('aria-label', /11i/, { timeout: 8000 });
+    await expect(page.locator('.result-panel__value .katex-error')).toHaveCount(0);
+    await expect(page.locator('.result-panel__value')).not.toContainText('imaginaryI');
+
+    await page.goto('/#/solve');
+    await page.waitForSelector('math-field');
+    const system = '\\begin{cases}\\mathrm{x}+\\mathrm{y}+\\mathrm{z}=3\\\\\\mathrm{x}^{2}+\\mathrm{y}^{2}+\\mathrm{z}^{2}=5\\\\\\mathrm{x}^{3}+\\mathrm{y}^{3}+\\mathrm{z}^{3}=9\\end{cases}';
+    await page.locator('.solver-stage math-field').evaluate((el: any, value: string) => { el.value = value; }, system);
+    await page.getByRole('button', { name: '求解', exact: true }).last().click();
+    await expect(page.locator('.solver-result')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('.variable-picker button')).toHaveText(['x', 'y', 'z']);
+    await expect(page.locator('.solver-result')).not.toContainText('upright');
+    await expect(page.locator('.solver-result .katex-error')).toHaveCount(0);
+  });
+
   test('number notation setting switches numeric displays without changing raw results', async ({ page }) => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CornerDownLeft, LineChart, Share2 } from 'lucide-react';
 import type { MathSuccess } from '../core/math/types';
-import { buildSharePayloadFromResult, hasUsefulApprox, markdownForFormula, pickResultForm } from '../core/domain/formats';
+import { buildSharePayloadFromResult, hasUsefulApprox, markdownForFormula, normalizeMathSuccess, pickResultForm } from '../core/domain/formats';
 import { useAppStore } from '../store/appStore';
 import { MathFormula } from './MathFormula';
 import { CopyMenu, type CopyOption } from './CopyMenu';
@@ -20,7 +20,8 @@ interface ResultDisplayProps {
   className?: string;
 }
 
-export function ResultDisplay({ result, inputLatex, inputPlain, source = 'LeCalc 计算', useLabel = '回填', graphLabel = '画图', onUse, onGraph, showTools = true, className = '' }: ResultDisplayProps) {
+export function ResultDisplay({ result: rawResult, inputLatex, inputPlain, source = 'LeCalc 计算', useLabel = '回填', graphLabel = '画图', onUse, onGraph, showTools = true, className = '' }: ResultDisplayProps) {
+  const result = useMemo(() => normalizeMathSuccess(rawResult), [rawResult]);
   const approxUseful = hasUsefulApprox(result);
   const [showApprox, setShowApprox] = useState<boolean>(approxUseful && !!result.preferApprox);
   const settings = useAppStore(state => state.settings);

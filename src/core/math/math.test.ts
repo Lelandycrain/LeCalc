@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLatex, solveLatex } from './evaluate';
+import { calculateLatex, inputTextFromLatex, solveLatex } from './evaluate';
 import { prepareLatexForParsing, rewritePercents } from './percent';
 import { formatComplex, formatNumber } from './format';
 import type { AngleMode, MathOutcome } from './types';
@@ -191,5 +191,33 @@ describe('display number notation', () => {
     expect(formatNumber(1, 12, 'scientific').plain).toBe('1×10^0');
     expect(formatNumber(999.9999999999, 12, 'engineering').plain).toBe('1×10^3');
     expect(formatComplex({ re: 3, im: 4 }, 12, 'engineering').plain).toBe('3 + 4i');
+  });
+});
+describe('engine display notation', () => {
+  it('writes complex results and powers of e with standard LaTeX', () => {
+    const product = calc('(-3i+1)(2i-3)', 'RAD');
+    expect(product.exactLatex).toBe('3+11i');
+    expect(product.exactLatex).not.toContain('\\imaginaryI');
+    const square = calc('e^{2}', 'RAD');
+    expect(square.exactLatex).toBe('e^{2}');
+    expect(square.exactLatex).not.toContain('\\exponentialE');
+  });
+
+  it('uses the standard gamma symbol instead of the engine constant name', () => {
+    const gamma = calc('\\gamma', 'RAD');
+    expect(gamma.exactLatex).toBe('\\gamma');
+    expect(gamma.exactPlain).toBe('γ');
+    expect(calc('\\gamma+1', 'RAD').exactLatex).toBe('1+\\gamma');
+  });
+
+  it('treats upright and bold variables as plain variables', () => {
+    const upright = calc('\\mathrm{x}+1', 'RAD');
+    expect(upright.exactLatex).toBe('x+1');
+    expect(upright.exactPlain).toBe('x + 1');
+    expect(upright.variables).toEqual(['x']);
+    const bold = calc('\\mathbf{x}^{2}', 'RAD');
+    expect(bold.exactPlain).not.toContain('_bold');
+    expect(bold.exactLatex).not.toContain('_bold');
+    expect(inputTextFromLatex('\\mathrm{x}+1', 'RAD')).toBe('x + 1');
   });
 });

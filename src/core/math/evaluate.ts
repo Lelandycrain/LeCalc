@@ -18,8 +18,11 @@ import { translateError } from './errors';
 import { findUndefinedFunction, rewriteUserFunctions, UserFunctionError } from './userFunctions';
 import { normalizeIteratedIntegral } from './iteratedIntegrals';
 import { normalizeEquationSystemLatex } from './equationSystems';
+import { normalizeEngineLatex, normalizeEnginePlain, normalizeEngineSymbol, normalizeStyledSymbols } from './engineOutput';
 
 const PRECISION = 32;
+/** Standard display LaTeX for Compute Engine's special constants (i and e). */
+const DISPLAY_LATEX = { imaginaryUnit: 'i', exponentialE: 'e' };
 const engines = new Map<AngleMode, ComputeEngine>();
 
 function getEngine(angleMode: AngleMode): ComputeEngine {
@@ -79,6 +82,14 @@ function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculato
   if (!expr.isValid || errors.length > 0) {
     return fail(looksIncomplete(latex) ? 'incomplete' : 'syntax');
   }
+  // \mathrm{x}, \mathbf{x}, ... arrive as x_upright, x_bold, ... . Treat them
+  // as their plain variables before solving/evaluating so internal names never
+  // reach Nerdamer, the variable picker or saved results.
+  const styledJson = normalizeStyledSymbols(json);
+  if (styledJson !== json) {
+    json = styledJson;
+    expr = engine.box(json as never);
+  }
   const normalizedJson = normalizeIteratedIntegral(json, prepared);
   if (normalizedJson !== json) {
     json = normalizedJson;
@@ -106,7 +117,7 @@ function parseInput(latex: string, angleMode: AngleMode, percentMode: 'calculato
     return fail('unsupported', `函数 ${undefinedFunction}(…) 还没有定义。请先在“函数”面板定义它，或检查函数名。`);
   }
   const unknowns = Array.from(expr.unknowns ?? []).filter((x): x is string => typeof x === 'string');
-  return { engine, expr, json, unknowns, canonicalLatex: expr.toLatex(), preparedLatex: prepared };
+  return { engine, expr, json, unknowns, canonicalLatex: expr.toLatex(DISPLAY_LATEX), preparedLatex: prepared };
 }
 
 function scalarNumber(value: unknown): number | null {
@@ -188,8 +199,8 @@ function buildFromEvaluated(evaluated: BoxedExpression, digits: number, kind?: R
   const json = evaluated.json as unknown as MathJson;
   const parts = numericParts(evaluated);
   const literal = isNumericLiteral(json);
-  const exactLatex = evaluated.toLatex();
-  const exactPlain = evaluated.toString();
+  const exactLatex = normalizeEngineLatex(evaluated.toLatex(DISPLAY_LATEX));
+  const exactPlain = normalizeEnginePlain(evaluated.toString());
   let approxPlain: string | undefined;
   let approxLatex: string | undefined;
   if (parts && Number.isFinite(parts.re) && Number.isFinite(parts.im)) {
@@ -209,7 +220,7 @@ function buildFromEvaluated(evaluated: BoxedExpression, digits: number, kind?: R
     label: preferApprox ? '≈' : '=',
     numeric: parts && Number.isFinite(parts.re) && Number.isFinite(parts.im) ? { re: parts.re, im: parts.im } : undefined,
     numericLiteral: literal,
-    variables: Array.from(evaluated.unknowns ?? []) as string[]
+    variables: (Array.from(evaluated.unknowns ?? []) as string[]).map(normalizeEngineSymbol)
   };
 }
 
@@ -294,26 +305,26 @@ function canonicalExpression(entity: any): { parts: NumericParts | null; latex: 
   if (!latex) {
     const rawLatex = entity && typeof entity.toTeX === 'function' ? entity.toTeX() : '';
     const rawPlain = entity && typeof entity.text === 'function' ? entity.text() : String(entity);
-    return { parts: null, latex: rawLatex, plain: rawPlain };
+    return { parts: null, latex: normalizeEngineLatex(rawLatex), plain: normalizeEnginePlain(rawPlain) };
   }
   try {
     const expr = radEngine().parse(latex);
-    if (!expr.isValid) return { parts: null, latex, plain };
+    if (!expr.isValid) return { parts: null, latex: normalizeEngineLatex(latex), plain: normalizeEnginePlain(plain) };
     const evaluated = expr.evaluate();
     const parts = numericParts(evaluated);
     // Real numeric roots are normalised for display: remove double negatives and
     // combine fractions such as -(-sqrt(5)-1)/2 into (1+sqrt(5))/2. Complex roots
     // keep their already-readable Nerdamer form (instead of CE's \imaginaryI).
     if (parts && Number.isFinite(parts.re) && Number.isFinite(parts.im) && Math.abs(parts.im) <= 1e-9) {
-      const exactLatex = evaluated.toLatex();
+      const exactLatex = evaluated.toLatex(DISPLAY_LATEX);
       if (exactLatex) {
         latex = exactLatex;
         plain = evaluated.toString();
       }
     }
-    return { parts, latex, plain };
+    return { parts, latex: normalizeEngineLatex(latex), plain: normalizeEnginePlain(plain) };
   } catch {
-    return { parts: null, latex, plain };
+    return { parts: null, latex: normalizeEngineLatex(latex), plain: normalizeEnginePlain(plain) };
   }
 }
 
@@ -341,8 +352,8 @@ function nerdamerExpressionOutcome(json: MathJson, angleMode: AngleMode, digits:
   let exactLatex: string;
   let exactPlain: string;
   try {
-    exactLatex = result.toTeX();
-    exactPlain = result.text();
+    exactLatex = normalizeEngineLatex(result.toTeX());
+    exactPlain = normalizeEnginePlain(result.text());
   } catch (error) {
     return translateError(error);
   }
@@ -431,7 +442,11 @@ function numericPartsFromLatex(latex: string): NumericParts | null {
 }
 
 function preferredVariable(unknowns: string[], preferred?: string): string | undefined {
-  if (preferred && unknowns.includes(preferred)) return preferred;
+  if (preferred) {
+    const normalized = normalizeEngineSymbol(preferred);
+    const found = unknowns.find(name => name === preferred || normalizeEngineSymbol(name) === normalized);
+    if (found) return found;
+  }
   const order = ['x', 'y', 'z', 't', 'n', 'k', 'a', 'b', 'c', 'u', 'v'];
   for (const name of order) if (unknowns.includes(name)) return name;
   return unknowns[0];
@@ -496,12 +511,13 @@ function solutionSetToOutcome(
     ? (realRoots.length > 0 || unknownRoots.length > 0 ? 'mixed' : 'complex')
     : 'real';
   const onlyOne = unique.length === 1;
+  const displayVariable = normalizeEngineSymbol(variable);
   const exactLatex = onlyOne
-    ? variable + ' = ' + unique[0].latex
-    : variable + ' \\in \\left\\{' + unique.map(r => r.latex).join(',\\; ') + '\\right\\}';
+    ? displayVariable + ' = ' + unique[0].latex
+    : displayVariable + ' \\in \\left\\{' + unique.map(r => r.latex).join(',\\; ') + '\\right\\}';
   const exactPlain = onlyOne
-    ? variable + ' = ' + unique[0].plain
-    : variable + ' ∈ {' + unique.map(r => r.plain).join(', ') + '}';
+    ? displayVariable + ' = ' + unique[0].plain
+    : displayVariable + ' ∈ {' + unique.map(r => r.plain).join(', ') + '}';
   let note: string | undefined;
   if (hasParametric) note = '结果包含整数参数 _n 的解族；它表示一族解，不是有限个根。';
   else if (unique.length !== roots.length && opts.complex) note = '部分解因高度重复或无法数值化而未展开。';
@@ -513,7 +529,7 @@ function solutionSetToOutcome(
     exactLatex,
     exactPlain,
     label: '=',
-    variables: opts.unknowns,
+    variables: opts.unknowns.map(normalizeEngineSymbol),
     domain,
     note
   };
@@ -546,9 +562,9 @@ function systemOutcome(solutions: any, variables: string[]): MathOutcome {
     const order = new Map(variables.map((v, i) => [v, i]));
     entries.sort((a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99));
     const resolved = entries.map(([key, value]) => [key, canonicalExpression(value)] as [string, { parts: NumericParts | null; latex: string; plain: string }]);
-    const lines = resolved.map(([key, value]) => key + ' &= ' + value.latex);
+    const lines = resolved.map(([key, value]) => normalizeEngineSymbol(key) + ' &= ' + value.latex);
     cases.push('\\begin{cases}\n' + lines.join(' \\\\ ') + '\n\\end{cases}');
-    plains.push(resolved.map(([key, value]) => key + ' = ' + value.plain).join(', '));
+    plains.push(resolved.map(([key, value]) => normalizeEngineSymbol(key) + ' = ' + value.plain).join(', '));
   }
   if (cases.length === 0) return fail('no-solution');
   return {
@@ -557,7 +573,7 @@ function systemOutcome(solutions: any, variables: string[]): MathOutcome {
     exactLatex: cases.join(' \\quad \\text{或} \\quad '),
     exactPlain: plains.join('；或；'),
     label: '=',
-    variables
+    variables: variables.map(normalizeEngineSymbol)
   };
 }
 
@@ -829,7 +845,8 @@ function solveInequalities(ce: ComputeEngine, relations: MathJson[], variable: s
     result = result === null ? solved.intervals : intersectIntervalSets(result, solved.intervals);
   }
   const intervals = result ?? [];
-  const formatted = intervalSetLatex(variable, intervals);
+  const displayVariable = normalizeEngineSymbol(variable);
+  const formatted = intervalSetLatex(displayVariable, intervals);
   const single = relations.length === 1;
   const kind: ResultKind = single ? 'inequality' : 'inequality-system';
   return {
@@ -838,7 +855,7 @@ function solveInequalities(ce: ComputeEngine, relations: MathJson[], variable: s
     exactLatex: formatted.latex,
     exactPlain: formatted.plain,
     label: '=',
-    variables: [variable],
+    variables: [displayVariable],
     note: intervals.length === 0 ? '在实数范围内没有满足全部条件的值。' : undefined
   };
 }
@@ -931,9 +948,12 @@ function variablesForSystem(unknowns: string[]): string[] {
 export function inputTextFromLatex(latex: string, angleMode: AngleMode): string {
   try {
     const engine = getEngine(angleMode);
-    const expr = engine.parse(prepareLatexForParsing(latex, 'absolute'));
+    let expr = engine.parse(prepareLatexForParsing(latex, 'absolute'));
     if (!expr.isValid) return latex;
-    return expr.toString();
+    const json = expr.json as unknown as MathJson;
+    const normalized = normalizeStyledSymbols(json);
+    if (normalized !== json) expr = engine.box(normalized as never);
+    return normalizeEnginePlain(expr.toString());
   } catch {
     return latex;
   }
