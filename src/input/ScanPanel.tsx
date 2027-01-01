@@ -8,7 +8,7 @@ import { canCaptureScreen, canReadClipboardImage, captureScreenImage, readClipbo
 import { newId } from '../store/appStore';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex } from '../core/input/latexText';
 import { MODEL_CACHE_NAME } from '../lib/modelPacks';
-import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from '../core/input/scanCrop';
+import { clampRect, defaultQuad, detectDocumentQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels, type ScanQuad, type ScanRect } from '../core/input/scanCrop';
 
 let recognizerPromise: Promise<any> | null = null;
 let recognizerInstance: any = null;
@@ -229,6 +229,23 @@ async function readDetectionPixels(image: HTMLImageElement): Promise<ScanRect[] 
   return detectFormulaRegions(pixels.data, width, height);
 }
 
+function detectQuadFromImage(image: HTMLImageElement): ScanQuad | null {
+  try {
+    const scale = Math.min(1, 320 / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(image, 0, 0, width, height);
+    return detectDocumentQuad(context.getImageData(0, 0, width, height).data, width, height);
+  } catch {
+    return null;
+  }
+}
+
 export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImage }: ScanPanelProps) {
   const questionMode = mode === 'question';
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -243,6 +260,7 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
   const [selection, setSelection] = useState<ScanRect | null>(null);
   const [quadMode, setQuadMode] = useState(false);
   const [quad, setQuad] = useState<ScanQuad>(defaultQuad());
+  const [quadNotice, setQuadNotice] = useState('');
   const [activeRegionId, setActiveRegionId] = useState<string | null>(null);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'recognizing' | 'preparing'>('idle');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -253,6 +271,13 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
   const pendingRef = useRef<{ file: File; url: string } | null>(null);
   imageRef.current = image;
 
+  const rerunQuadDetection = () => {
+    const current = imgRef.current;
+    if (!current) return;
+    const detected = detectQuadFromImage(current);
+    setQuad(detected ?? defaultQuad());
+    setQuadNotice(detected ? '已自动识别纸张边缘，可继续拖动四角微调。' : '未检测到明显边缘，已使用默认四角，可手动调整。');
+  };
   const busy = phase !== 'idle';
   const controlsBusy = busy || captureBusy;
   const captureSupported = canCaptureScreen();
@@ -267,6 +292,7 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
     setSelection(null);
     setQuadMode(false);
     setQuad(defaultQuad());
+    setQuadNotice('');
     setActiveRegionId(null);
     const pending = pendingRef.current;
     if (pending) URL.revokeObjectURL(pending.url);
@@ -324,10 +350,12 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
     setImage(prev => { if (prev) URL.revokeObjectURL(prev.url); return { file: chosen, url, width: loader.naturalWidth, height: loader.naturalHeight }; });
     imgRef.current = loader;
     if (questionMode) replacePending(chosen);
+    const detected = detectQuadFromImage(loader);
     setRegions([]);
     setSelection(null);
     setQuadMode(false);
-    setQuad(defaultQuad());
+    setQuad(detected ?? defaultQuad());
+    setQuadNotice(detected ? '已自动识别纸张边缘，可继续拖动四角微调。' : '未检测到明显边缘，已使用默认四角，可手动调整。');
     setActiveRegionId(null);
     setError(null);
     setPhase('idle');
@@ -849,6 +877,11 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
               <Wand2 size={15} /> 透视裁剪
             </button>
           )}
+          {quadMode && (
+            <button type="button" className="tool-button" onClick={rerunQuadDetection} disabled={!image || busy}>
+              <SplitSquareHorizontal size={15} /> 重新检测边缘
+            </button>
+          )}
           <span className="scan-tools__hint">拖动框选题干，或开启四角透视拖动四个角；裁剪结果会显示在右侧，再点“使用这张图片”。</span>
         </div>
       ) : (
@@ -870,9 +903,15 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
             <Wand2 size={15} /> 透视裁剪并识别
           </button>
         )}
+        {quadMode && (
+          <button type="button" className="tool-button" onClick={rerunQuadDetection} disabled={!image || busy}>
+            <SplitSquareHorizontal size={15} /> 重新检测边缘
+          </button>
+        )}
         <span className="scan-tools__hint">识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式；手写请用“手写”输入。</span>
       </div>
       )}
+      {quadNotice && <p className="panel-hint scan-quad-status">{quadNotice}</p>}
       {questionMode ? (
         <div className="panel-tip">框选与四角透视只在本机处理图片，不进行本地公式 OCR；返回云端 AI 后，只有在你明确确认发送时，裁剪后的图片才会发给你配置的第三方服务。</div>
       ) : (

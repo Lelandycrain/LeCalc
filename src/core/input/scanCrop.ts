@@ -323,3 +323,105 @@ export function detectFormulaRegions(data: Uint8ClampedArray, width: number, hei
   // Guard against pathological pages (a photo of a full book etc.).
   return rects.slice(0, 12);
 }
+
+/** Heuristic document-edge detector: Otsu threshold, an interior connected region, then extreme-corner fitting. */
+export function detectDocumentQuad(data: Uint8ClampedArray, width: number, height: number): ScanQuad | null {
+  if (width < 16 || height < 16) return null;
+  const step = Math.max(1, Math.ceil(Math.max(width, height) / 180));
+  const w = Math.floor((width - 1) / step) + 1;
+  const h = Math.floor((height - 1) / step) + 1;
+  const lum = new Uint8Array(w * h);
+  const hist = new Array<number>(256).fill(0);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const offset = ((y * step) * width + x * step) * 4;
+    const value = Math.round(0.299 * data[offset] + 0.587 * data[offset + 1] + 0.114 * data[offset + 2]);
+    lum[y * w + x] = value;
+    hist[value] += 1;
+  }
+  const total = w * h;
+  let sum = 0;
+  for (let value = 0; value < 256; value += 1) sum += value * hist[value];
+  let sumBack = 0;
+  let weightBack = 0;
+  let bestVariance = -1;
+  let threshold = 127;
+  for (let value = 0; value < 256; value += 1) {
+    weightBack += hist[value];
+    if (weightBack === 0) continue;
+    sumBack += value * hist[value];
+    const weightFront = total - weightBack;
+    if (weightFront === 0) break;
+    const meanBack = sumBack / weightBack;
+    const meanFront = (sum - sumBack) / weightFront;
+    const variance = weightBack * weightFront * (meanBack - meanFront) * (meanBack - meanFront);
+    if (variance > bestVariance) { bestVariance = variance; threshold = value; }
+  }
+  let best: { quad: ScanQuad; area: number } | null = null;
+  for (const bright of [true, false]) {
+    const candidate = documentComponent(lum, w, h, threshold, bright);
+    if (candidate && (!best || candidate.area > best.area)) best = candidate;
+  }
+  return best?.quad ?? null;
+}
+
+function documentComponent(lum: Uint8Array, w: number, h: number, threshold: number, bright: boolean): { quad: ScanQuad; area: number } | null {
+  const total = w * h;
+  const mask = new Uint8Array(total);
+  for (let index = 0; index < total; index += 1) mask[index] = (bright ? lum[index] > threshold : lum[index] <= threshold) ? 1 : 0;
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let best: { quad: ScanQuad; area: number } | null = null;
+  for (let start = 0; start < total; start += 1) {
+    if (!mask[start] || visited[start]) continue;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    visited[start] = 1;
+    let count = 0;
+    let touchesBorder = false;
+    let minS = Infinity;
+    let maxD = -Infinity;
+    let maxS = -Infinity;
+    let minD = Infinity;
+    let topLeft = { x: 0, y: 0 };
+    let topRight = { x: 0, y: 0 };
+    let bottomRight = { x: 0, y: 0 };
+    let bottomLeft = { x: 0, y: 0 };
+    while (head < tail) {
+      const index = queue[head++];
+      const x = index % w;
+      const y = Math.floor(index / w);
+      count += 1;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touchesBorder = true;
+      const sum = x + y;
+      const diff = x - y;
+      if (sum < minS) { minS = sum; topLeft = { x, y }; }
+      if (diff > maxD) { maxD = diff; topRight = { x, y }; }
+      if (sum > maxS) { maxS = sum; bottomRight = { x, y }; }
+      if (diff < minD) { minD = diff; bottomLeft = { x, y }; }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const next = ny * w + nx;
+        if (!mask[next] || visited[next]) continue;
+        visited[next] = 1;
+        queue[tail++] = next;
+      }
+    }
+    if (touchesBorder) continue;
+    const area = count / total;
+    if (area < 0.05 || area > 0.92) continue;
+    const quad: ScanQuad = {
+      topLeft: { x: topLeft.x / (w - 1), y: topLeft.y / (h - 1) },
+      topRight: { x: topRight.x / (w - 1), y: topRight.y / (h - 1) },
+      bottomRight: { x: bottomRight.x / (w - 1), y: bottomRight.y / (h - 1) },
+      bottomLeft: { x: bottomLeft.x / (w - 1), y: bottomLeft.y / (h - 1) }
+    };
+    if (!isConvexQuad(quad)) continue;
+    const bounds = quadBounds(quad);
+    if (bounds.width * bounds.height < 0.05 || bounds.width * bounds.height > 0.95) continue;
+    if (!best || area > best.area) best = { quad, area };
+  }
+  return best;
+}

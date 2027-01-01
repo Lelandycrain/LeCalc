@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampRect, defaultQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels } from './scanCrop';
+import { clampRect, defaultQuad, detectDocumentQuad, detectFormulaRegions, FULL_IMAGE, isConvexQuad, quadBounds, warpQuadPixels } from './scanCrop';
 
 function makeImage(width: number, height: number, background = 250, ink = 20) {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -103,5 +103,20 @@ describe('scan crop helpers', () => {
     expect(clampRect({ x: -0.2, y: 0.8, width: 0.5, height: 0.5 })).toEqual({ x: 0, y: 0.8, width: 0.3, height: 0.2 });
     expect(clampRect({ x: 0.9, y: 0.9, width: 0.5, height: 0.5 })).toEqual({ x: 0.9, y: 0.9, width: 0.1, height: 0.1 });
     expect(FULL_IMAGE).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+});
+
+describe('document edge detection', () => {
+  it('detects an interior bright document and falls back on a uniform image', () => {
+    const width = 240; const height = 160;
+    const data = makeImage(width, height, 20, 245);
+    fill(data, width, 30, 25, 210, 135, 245);
+    const quad = detectDocumentQuad(data, width, height);
+    expect(quad).not.toBeNull();
+    if (!quad) return;
+    expect(isConvexQuad(quad)).toBe(true);
+    expect(quad.topLeft.x).toBeLessThan(0.2); expect(quad.topLeft.y).toBeLessThan(0.25);
+    expect(quad.bottomRight.x).toBeGreaterThan(0.8); expect(quad.bottomRight.y).toBeGreaterThan(0.75);
+    expect(detectDocumentQuad(makeImage(width, height, 250), width, height)).toBeNull();
   });
 });

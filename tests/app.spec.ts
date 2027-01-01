@@ -247,6 +247,7 @@ test.describe('LeCalc core workspaces', () => {
     }, base64);
     await page.getByRole('button', { name: '粘贴图片', exact: true }).click();
     await expect(page.locator('.scan-crop img')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.scan-quad-status')).toContainText(/纸张边缘|默认四角/);
   });
 
   test('settings lists offline model packs and can download a pack', async ({ page }) => {
