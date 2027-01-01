@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HISTORY_SOURCE_LABEL, historyEntryToResult, historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, wrapMath } from './formats';
+import { HISTORY_SOURCE_LABEL, buildSharePayloadFromHistoryEntry, historyEntryToResult, historyLatex, historyMarkdown, historyPlain, notesMarkdown, notesLatex, pickResultForm, plainInputForHistoryEntry, wrapMath } from './formats';
 import { chooseBetterRecognizedLatex, isUncertainRecognizedLatex, normalizeRecognizedLatex, recognizedLatexQuality } from '../input/latexText';
 import { HISTORY_WORKSPACES, type HistoryEntry, type MathSuccess } from '../math/types';
 import type { NotePage } from '../model/app';
@@ -123,5 +123,41 @@ describe('legacy engine names in saved results', () => {
     expect(historyEntryToResult(ai).exactPlain).toBe('He said "GoldenRatio".');
     expect(historyPlain([ai])).toContain('He said "GoldenRatio".');
     expect(historyMarkdown([ai], 'dollar')).toContain('"solve" x');
+  });
+});
+
+describe('share text for calculate and solve history', () => {
+  const calc: HistoryEntry = {
+    id: 'sum', workspace: 'calc', inputLatex: '2+2', inputPlain: '4', label: '=',
+    exactLatex: '4', exactPlain: '4', createdAt: 0, angleMode: 'RAD', kind: 'number'
+  };
+
+  it('restores the expression for entries saved before the fix', () => {
+    expect(plainInputForHistoryEntry(calc)).toBe('2 + 2');
+    expect(buildSharePayloadFromHistoryEntry(calc).plain).toBe('2 + 2 = 4');
+    expect(buildSharePayloadFromHistoryEntry(calc).card?.expressionPlain).toBe('2 + 2');
+    expect(historyPlain([calc])).toContain('[计算] 2 + 2 = 4');
+  });
+
+  it('handles multiplication, division and styled solve input', () => {
+    const product: HistoryEntry = {
+      id: 'product', workspace: 'calc', inputLatex: '5\\times 3', inputPlain: '15', label: '=',
+      exactLatex: '15', exactPlain: '15', createdAt: 0, angleMode: 'RAD', kind: 'number'
+    };
+    expect(buildSharePayloadFromHistoryEntry(product).plain).toBe('5 * 3 = 15');
+    const solve: HistoryEntry = {
+      id: 'solve', workspace: 'solve', inputLatex: '\\mathrm{x}=1', inputPlain: 'x_upright = 1', label: '=',
+      exactLatex: 'x = 1', exactPlain: 'x = 1', createdAt: 0, angleMode: 'DEG', kind: 'solution'
+    };
+    expect(plainInputForHistoryEntry(solve)).toBe('x = 1');
+  });
+
+  it('leaves programmer and Cloud AI input untouched', () => {
+    const programmer: HistoryEntry = {
+      id: 'p1', workspace: 'programmer', inputLatex: '5 + 3', inputPlain: '5 + 3', label: '=',
+      exactLatex: '8', exactPlain: '8', createdAt: 0, angleMode: 'RAD', kind: 'number'
+    };
+    expect(plainInputForHistoryEntry(programmer)).toBe('5 + 3');
+    expect(buildSharePayloadFromHistoryEntry(programmer).plain).toBe('5 + 3 = 8');
   });
 });

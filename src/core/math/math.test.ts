@@ -220,4 +220,11 @@ describe('engine display notation', () => {
     expect(bold.exactLatex).not.toContain('_bold');
     expect(inputTextFromLatex('\\mathrm{x}+1', 'RAD')).toBe('x + 1');
   });
+
+  it('keeps the submitted expression text instead of the evaluated result', () => {
+    expect(inputTextFromLatex('2+2', 'RAD')).toBe('2 + 2');
+    expect(inputTextFromLatex('5\\times 3', 'RAD')).toBe('5 * 3');
+    expect(inputTextFromLatex('1\\div3', 'RAD')).toBe('1 / 3');
+    expect(inputTextFromLatex('x^{2}+1', 'RAD')).toBe('x^2 + 1');
+  });
 });

@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-01（v1.44）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-01（v1.45）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,15 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.45 第四十六轮（真机缺陷修复：文件导出、分享文本、英文界面）
+
+- **Android 文件导出**：`src/lib/platform.ts` 新增 `exportFile`：原生端先把 Blob 写入公共 Documents，失败则写 Cache 并交给系统分享，只有实际写入/分享成功才返回成功；Web 保留浏览器下载。数据表格 CSV、绘图 PNG、笔记 Markdown/LaTeX ZIP 全部改用该函数，并按 `saved/shared/downloaded/failed` 给出对应提示；补齐相关英文文案。
+- **分享表达式**：`inputTextFromLatex` 改为只展开隐式乘法的部分规范化解析，保留算术结构与关系，历史 `inputPlain` 保存原始表达式（`2 + 2` 不再变成 `4`），`5×3`、`1÷3`、`x^2+1` 等也保持原式。新增 `plainInputForHistoryEntry`，从 `inputLatex` 重算历史（含旧版本保存的条目）的纯文本输入；历史卡片、结果分享的纯文本/卡片以及历史纯文本导出统一使用。新增 8 项单元测试：表达式文本 1 项、分享格式 3 项、原生导出 4 项。
+- **英文界面与窄屏**：补全 Statistics / Matrices & vectors / Data table 菜单副标题的英文键；Notes 页数显示 `1 page` / `N pages`，History 条目数显示 `1 entry` / `N entries`；≤430px 英文科学键盘分类栏改为单行横向滚动，360px 下长标签不再重叠。Playwright 英文用例增加 360px 分类栏几何断言、英文菜单副标题、历史单数与 Notes 单复数断言。
+- **版本与文档**：版本升至 v1.45（versionCode 46）；同步 UI 版本、README / README.en 的版本与测试计数（195 单元、26 文件、56 项端到端）。
+- **验证**：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 64589）：架构、typecheck、195 项单元（26 文件）、构建、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。本地 JDK 21 clean 构建签名 APK `LeCalc-1.45.apk` 144,213,252 字节（SHA-256 `2551ADDC7A854587C411FA31A28C1CB7196C5D09DB2A5253CD2BB0B09D5305F2`）、AAB 144,728,397 字节（SHA-256 `E6BB2259DD37AA184382F4EDE7EB655EEF0FB1FBF417A825B8868F390086B799`）；`apksigner` v2 通过，证书 `CN=LeCal`。
+- **真机（vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）**：从 v1.44 覆盖安装到 v1.45（versionCode 46），English 设置与原有数据保留。Export CSV 实际写入 `Documents/lecalc-table.csv`（47 字节、UTF-8 BOM）并提示 “Saved to Documents.”；Graph PNG 实际写入 `Documents/lecalc-graph.png`（33,020 字节，PNG 签名）；Notes 实际写入 `Documents/第一页笔记-md.zip`（349 字节）；历史 `2 + 2 = 4` 的应用内 Plain Text 与 Android 系统分享预览均显示 `2 + 2 = 4`；英文菜单副标题无混排、360px 英文分类栏单行无重叠、Notes 显示 `1 page`、History 显示 `1 entry`。测试历史与导出文件已清理，设备上的 API Key 保留。
 
 ### v1.44 第四十五轮（移除 CoMER 手写模型与模型分发清理）
 

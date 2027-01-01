@@ -1,6 +1,7 @@
 import type { HistoryEntry, HistoryWorkspace, MathSuccess } from '../math/types';
 import type { CopyFormat, MarkdownDelimiter, NoteBlock, NotePage, SharePayload } from '../model/app';
 import { normalizeEngineLatex, normalizeEnginePlain, normalizeEngineSymbol } from '../math/engineOutput';
+import { inputTextFromLatex } from '../math/evaluate';
 
 /** Labels are listed in sidebar order so history filters and exports stay in sync. */
 export const HISTORY_SOURCE_LABEL: Record<HistoryWorkspace, string> = { calc: '计算', programmer: '程序员', solve: '求解', ai: '云端 AI' };
@@ -181,13 +182,25 @@ export function formatTimestamp(value: number): string {
   return new Date(value).toLocaleString('zh-CN', { hour12: false });
 }
 
+/**
+ * Plain expression for history display/share. Calculate and Solve entries keep
+ * the original LaTeX; older versions stored the canonicalized (evaluated) text
+ * as inputPlain (2 + 2 became 4). Re-derive it from the LaTeX so old entries
+ * also show "2 + 2" again. Programmer and Cloud AI text is not engine input.
+ */
+export function plainInputForHistoryEntry(entry: HistoryEntry): string {
+  if (entry.workspace === 'programmer' || entry.workspace === 'ai') return entry.inputPlain;
+  const derived = inputTextFromLatex(entry.inputLatex, entry.angleMode || 'RAD');
+  return derived || normalizeEnginePlain(entry.inputPlain);
+}
+
 function normalizeHistoryEntryForOutput(entry: HistoryEntry): HistoryEntry {
   // Programmer values and Cloud AI answers are not engine output; keep their
   // text (including quotes) untouched.
   if (entry.workspace === 'programmer' || entry.workspace === 'ai') return entry;
   return {
     ...entry,
-    inputPlain: normalizeEnginePlain(entry.inputPlain),
+    inputPlain: plainInputForHistoryEntry(entry),
     exactLatex: normalizeEngineLatex(entry.exactLatex),
     exactPlain: normalizeEnginePlain(entry.exactPlain),
     approxLatex: entry.approxLatex === undefined ? undefined : normalizeEngineLatex(entry.approxLatex),
@@ -249,10 +262,9 @@ function OP_HEAD(latex: string): string {
 }
 
 export function buildSharePayloadFromHistoryEntry(entry: HistoryEntry): SharePayload {
-  const custom = entry.workspace === 'programmer' || entry.workspace === 'ai';
   return buildSharePayloadFromResult(historyEntryToResult(entry), {
     inputLatex: entry.inputLatex,
-    inputPlain: custom ? entry.inputPlain : normalizeEnginePlain(entry.inputPlain),
+    inputPlain: plainInputForHistoryEntry(entry),
     source: 'LeCalc ' + (HISTORY_SOURCE_LABEL[entry.workspace] ?? entry.workspace),
     useApprox: !!entry.preferApprox
   });

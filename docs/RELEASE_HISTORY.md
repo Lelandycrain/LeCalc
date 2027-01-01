@@ -4,6 +4,14 @@
 
 ## 各版本验证结果
 
+### v1.45 第四十六轮（修复 Android 文件导出、分享文本与英文界面）
+
+- 修复：`platform.ts` 新增 `exportFile`（原生先写公共 Documents，失败则 Cache + 系统分享；Web 保留下载），数据表格 CSV、绘图 PNG、笔记 Markdown/LaTeX ZIP 改用该函数，只有实际写入/分享成功才提示成功；`inputTextFromLatex` 改为只展开隐式乘法的部分规范化解析，保留原始表达式，新增 `plainInputForHistoryEntry` 修复历史分享与导出的纯文本输入（含旧条目）；补全英文菜单副标题，Notes 页数显示 `1 page`/`N pages`，History 条目数显示 `1 entry`/`N entries`，≤430px 英文科学键盘分类栏改为单行横向滚动。
+- 自动化：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 64589）：架构、typecheck、195 项单元（26 文件）、构建、56 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）与离线/模型检查；构建预缓存 186 项（约 56 MB），只有扫描模型包。新增 8 项单元测试（表达式文本 1、分享格式 3、原生导出 4）；Playwright 断言分享预览 `2 + 3 * 4 = 14`，以及 360px 英文分类栏、菜单英文副标题、History `1 entry`、Notes `1 page`/`2 pages`。
+- Android 本地构建（JDK 21，clean release）：APK `LeCalc-1.45.apk` 144,213,252 字节（SHA-256 `2551ADDC7A854587C411FA31A28C1CB7196C5D09DB2A5253CD2BB0B09D5305F2`）、AAB `app-release.aab` 144,728,397 字节（SHA-256 `E6BB2259DD37AA184382F4EDE7EB655EEF0FB1FBF417A825B8868F390086B799`）；versionCode 46 / versionName 1.45；`apksigner` v2 通过，证书 `CN=LeCal`。
+- 真机（2027-01-01，vivo Y50 5G / V2443A / Android 15 / WebView 126.0.6478.71）：从已安装 v1.44 用 `adb install -r` 覆盖升级到 v1.45，保留设备上的 English 设置与原有数据（历史记录、表格、笔记、矩阵均未丢失）。数据表格点 Export CSV 后界面显示 “Saved to Documents.”，`/sdcard/Documents/lecalc-table.csv` 实际存在（47 字节，前缀 UTF-8 BOM `EF BB BF`）；Graph PNG 导出后 `Documents/lecalc-graph.png`（33,020 字节，PNG 签名 `89 50 4E 47 0D 0A 1A 0A`）并提示 “Saved to Documents.”；Notes Markdown 导出后 `Documents/第一页笔记-md.zip`（349 字节）存在；历史 `2 + 2 = 4` 的 Share Result 中 Plain Text 显示 `2 + 2 = 4`，点 Share 后 Android 系统分享预览同样显示 `2 + 2 = 4`。英文菜单 Statistics / Matrices & vectors / Data table 副标题均为完整英文；360px 宽计算键盘分类栏为单行、可见标签间无重叠；Notes 显示 `1 page`，History 显示 `1 entry`。
+- 设备清理：测试新增的历史 `2 + 2 = 4` 已清空（History 显示 `0 entries`），本次生成的 CSV/PNG/ZIP 已从 Documents 删除；测试截图已从设备移除，`svc power stayon` 已关闭；设备上的 DeepSeek API Key 保留，本轮未发起云端请求。
+
 ### v1.44 第四十五轮（移除 CoMER 手写模型；已发布）
 
 - 公开下架与仓库重建：旧仓库在 2027-01-01 设为 private，删除 Pages、44 个 Release/APK、44 个旧 tag、74 个 Actions artifacts；`main` 从 `31cacfc` 重写为 `09b64fc`，原历史备份 `LeCalc-all-history.bundle` 保存在公开仓库之外。重写后第一次复开时发现 GitHub 仍保留旧提交对象（旧 SHA 可经 API 读取），于是把旧仓库改名并私有归档，新建同名公开仓库 `Lelandycrain/LeCalc`，仅推送清洗后的历史（当前 `main = 8406126`）。新公开仓库中旧 CoMER URL 返回 404、旧提交 SHA 返回 422、旧私有仓库返回 404。仓库当时 0 个 fork；已下载的旧 APK、旧 clone 和第三方镜像无法收回。

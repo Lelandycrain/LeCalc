@@ -6,10 +6,11 @@ import { MathFormula } from './MathFormula';
 import { ResultDisplay } from './ResultDisplay';
 import { useAppStore } from '../store/appStore';
 import { HISTORY_WORKSPACES, type HistoryEntry } from '../core/math/types';
-import { historyEntryToResult, formatTimestamp, HISTORY_SOURCE_LABEL } from '../core/domain/formats';
+import { historyEntryToResult, formatTimestamp, HISTORY_SOURCE_LABEL, plainInputForHistoryEntry } from '../core/domain/formats';
 import { formatBase } from '../core/domain/programmer';
 import { copyText } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
+import { isEnglish } from '../i18n/language';
 
 interface HistoryDrawerProps {
   open: boolean;
@@ -77,7 +78,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
   const isCustom = (entry: HistoryEntry) => entry.workspace === 'programmer' || entry.workspace === 'ai';
 
   return (
-    <Modal open={open} onClose={onClose} title="历史记录" variant="drawer" size="md" bodyClassName="history-drawer__body" headerExtra={<span className="modal-count">{entries.length} 条</span>}>
+    <Modal open={open} onClose={onClose} title="历史记录" variant="drawer" size="md" bodyClassName="history-drawer__body" headerExtra={<span className="modal-count">{isEnglish() ? entries.length + (entries.length === 1 ? ' entry' : ' entries') : entries.length + ' 条'}</span>}>
       <div className="history-toolbar">
         <div className="chip-row" role="tablist" aria-label="按来源筛选">
           <button type="button" role="tab" aria-selected={filter === 'all'} className={'chip ' + (filter === 'all' ? 'chip--active' : '')} onClick={() => setFilter('all')}>全部</button>
@@ -118,6 +119,7 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
         <div className="history-list">
           {entries.map(entry => {
             const result = historyEntryToResult(entry);
+            const inputPlain = plainInputForHistoryEntry(entry);
             return (
               <article className="history-item" key={entry.id}>
                 <header className="history-item__header">
@@ -157,12 +159,12 @@ export function HistoryDrawer({ open, onClose }: HistoryDrawerProps) {
                 ) : (
                   <>
                     <div className="history-item__input">
-                      <MathFormula latex={entry.inputLatex} ariaLabel={entry.inputPlain} />
+                      <MathFormula latex={entry.inputLatex} ariaLabel={inputPlain} />
                     </div>
                     <ResultDisplay
                       result={result}
                       inputLatex={entry.inputLatex}
-                      inputPlain={entry.inputPlain}
+                      inputPlain={inputPlain}
                       source={'LeCalc ' + (SOURCE_LABEL[entry.workspace] ?? '计算')}
                       useLabel="回填"
                       onUse={() => loadEntry(entry)}

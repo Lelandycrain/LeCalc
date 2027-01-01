@@ -8,7 +8,7 @@ import { FunctionTableView } from '../components/FunctionTableView';
 import { getActiveMathEditor } from '../input/mathEditorBus';
 import { sampleGraph } from '../math/client';
 import { traceCurveAtX } from '../core/math/trace';
-import { downloadBlob } from '../lib/platform';
+import { exportFile } from '../lib/platform';
 import { useAppStore, type GraphExpression, type GraphViewport } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
 import { useResolvedTheme } from '../app/theme';
@@ -457,8 +457,14 @@ export function GraphPage() {
     if (!canvas) return;
     canvas.toBlob(blob => {
       if (!blob) { showToast('图片导出失败'); return; }
-      downloadBlob('lecalc-graph.png', blob);
-      showToast('图形已保存为 PNG');
+      void exportFile('lecalc-graph.png', blob).then(outcome => {
+        showToast(
+          outcome === 'downloaded' ? '图形已保存为 PNG'
+            : outcome === 'saved' ? '已保存到 Documents。'
+              : outcome === 'shared' ? '已打开系统分享，请选择保存位置。'
+                : '导出没有完成。'
+        );
+      });
     }, 'image/png');
   };
 

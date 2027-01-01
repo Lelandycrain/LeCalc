@@ -948,12 +948,20 @@ function variablesForSystem(unknowns: string[]): string[] {
 export function inputTextFromLatex(latex: string, angleMode: AngleMode): string {
   try {
     const engine = getEngine(angleMode);
-    let expr = engine.parse(prepareLatexForParsing(latex, 'absolute'));
+    // Keep the submitted expression in the text saved to history and used by
+    // share/copy. A fully canonical parse evaluates 2+2 to 4, which used to turn
+    // the shared text "2 + 2 = 4" into "4 = 4". Only resolve implicit
+    // multiplication; the arithmetic structure and relations stay as entered.
+    // Compute Engine supports partial canonicalization at runtime; its parse()
+    // option type omits it, hence the narrow cast.
+    const parseOptions = { canonical: ['InvisibleOperator'] } as unknown as Parameters<ComputeEngine['parse']>[1];
+    let expr = engine.parse(prepareLatexForParsing(latex, 'absolute'), parseOptions);
     if (!expr.isValid) return latex;
     const json = expr.json as unknown as MathJson;
     const normalized = normalizeStyledSymbols(json);
     if (normalized !== json) expr = engine.box(normalized as never);
-    return normalizeEnginePlain(expr.toString());
+    // Non-canonical Equal serializes as "=="; history/copy text uses "=".
+    return normalizeEnginePlain(expr.toString()).replace(/\s*==\s*/g, ' = ');
   } catch {
     return latex;
   }

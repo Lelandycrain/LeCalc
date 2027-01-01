@@ -1,7 +1,7 @@
 {
   "name": "lecalc",
   "private": true,
-  "version": "1.44.0",
+  "version": "1.45.0",
   "type": "module",
   "packageManager": "pnpm@11.28.5",
   "scripts": {

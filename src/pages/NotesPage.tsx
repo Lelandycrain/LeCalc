@@ -15,10 +15,10 @@ import { extractAssignment, substituteVariables } from '../core/notes/variables'
 import { calculate, solve } from '../math/client';
 import { userFunctionsSignature } from '../core/math/userFunctions';
 import { notesLatex, notesMarkdown } from '../core/domain/formats';
-import { copyText, downloadBlob, shareFile } from '../lib/platform';
+import { copyText, exportFile, shareFile } from '../lib/platform';
 import { useAppStore, newId, type NoteBlock, type NotePage } from '../store/appStore';
 import { useToastStore } from '../store/toastStore';
-import { getLanguage } from '../i18n/language';
+import { getLanguage, isEnglish } from '../i18n/language';
 import { formatTimestamp } from '../core/domain/formats';
 
 function clonePage(page: NotePage): NotePage {
@@ -306,10 +306,13 @@ export function NotesPage() {
     setExportOpen(false);
     try {
       const blob = await buildNotesZip(kind);
-      downloadBlob(safeFileName(page.title) + '-' + kind + '.zip', blob);
-      showToast('已导出 ' + (kind === 'md' ? 'Markdown' : 'LaTeX') + ' 文档包');
+      const outcome = await exportFile(safeFileName(page.title) + '-' + kind + '.zip', blob);
+      if (outcome === 'saved') showToast('已保存到 Documents。');
+      else if (outcome === 'shared') showToast('已打开系统分享，请选择保存位置。');
+      else if (outcome === 'downloaded') showToast('已导出 ' + (kind === 'md' ? 'Markdown' : 'LaTeX') + ' 文档包');
+      else showToast('导出没有完成。');
     } catch {
-      showToast('导出没有完成');
+      showToast('导出没有完成。');
     }
   };
 
@@ -354,7 +357,7 @@ export function NotesPage() {
         </div>
         <div className="page-header__status">
           <span className="status-pill"><span className="status-pill__dot" /> 自动保存</span>
-          <span className="status-pill">{pages.length} 页</span>
+          <span className="status-pill">{isEnglish() ? pages.length + (pages.length === 1 ? ' page' : ' pages') : pages.length + ' 页'}</span>
         </div>
       </header>
 

@@ -15,6 +15,7 @@ test.describe('LeCalc core workspaces', () => {
     expect(copied).toContain('14');
     await page.getByRole('button', { name: '分享', exact: true }).click();
     await expect(page.locator('.share-sheet')).toBeVisible();
+    await expect(page.locator('.share-preview__text')).toHaveText('2 + 3 * 4 = 14');
     await page.getByRole('tab', { name: '图片卡片' }).click();
     const preview = page.locator('.share-card-image');
     await expect(preview).toBeVisible({ timeout: 15000 });
@@ -1075,6 +1076,38 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.getByLabel('Exponent n (integer)')).toHaveAttribute('placeholder', 'e.g. 2 or -3');
     await expect(page.locator('.linear-card').first()).toContainText('Power (integer exponent)');
     await expect(page.locator('.linear-card').first()).toContainText('polar forms, polar angles and arguments are shown in this mode');
+
+    // 360px English: translated menu hints, no overlapping keypad categories, singular/plural page count.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await expect(page.locator('.page--calc .science-tab')).toHaveCount(7);
+    const tabLayout = await page.evaluate(() => {
+      const tabs = [...document.querySelectorAll('.page--calc .science-tab')];
+      const boxes = tabs.map(tab => tab.getBoundingClientRect());
+      return {
+        rows: new Set(boxes.map(box => Math.round(box.top))).size,
+        overlaps: boxes.some((box, index) => index > 0 && box.left < boxes[index - 1].right - 0.5),
+        clipped: tabs.some(tab => tab.scrollWidth > tab.clientWidth + 1)
+      };
+    });
+    expect(tabLayout).toEqual({ rows: 1, overlaps: false, clipped: false });
+    await page.getByRole('button', { name: 'Open menu', exact: true }).click();
+    const englishMenu = page.getByRole('dialog');
+    await expect(englishMenu).toContainText('Data, regression, and probability distributions');
+    await expect(englishMenu).toContainText('Matrix operations and 2D/3D vectors');
+    await expect(englishMenu).toContainText('Formulas, references, and automatic recalculation');
+    await expect(englishMenu).not.toContainText('数据、回归');
+    await englishMenu.getByRole('button', { name: /^History/ }).click();
+    await expect(page.locator('.modal-count')).toHaveText('1 entry');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.modal-count')).toHaveCount(0);
+    await page.goto('/#/notes');
+    const pageCount = page.locator('.page--notes .page-header__status .status-pill').last();
+    await expect(pageCount).toHaveText('1 page');
+    await page.getByRole('button', { name: 'New note page', exact: true }).click();
+    await expect(pageCount).toHaveText('2 pages');
+    await page.setViewportSize({ width: 1280, height: 950 });
 
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');

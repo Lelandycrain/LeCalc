@@ -76,6 +76,54 @@ export function downloadBlob(filename: string, blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buffer = await blob.arrayBuffer();
+  let binary = '';
+  const bytes = new Uint8Array(buffer);
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Save an exported file (CSV, PNG, ZIP). On Android write to public Documents
+ * first; if that is not permitted, share a cache copy so the user can still
+ * pick a destination. On the web keep the browser download. Report success
+ * only after the write/share call resolved: <a download> is a no-op in an
+ * Android WebView and must not be used as the native fallback.
+ */
+export async function exportFile(filename: string, blob: Blob): Promise<'saved' | 'shared' | 'downloaded' | 'failed'> {
+  if (isNative()) {
+    let data: string;
+    try {
+      data = await blobToBase64(blob);
+    } catch {
+      return 'failed';
+    }
+    try {
+      await Filesystem.writeFile({ path: filename, data, directory: Directory.Documents, recursive: true });
+      return 'saved';
+    } catch {
+      // Android 10 and older may not allow public Documents; fall back to sharing a cache file.
+    }
+    try {
+      const written = await Filesystem.writeFile({ path: filename, data, directory: Directory.Cache });
+      await Share.share({ title: filename, files: [written.uri], dialogTitle: filename });
+      return 'shared';
+    } catch {
+      return 'failed';
+    }
+  }
+  try {
+    downloadBlob(filename, blob);
+    return 'downloaded';
+  } catch {
+    return 'failed';
+  }
+}
+
 function dataUrlToBase64(dataUrl: string): string {
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
@@ -148,14 +196,7 @@ export async function saveImageFile(dataUrl: string, filename: string): Promise<
 export async function shareFile(filename: string, blob: Blob, title: string): Promise<'shared' | 'downloaded' | 'failed'> {
   try {
     if (isNative()) {
-      const buffer = await blob.arrayBuffer();
-      let binary = '';
-      const bytes = new Uint8Array(buffer);
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-      }
-      const written = await Filesystem.writeFile({ path: filename, data: btoa(binary), directory: Directory.Cache });
+      const written = await Filesystem.writeFile({ path: filename, data: await blobToBase64(blob), directory: Directory.Cache });
       await Share.share({ title, files: [written.uri], dialogTitle: title });
       return 'shared';
     }

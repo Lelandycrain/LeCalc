@@ -1487,6 +1487,12 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
   .science-tab, .second-toggle { padding-left: 4px; padding-right: 4px; font-size: 0.68rem; }
   .science-tab { width: 100%; }
   .page--calc .science-tab, .page--calc .second-toggle { padding-left: 4px; padding-right: 4px; font-size: 0.68rem; }
+  /* English category names (Logarithms, Powers & Roots, Calculus) are wider
+     than a four-column cell and used to overlap their neighbours. Keep the
+     deck one row tall and scroll sideways, as the landscape layout does. */
+  html[lang='en'] .science-tabs__scroll { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html[lang='en'] .science-tabs__scroll::-webkit-scrollbar { display: none; }
+  html[lang='en'] .science-tab { width: auto; flex: 0 0 auto; }
 }
 
 /* v1.21: function tables, ratio tool and scientific constants library */

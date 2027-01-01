@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardPaste, Copy, Eraser, Redo2, RefreshCw, Sheet, Trash2, Undo2 } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { Modal } from '../components/Modal';
-import { copyText, downloadBlob } from '../lib/platform';
+import { copyText, exportFile } from '../lib/platform';
 import { displayExponent, formatNumber } from '../core/math/format';
 import {
   MAX_TABLE_COLUMNS,
@@ -127,11 +127,16 @@ export function DataTablePage() {
       setPasteFileError('无法读取文件。');
     }
   };
-  const exportCsv = () => {
+  const exportCsv = async () => {
     if (usedRange.rows === 0 || usedRange.cols === 0) return;
     const csv = serializeTableRange(dataTable.cells, usedRange.startRow, usedRange.startCol, usedRange.rows, usedRange.cols, ',');
-    downloadBlob('lecalc-table.csv', new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-    setNotice('已导出 CSV。');
+    const outcome = await exportFile('lecalc-table.csv', new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    setNotice(
+      outcome === 'downloaded' ? '已导出 CSV。'
+        : outcome === 'saved' ? '已保存到 Documents。'
+          : outcome === 'shared' ? '已打开系统分享，请选择保存位置。'
+            : '导出没有完成。'
+    );
   };
   const applyBatchPaste = () => {
     if (!pasteOutcome?.ok) return;
@@ -222,7 +227,7 @@ export function DataTablePage() {
           <button type="button" className="button button--secondary" onClick={paste} disabled={!dataTable.clipboard}><ClipboardPaste size={15} /> 粘贴</button>
           <button type="button" className="button button--secondary" onClick={openBatchPaste}><ClipboardPaste size={15} /> 批量粘贴</button>
           <button type="button" className="button button--secondary" onClick={() => void copyUsedRange()} disabled={usedRange.rows === 0}><Copy size={15} /> 复制已用区域</button>
-          <button type="button" className="button button--secondary" onClick={exportCsv} disabled={usedRange.rows === 0}><Copy size={15} /> 导出 CSV</button>
+<button type="button" className="button button--secondary" onClick={() => void exportCsv()} disabled={usedRange.rows === 0}><Copy size={15} /> 导出 CSV</button>
           <button type="button" className="button button--secondary" onClick={() => applyCell('', false)}><Eraser size={15} /> 清空当前</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createEmptyDataTable(), clipboard: null, selection: null }); }}><Trash2 size={15} /> 清空表格</button>
           <button type="button" className="button button--secondary" onClick={() => { recordHistory(); updateDataTable({ cells: createSampleDataTable(), selectedRow: 0, selectedCol: 0, clipboard: null, selection: null }); }}><RefreshCw size={15} /> 填入示例</button>
