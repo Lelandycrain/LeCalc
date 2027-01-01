@@ -462,7 +462,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 ### v1.36 第三十七轮
 
 - `pnpm verify:all --rounds=2`：`VERIFY_ALL_PASSED rounds=2 offline=true`（端口 19228）；typecheck、173 项单元测试、构建、49 项 Playwright × 2、布局 360 项与离线/模型验证全部通过。
-- 单元 173 项；Playwright 49 项；截图 17 张；Android 本地 clean 构建 `LeCalc-1.36.apk` 147,668,399 字节（SHA-256 `7FC43C31443214B5F3DADB4DF938B3CCCCE864FB4F661B9F285E9ECE35DAA15A`）、AAB 148,184,068 字节（SHA-256 `6BF00C765BDE5C6409FF839A96E2571D0F239C5FAFDD225CCF5A0414B417ED98`）；相对 v1.35 增加 1,060 字节；CI/Release 待标签后补充。
+- 单元 173 项；Playwright 49 项；截图 17 张；Android 本地 clean 构建 `LeCalc-1.36.apk` 147,668,399 字节（SHA-256 `7FC43C31443214B5F3DADB4DF938B3CCCCE864FB4F661B9F285E9ECE35DAA15A`）、AAB 148,184,068 字节（SHA-256 `6BF00C765BDE5C6409FF839A96E2571D0F239C5FAFDD225CCF5A0414B417ED98`）；相对 v1.35 增加 1,060 字节；CI/Release：`v1.36` 标签（commit `12fe147`）run 53080807054 全步骤成功，发布 [Release v1.36](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.36)，附件 `LeCalc-1.36.apk` 147,668,391 字节，SHA-256 `a9620d9a021a6ec8f62ca26b494d56b3db51aa3c611bdf4a3264bbd100194e1b`（本地 147,668,399 字节，差 8 字节）；Pages run 53080793088 成功，线上主 JS `assets/index-Bhz5XbjM.js`。
 
 ### v1.35 第三十六轮
 
