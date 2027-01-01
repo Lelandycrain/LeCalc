@@ -2169,5 +2169,17 @@
   "工程": "Engineering",
   "精确值": "Exact value",
   "；天文单位与光年采用 IAU 2012 定义。": "; the astronomical unit and light year use the IAU 2012 definitions.",
-  "LeCalc v1.35 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.35 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
+  "当前预设用于文字题；图片题请改用支持视觉的模型或兼容服务。": "The current preset is for text problems; for images, switch to a vision-capable model or a compatible relay.",
+  "图片题请选择支持视觉的模型（如 gpt-4o、gpt-4.1 系列）。": "For images, choose a vision-capable model (for example the gpt-4o or gpt-4.1 families).",
+  "图片题请选择带 vl 的模型（如 qwen-vl-max）。": "For images, choose a model with vl (for example qwen-vl-max).",
+  "图片题请选择带 vision 的模型。": "For images, choose a model with vision.",
+  "图片题请选择带 4v 的模型。": "For images, choose a model with 4v.",
+  "所选 Gemini 模型通常支持图片，仍以服务商文档为准。": "The selected Gemini model usually supports images; confirm with the provider documentation.",
+  "所选 Claude 模型通常支持图片，仍以服务商文档为准。": "The selected Claude model usually supports images; confirm with the provider documentation.",
+  "图片与 CORS 支持取决于兼容服务或中转，请以服务端为准。": "Image and CORS support depend on the compatible service or relay.",
+  "模型名看起来支持图片输入": "The model name looks image-capable",
+  "模型名看起来不支持图片输入": "The model name looks like it does not support images",
+  "无法仅凭模型名确认图片支持": "Cannot confirm image support from the model name alone",
+  "当前服务可能不支持图片输入（": "The current service may not support image input (",
+  "LeCalc v1.36 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描和手写识别在本机 ONNX 模型上运行。": "LeCalc v1.36 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning and handwriting recognition run on local ONNX models."
 }

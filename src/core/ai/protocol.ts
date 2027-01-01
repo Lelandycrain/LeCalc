@@ -221,6 +221,9 @@ export function timeoutMessage(timeoutMs: number): string {
 export function httpErrorMessage(status: number, detail: string): string {
   const clean = detail ? String(detail).slice(0, 300) : '';
   const tail = clean ? ' 详情：' + clean : '';
+  if (clean && /(image|vision|multimodal|图片|图像|视觉)/i.test(clean) && /(unsupported|not support|does not support|invalid|不支持|无法)/i.test(clean)) {
+    return '当前服务可能不支持图片输入（' + status + '）：请更换支持视觉的模型或仅发送文字。' + tail;
+  }
   if (status === 401) return '认证失败（401）：API Key 无效或已过期。' + tail;
   if (status === 402) return '额度不足（402）：请检查服务商余额或套餐。' + tail;
   if (status === 403) return '无权限（403）：当前 Key 或模型无权访问，或所在地区受限。' + tail;

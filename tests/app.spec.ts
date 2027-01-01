@@ -1124,6 +1124,7 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.ai-model-chip')).toHaveText(['deepseek-chat', 'deepseek-reasoner']);
     await expect(page.locator('.ai-ready')).toContainText('尚未配置');
     await expect(page.locator('.ai-ready')).toContainText('填写 API Key');
+    await expect(page.locator('.ai-settings')).toContainText('当前预设用于文字题');
 
     // Switching away and back restores the preset model instead of leaving it blank.
     await page.getByLabel('服务商预设').selectOption('custom');

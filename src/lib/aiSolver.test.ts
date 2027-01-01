@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_PROVIDER_PRESETS, DEFAULT_AI_SETTINGS, askAi, askAiStream, parseAiSolution, testAiConnection, type AiSettings } from './aiSolver';
+import { AI_PROVIDER_PRESETS, DEFAULT_AI_SETTINGS, aiModelImageSupport, askAi, askAiStream, parseAiSolution, testAiConnection, type AiSettings } from './aiSolver';
+import { httpErrorMessage } from '../core/ai/protocol';
 
 const base: AiSettings = { provider: 'custom', protocol: 'openai', baseUrl: 'https://example.test/v1', model: 'vision-model', apiKey: 'sk-test' };
 const reply = { title: '一元二次方程', approach: '用求根公式。', steps: [{ title: '计算判别式', detail: '先算 Δ。' }], answer: 'x = 2 或 x = 3', answerLatex: 'x=2,\\ x=3', caveats: [] };
@@ -160,5 +161,17 @@ describe('cloud AI client', () => {
   it('maps 401 responses to a friendly API key message', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, statusText: 'Unauthorized', text: async () => JSON.stringify({ error: { message: 'invalid key' } }) })));
     await expect(askAi(base, { text: '求解' })).rejects.toThrow('认证失败（401）');
+  });
+});
+
+describe('AI image capability guidance', () => {
+  it('classifies model image support from names and provider presets', () => {
+    expect(aiModelImageSupport({ ...base, provider: 'custom', model: 'vision-model' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'deepseek', model: 'deepseek-flash' })).toBe('unlikely');
+    expect(aiModelImageSupport({ ...base, provider: 'qwen', model: 'qwen-vl-max' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'gemini', model: 'gemini-2.5-flash' })).toBe('likely');
+    expect(aiModelImageSupport({ ...base, provider: 'custom', model: 'some-model' })).toBe('unclear');
+    expect(httpErrorMessage(400, 'image input is not supported by this model')).toContain('可能不支持图片输入');
+    expect(httpErrorMessage(401, 'invalid api key')).toContain('认证失败');
   });
 });

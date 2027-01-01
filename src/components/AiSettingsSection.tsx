@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { AlertCircle, Check, KeyRound, LoaderCircle, Trash2 } from 'lucide-react';
-import { AI_PROVIDER_PRESETS, aiIsConfigured, aiProviderLabel, testAiConnection, type AiProtocol } from '../lib/aiSolver';
+import { AI_PROVIDER_PRESETS, aiIsConfigured, aiModelImageSupportText, aiProviderImageGuidance, aiProviderLabel, testAiConnection, type AiProtocol } from '../lib/aiSolver';
 import { useAppStore } from '../store/appStore';
 
 interface AiSettingsSectionProps {
@@ -91,6 +91,7 @@ export function AiSettingsSection({ compact = false }: AiSettingsSectionProps) {
           </div>
         )}
       </div>
+      <p className="ai-hint"><span>{aiModelImageSupportText(ai)}</span> <span>{aiProviderImageGuidance(ai)}</span></p>
       <div className="ai-field">
         <label>
           <span>API Key</span>

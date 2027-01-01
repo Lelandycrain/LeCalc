@@ -16,7 +16,7 @@ import {
 } from '../core/ai/protocol';
 
 export type { AiInput, AiProtocol, AiProviderPreset, AiResult, AiSettings, AiSolution, AiStep } from '../core/ai/types';
-export { AI_PROVIDER_PRESETS, DEFAULT_AI_SETTINGS, aiIsConfigured, aiProviderLabel } from '../core/ai/config';
+export { AI_PROVIDER_PRESETS, DEFAULT_AI_SETTINGS, aiIsConfigured, aiModelImageSupport, aiModelImageSupportText, aiProviderImageGuidance, aiProviderLabel } from '../core/ai/config';
 export { parseAiSolution } from '../core/ai/protocol';
 
 export interface AiRequestOptions {

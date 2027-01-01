@@ -5,7 +5,7 @@ import { MathFormula } from '../components/MathFormula';
 import { Modal } from '../components/Modal';
 import { SolutionThinking } from '../components/SolutionThinking';
 import { AiSettingsSection } from '../components/AiSettingsSection';
-import { askAiStream, aiIsConfigured, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
+import { askAiStream, aiIsConfigured, aiModelImageSupportText, aiProviderImageGuidance, aiProviderLabel, type AiResult, type AiSolution } from '../lib/aiSolver';
 import { prepareAiImage, type PreparedAiImage } from '../lib/aiImage';
 import { ScanPanel } from '../input/ScanPanel';
 import type { SolutionGuide } from '../core/math/solutionGuide';
@@ -305,6 +305,7 @@ export function CloudAiPage() {
             <li><strong>地址：</strong>{targetHost}</li>
             <li><strong>题目：</strong>{contentSummary}</li>
           </ul>
+          {image && <p className="panel-hint"><span>{aiModelImageSupportText(ai)}</span> <span>{aiProviderImageGuidance(ai)}</span></p>}
           <p>确认后会使用你的 API Key 发起请求并可能产生费用，题目内容受该服务商的隐私政策约束。取消则什么都不发送。</p>
         </div>
       </Modal>
