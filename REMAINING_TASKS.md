@@ -450,7 +450,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 离线：预缓存 184 项、两套模型、断网重算通过，无 pageerror。
 - 截图：使用 v1.33 构建重拍全部 17 张，页脚版本为 v1.33。
 - Android 本地 clean 构建：`LeCalc-1.33.apk` 147,666,779 字节（SHA-256 `D73320B677E0C856D461DE6742C3C9056A60B25C60E06F702C00210DB3A5B610`）；AAB 148,182,452 字节（SHA-256 `539D07A1318BE5542A8A61A334A6F94E6F957CAD78B3E8119138EEBCA4CEED12`）；`apksigner` v2 通过；`aapt2` versionCode 34 / versionName 1.33；权限仍为 INTERNET/CAMERA/VIBRATE；模型 12 项、字体 16.42 MB 未变；相对 v1.32 增加 964 字节。
-- CI/Release：待推送 `v1.33` 标签后补充。
+- CI/Release：`v1.33` 标签（commit `7e71870`）run 53074722106 全步骤成功，发布 [Release v1.33](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.33)，附件 `LeCalc-1.33.apk` 147,666,767 字节，SHA-256 `ceb93113ed7aac57ea52dc04f878c271241e7a35f551e0fadc8677f9a0c30a50`（本地 147,666,779 字节，差 12 字节）；Pages run 53074708397 成功，线上主 JS `assets/index-Dy5t5iJ7.js` 含 `LeCalc v1.33`。
 
 ### v1.32 第三十三轮
 
