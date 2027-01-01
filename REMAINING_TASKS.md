@@ -462,7 +462,7 @@ LeCalc 已覆盖或超过的部分：书写计算/分数/幂根/对数/三角、
 - 响应式 360 项通过；离线预缓存 184 项与两套模型通过。
 - 截图：v1.35 构建重拍全部 17 张。
 - Android 本地 clean 构建：`LeCalc-1.35.apk` 147,667,339 字节（SHA-256 `007AAAF43A485540486978506CC6FFFAC31FD3CF296E5832CD5990D0EE557540`）；AAB 148,183,025 字节（SHA-256 `EFF7AF5127891343D659CFADCF7B561D1A04D9D3B9C7C7FFC269C0D0C6212C8C`）；`apksigner` v2、aapt2 versionCode 36 / versionName 1.35；模型/字体未变；相对 v1.34 增加 56 字节。
-- CI/Release：待推送 `v1.35` 标签后补充。
+- CI/Release：`v1.35` 标签（commit `fe51752`）run 53078883087 全步骤成功，发布 [Release v1.35](https://github.com/Lelandycrain/LeCalc/releases/tag/v1.35)，附件 `LeCalc-1.35.apk` 147,667,331 字节，SHA-256 `b265b2690317cd33d691ba7d93b0f80ccb2d265c51fffa7d068098c2ba6a5068`（本地 147,667,339 字节，差 8 字节）；Pages run 53078870398 成功。
 
 ### v1.34 第三十五轮
 
