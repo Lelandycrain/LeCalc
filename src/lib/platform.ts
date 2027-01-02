@@ -1,10 +1,26 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Clipboard } from '@capacitor/clipboard';
 import { Share } from '@capacitor/share';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
+interface ShareTargetsPlugin {
+  hasShareTarget(options: { mimeType: string }): Promise<{ value: boolean }>;
+}
+
+const ShareTargets = registerPlugin<ShareTargetsPlugin>('ShareTargets');
+
 export const isNative = () => Capacitor.isNativePlatform();
+
+async function hasNativeShareTarget(mimeType: string): Promise<boolean> {
+  try {
+    const result = await ShareTargets.hasShareTarget({ mimeType });
+    return result.value !== false;
+  } catch {
+    // If the helper is unavailable, let the platform share UI make the final decision.
+    return true;
+  }
+}
 
 function hasNavigatorShare(): boolean {
   return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -78,13 +94,16 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 export async function shareText(payload: { title?: string; text: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
-  try {
-    if (isNative()) {
+  if (isNative()) {
+    if (!(await hasNativeShareTarget('text/plain'))) {
+      return (await copyText(payload.text)) ? 'copied' : 'failed';
+    }
+    try {
       await Share.share({ title: payload.title, text: payload.text, dialogTitle: payload.title });
       return 'shared';
+    } catch (error) {
+      if (isShareCancel(error)) return 'cancelled';
     }
-  } catch (error) {
-    if (isShareCancel(error)) return 'cancelled';
   }
   try {
     if (hasNavigatorShare()) {

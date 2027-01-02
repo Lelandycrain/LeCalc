@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, ClipboardPaste, ImagePlus, LoaderCircle, MonitorUp, ScanLine, SplitSquareHorizontal, Trash2, Wand2 } from 'lucide-react';
 import { Modal } from '../components/Modal';
 import { MathFormula } from '../components/MathFormula';
-import { assetUrl } from '../lib/platform';
+import { Camera as DeviceCamera } from '@capacitor/camera';
+import { assetUrl, isNative } from '../lib/platform';
 import { useToastStore } from '../store/toastStore';
 import { canCaptureScreen, canReadClipboardImage, captureScreenImage, readClipboardImage } from '../lib/screenCapture';
 import { newId } from '../store/appStore';
@@ -368,6 +369,30 @@ export function ScanPanel({ open, onClose, onInsert, mode = 'formula', onUseImag
     if (!chosen) return;
     void loadChosenFile(chosen);
   };
+
+  const explainCameraUnavailable = async () => {
+    let message = '没有选择图片。可以重试“拍照”，或改用“从相册 / 文件选择”。';
+    if (isNative()) {
+      try {
+        const permission = await DeviceCamera.checkPermissions();
+        if (permission.camera !== 'granted') {
+          message = '没有获得相机权限。请在系统设置中允许 LeCalc 使用相机后重试，或改用“从相册 / 文件选择”。';
+        }
+      } catch {
+        // Keep the generic message when the native permission state cannot be read.
+      }
+    }
+    toast(message);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const input = cameraRef.current;
+    if (!input) return;
+    const onCancel = () => void explainCameraUnavailable();
+    input.addEventListener('cancel', onCancel);
+    return () => input.removeEventListener('cancel', onCancel);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

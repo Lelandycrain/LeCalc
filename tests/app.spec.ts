@@ -312,6 +312,18 @@ test.describe('LeCalc core workspaces', () => {
     await expect.poll(async () => field.evaluate((el: any) => el.getValue('latex')), { timeout: 10000 }).toContain('x');
   });
 
+  test('cancelling the scan camera gives feedback', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.getByRole('button', { name: '扫描输入', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('扫描公式');
+    await dialog.locator('input[type=file][capture="environment"]').evaluate((el) => {
+      el.dispatchEvent(new Event('cancel', { bubbles: true }));
+    });
+    await expect(page.locator('.toast')).toContainText('没有选择图片');
+  });
+
   test('settings lists only the scanning model pack', async ({ page }) => {
     await page.goto('/#/calc');
     await page.getByRole('button', { name: '设置', exact: true }).first().click();

@@ -143,7 +143,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <Info size={18} />
           <div>
             <strong>关于 LeCalc</strong>
-      <p>LeCalc v1.50 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。</p>
+      <p>LeCalc v1.51 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。</p>
           </div>
         </div>
       </section>

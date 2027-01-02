@@ -215,7 +215,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、ONNX Runtime 与小型
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 v1.50 为 `LeCalc-1.50.apk`）；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk`（当前为 `LeCalc-1.50-debug.apk`），不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 v1.51 为 `LeCalc-1.51.apk`）；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk`（当前为 `LeCalc-1.51-debug.apk`），不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 > 说明：`pnpm cap:sync` 会先清空生成的 `android/app/src/main/assets/public` 与 `android/app/build/intermediates/assets`，再把 `dist` 里的扫描模型同步进 Android assets；`android/app/src/main/assets/public/models` 应只有 `pix2text-mfr-1.5` 与 `NOTICE.md`。v1.1 尝试过的 Android 模型按需下载已撤回。
 

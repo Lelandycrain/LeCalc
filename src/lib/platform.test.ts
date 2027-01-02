@@ -3,12 +3,16 @@ import { Blob as NodeBlob } from 'node:buffer';
 
 const mocks = vi.hoisted(() => ({
   native: { value: false },
+  shareTargets: vi.fn(),
   writeFile: vi.fn(),
   share: vi.fn(),
   clipboardWrite: vi.fn()
 }));
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => mocks.native.value } }));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => mocks.native.value },
+  registerPlugin: () => ({ hasShareTarget: (...args: unknown[]) => mocks.shareTargets(...args) })
+}));
 vi.mock('@capacitor/filesystem', () => ({
   Filesystem: { writeFile: (...args: unknown[]) => mocks.writeFile(...args) },
   Directory: { Documents: 'DOCUMENTS', Cache: 'CACHE' }
@@ -76,6 +80,8 @@ describe('shareText', () => {
   beforeEach(() => {
     mocks.native.value = false;
     mocks.share.mockReset();
+    mocks.shareTargets.mockReset();
+    mocks.shareTargets.mockResolvedValue({ value: true });
     mocks.clipboardWrite.mockReset();
     mocks.clipboardWrite.mockResolvedValue(undefined);
     Reflect.deleteProperty(navigator, 'share');
@@ -125,11 +131,28 @@ describe('shareText', () => {
     expect(mocks.clipboardWrite).not.toHaveBeenCalled();
   });
 
+  it('copies when no native share target exists', async () => {
+    mocks.native.value = true;
+    mocks.shareTargets.mockResolvedValue({ value: false });
+    await expect(shareText({ title: 'LeCalc', text: '1 + 2 = 3' })).resolves.toBe('copied');
+    expect(mocks.shareTargets).toHaveBeenCalledWith({ mimeType: 'text/plain' });
+    expect(mocks.share).not.toHaveBeenCalled();
+    expect(mocks.clipboardWrite).toHaveBeenCalledWith({ string: '1 + 2 = 3' });
+  });
+
   it('copies when the native share plugin rejects for a non-cancel reason', async () => {
     mocks.native.value = true;
     mocks.share.mockRejectedValue(new Error('sharing unavailable'));
     await expect(shareText({ title: 'LeCalc', text: '1 + 2 = 3' })).resolves.toBe('copied');
     expect(mocks.clipboardWrite).toHaveBeenCalledWith({ string: '1 + 2 = 3' });
+  });
+
+  it('still tries native sharing when the target check is unavailable', async () => {
+    mocks.native.value = true;
+    mocks.shareTargets.mockRejectedValue(new Error('ShareTargets unavailable'));
+    mocks.share.mockResolvedValue(undefined);
+    await expect(shareText({ title: 'LeCalc', text: '1 + 2 = 3' })).resolves.toBe('shared');
+    expect(mocks.share).toHaveBeenCalledWith({ title: 'LeCalc', text: '1 + 2 = 3', dialogTitle: 'LeCalc' });
   });
 });
 
