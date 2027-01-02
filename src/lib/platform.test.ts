@@ -14,7 +14,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Directory: { Documents: 'DOCUMENTS', Cache: 'CACHE' }
 }));
 vi.mock('@capacitor/share', () => ({ Share: { share: (...args: unknown[]) => mocks.share(...args) } }));
-vi.mock('@capacitor/clipboard', () => ({ Clipboard: { write: vi.fn() } }));
+vi.mock('@capacitor/clipboard', () => ({ Clipboard: { write: (...args: unknown[]) => mocks.clipboardWrite(...args) } }));
 vi.mock('@capacitor/haptics', () => ({ Haptics: { impact: vi.fn() }, ImpactStyle: { Light: 'LIGHT' } }));
 
 import { canShareImageFile, canShareText, exportFile, isWeChatMobileBrowser, shareImage, shareText } from './platform';
@@ -123,6 +123,13 @@ describe('shareText', () => {
     mocks.share.mockRejectedValue(new Error('Share canceled'));
     await expect(shareText({ text: '1 + 2 = 3' })).resolves.toBe('cancelled');
     expect(mocks.clipboardWrite).not.toHaveBeenCalled();
+  });
+
+  it('copies when the native share plugin rejects for a non-cancel reason', async () => {
+    mocks.native.value = true;
+    mocks.share.mockRejectedValue(new Error('sharing unavailable'));
+    await expect(shareText({ title: 'LeCalc', text: '1 + 2 = 3' })).resolves.toBe('copied');
+    expect(mocks.clipboardWrite).toHaveBeenCalledWith({ string: '1 + 2 = 3' });
   });
 });
 
