@@ -23,6 +23,9 @@
 - **真机复现（v1.48，vivo Y50 5G / Android 15，微信内置浏览器）**：输入 `5\cdot3` 结果为 `15`，纯文本预览为 `5 * 3 = 15`，LaTeX 预览为 `5\cdot3 = 15`，数据完整；切到“图片卡片”后，生成的分享图却只显示“5 ·”，末尾“3”消失。同一聊天中此前另一张 `5×3` 图片正常，说明是间歇性渲染/截图问题，而非输入或结果丢失；桌面 Chrome 在相同 360px 视口下能正常生成，进一步指向微信 WebView 的布局/字体时序。
 - **根因与修复**：KaTeX 0.19 会把带二元运算符的表达式拆成多个 inline-block `.katex-base`；分享卡片的 `.share-card__expression` 原先按内容收缩宽度，截图时可能早于 KaTeX 字体与布局稳定，微信 WebView 在重新嵌入字体后最后一片段落到窄容器外被裁掉。修复为公式容器占满卡片内容宽度、用 flex 的 `margin:auto` 居中、`white-space:nowrap` 防止 `.katex-base` 换行，长公式仍可横向滚动；结果行同样改为满宽/不换行。`makeImage` 在调用 html-to-image 前等待 `KaTeX_Main`/`KaTeX_Math`/`KaTeX_AMS` 字体与两帧布局（最多 2 秒）。
 - **测试**：新增 Playwright 回归用例，把 80ms 的图片生成定时器延后，检查原始卡片的公式容器宽度不小于卡片内容宽度的 90%、所有 `.katex-base` 位于同一行且在容器内，随后仍生成图片。`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 56959）：206 项单元（26 文件）、59 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。另将 Vitest 单测超时统一设为 15 秒，避免冷启动重计算用例假失败。
+- **真机复测（v1.49，2027-01-02）**：vivo Y50 5G（Android 15）微信内置浏览器通过页面“立即更新”加载 v1.49（菜单页脚确认）。重新输入 `5\cdot3` 得 `15`，生成的分享图完整显示“5 · 3”，末尾 3 不再丢失；同类 `2+3 = 5`、`12/4 = 3` 的分享图也都完整。测试后清空输入与历史（0 条），删除临时文件，关闭屏幕常亮；Android 端覆盖安装 v1.49（versionCode 50）。
+- **发布**：`v1.49` tag 位于 commit `d7a307a`；Release workflow run `53263442488` 成功，官方附件 `LeCalc-1.49.apk` 144,215,156 字节（GitHub asset digest `sha256:3f4436e3fe1e4cf180b4dabaa422c87d38ea97cba51647059a57047c1b471075`；本地 clean 构建同大小、SHA-256 `A0D135BFB70E2019202AAB8FBB1141E74742974A82C1458771EDC53C9A14C47B`）；Pages workflow run `53262105099` 成功，公开站点返回 200（主 JS `assets/index-DTkVIiZl.js`）。
+
 ### v1.48 第四十九轮（修复手机网页版分享回退与微信内图片保存提示）
 
 - **根因（真机复现）**：vivo Y50 5G（Android 15）的微信内置浏览器没有 `navigator.share`，结果卡片“分享”只能退回复制；v1.47 点击底部“分享”后仅弹短提示“此设备不能唤起分享，内容已复制”。剪贴板实际成功（把内容粘贴到 Chrome 地址栏核对），但界面仍保留看起来可用的“分享”按钮，用户不知道下一步；微信还拦截 `<a download>`，旧版“保存图片”只得到微信提示“可在浏览器打开此网页来下载文件”，应用却提示“图片已保存到下载”。
