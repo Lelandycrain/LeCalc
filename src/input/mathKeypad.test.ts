@@ -58,6 +58,11 @@ describe('math keypad template health', () => {
     expect(relationKeys(false).map(key => key.aria)).toEqual(['小于', '大于', '小于等于', '大于等于', '不等于', '趋于']);
   });
 
+  it('separates the definite-integral integrand from its differential', () => {
+    const definite = calculusKeys.find(key => key.aria === '定积分');
+    expect(definite?.latex).toBe('\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}\\,dx');
+  });
+
   it('uses only supported inverse and hyperbolic commands', () => {
     const latex = trigKeys(true).map(key => key.latex ?? '').join(' ');
     expect(latex).toContain('\\operatorname{arccot}');

@@ -2100,3 +2100,25 @@ test.describe('mobile WeChat share fallback', () => {
     await expect(page.getByRole('button', { name: '保存图片' })).toHaveCount(0);
   });
 });
+
+test.describe('definite integral from the keypad', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  test('keeps the differential separate and evaluates', async ({ page }) => {
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    await page.locator('math-field').first().click();
+    await page.getByRole('tab', { name: '微积分', exact: true }).click();
+    await page.locator('.science-grid').getByRole('button', { name: '定积分', exact: true }).click();
+    await page.keyboard.type('1');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('5');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('x^2');
+    const latex = await page.locator('math-field').first().evaluate((el: any) => el.value);
+    expect(latex).toContain('\\,dx');
+    await page.getByRole('button', { name: '等于', exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('41.333333333333', { timeout: 8000 });
+    await expect(page.locator('.error-banner')).toHaveCount(0);
+  });
+});

@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-02（v1.49）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-02（v1.50）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,12 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.50 第五十一轮（修复定积分键盘模板与 dx 之间缺少分隔）
+
+- **复现**：用“微积分 → 定积分”键盘模板填入 `1`、`5`、`x^2` 后，MathLive 把单个数字指数序列化为不带花括号的 `x^2`，模板末尾直接跟 `dx`，实际得到 `\int_{1}^{5}x^2dx`；网页、微信网页与共用同一 Web 资源的 Android 端都会报“无法识别这个数学表达式”。对照验证 `\int_{1}^{5}x^{2}dx`、`\int_{1}^{5}x^2\,dx`、`\int_{1}^{5} x^2 dx` 均可算出 `124/3`（`41.333333333333`），确认是模板没有分隔符，不是引擎或数据丢失。
+- **修复**：`keypadLayout.ts` 的定积分模板改为 `\int_{\placeholder{}}^{\placeholder{}}\placeholder{}\,dx`，与不定积分模板一致，在积分体和微分之间插入细空格；填充后 MathLive 实际序列化为 `\int_1^5x^2\,dx`，可正常解析和求值。原有无空格的手动输入形态未改动；本次修复覆盖键盘模板路径。
+- **测试**：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 54089）：207 项单元（26 文件）、60 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。新增 1 项单元断言检查定积分模板含 `\,dx`，1 项核心求值断言 `124/3`，以及 1 项 360px Playwright 用例：点“定积分”模板，输入 `1`、`5`、`x^2`，检查实际 LaTeX 含 `\,dx`，点等号得到 `41.333333333333` 且无错误横幅。
 
 ### v1.49 第五十轮（修复微信分享图片丢失表达式末尾字符）
 

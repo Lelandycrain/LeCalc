@@ -77,7 +77,7 @@ export const calculusKeys: FunctionKey[] = [
   fnKey('d/dx', '\\frac{d}{dx}\\left(\\placeholder{}\\right)', '求导'),
   fnKey('d/d□', '\\frac{d}{d\\placeholder{}}(\\placeholder{})', '求导（自定义变量）'),
   fnKey('∫ 不定', '\\int\\placeholder{}\\,dx', '不定积分'),
-  fnKey('∫ 定', '\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}dx', '定积分'),
+  fnKey('∫ 定', '\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}\\,dx', '定积分'),
   fnKey('lim', '\\lim_{x\\to\\placeholder{}}\\left(\\placeholder{}\\right)', '极限'),
   { id: 'sum', label: 'Σ', latex: '\\sum_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '求和' },
   { id: 'product', label: 'Π', latex: '\\prod_{k=1}^{\\placeholder{}}\\left(\\placeholder{}\\right)', template: true, aria: '连乘' }

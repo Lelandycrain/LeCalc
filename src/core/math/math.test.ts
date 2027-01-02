@@ -139,6 +139,9 @@ describe('numeric calculation', () => {
     ]) expect(calc(latex).exactPlain, latex).toBe('511/3');
     expect(calc('\\int_0^1 x^2 \\text{d}x').exactPlain).toBe('1/3');
     expect(calc('\\int_0^1 x^2 \\mbox{d}x').exactPlain).toBe('1/3');
+    // MathLive serializes the keypad's squared placeholder as x^2; the
+    // definite-integral template must separate it from the dx template.
+    expect(calc('\\int_{1}^{5} x^2\\,dx').exactPlain).toBe('124/3');
     const triple = calc('\\int_0^1 \\operatorname{d}x \\int_0^{(1-x)/2} \\operatorname{d}y \\int_0^{1-x-2y} z \\operatorname{d}z');
     expect(triple.exactPlain.replace(/\\s/g, '')).toBe('1/48');
   });
