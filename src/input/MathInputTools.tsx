@@ -40,10 +40,15 @@ export function MathInputTools({ compact = false, className = '', onKeyboard, ke
     setTool(next);
   };
 
-  const insertFormula = (latex: string) => {
+  const insertFormula = (latex: string, replace = false) => {
     const editor = getActiveMathEditor();
     if (!editor) {
       showToast('没有找到正在编辑的数学输入框');
+      return;
+    }
+    if (replace) {
+      editor.setLatex(latex);
+      showToast('已替换为识别结果，可继续修改');
       return;
     }
     editor.insert(latex, 'after');
@@ -83,7 +88,7 @@ export function MathInputTools({ compact = false, className = '', onKeyboard, ke
           <Atom size={16} /><span className="input-tool__label">常数</span>
         </button>
       </div>
-      {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
+      {tool === 'scan' && <ScanPanel open onClose={() => setTool(null)} onInsert={latex => insertFormula(latex, true)} />}
       {tool === 'latex' && <LatexPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'constants' && <ScientificConstantsPanel open onClose={() => setTool(null)} onInsert={insertFormula} />}
       {tool === 'functions' && (

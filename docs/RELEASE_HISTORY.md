@@ -4,6 +4,15 @@
 
 ## 各版本验证结果
 
+### v1.47 第四十八轮（修复 OCR 微分写法的定积分解析与扫描追加；已发布）
+
+- 修复：`stripSizeCommands` 归一化 `\operatorname{d}` / `\operatorname*{d}` / `\operatorname d` / `\mathrm d` / `\textnormal{d}` / `\text{d}` / `\mbox{d}` / `{\rm d}` / `\mathbf{d}` 等微分写法（仅当后面跟变量），并清理 `\left.` / `\right.`；修复 `\int_1^8 x^2 \operatorname{d}x` 等合法定积分报“无法识别这个数学表达式”的问题。扫描面板“插入”改为替换当前数学输入，连续扫描不再把两个公式拼在一起；手动 LaTeX、常数和函数面板仍保持光标处插入。
+- 复现：干净输入 `\int_1^8 x^2 dx`、用户截图公式区域的本地 OCR（`\int _ { 1}^{8} x^{2} d x`）、相册三重积分原图 OCR 均可计算（`511/3`、`170.33333333333`、`1/48`）；但在本地发现未加花括号的 `x^2` 配 `\operatorname{d}` 等 OCR 写法会触发与截图相同的短错误，且第二次扫描会追加到旧表达式（截图二）。截图无法恢复浏览器内实际保存的隐藏 LaTeX；若仍复现，需扫描面板中的 LaTeX 原文。
+- 自动化：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 56002）：197 项单元（26 文件）、57 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）与离线/模型检查。新增单元测试覆盖 9 种 OCR 微分写法（`511/3`）与带这些写法的三重积分（`1/48`）；新增 Playwright OCR 端到端用例验证已有 `2+2` 时扫描 `x+1=2` 会替换旧表达式。
+- 本地构建（JDK 21，clean release）：APK `LeCalc-1.47.apk` 144,213,920 字节（SHA-256 `965965AEE12343B41746C4C4F5C31BBD277ECD3ED4EABD169ED68352FFEC8275`）、AAB 144,729,049 字节（SHA-256 `AA6FB6B244E3F5D5BB9360BCDE2D057D54E8EF6C87DD28CC15FF3985A7064CBB`）；versionCode 48 / versionName 1.47；`apksigner` v2 通过，证书 `CN=LeCal`。
+- 真机：vivo Y50 5G（V2443A / Android 15 / WebView 126.0.6478.71）从 v1.46 覆盖安装到 v1.47（versionCode 48），保留设备数据与设置；本轮没有在 vivo 系统浏览器或微信内置浏览器重跑完整功能矩阵。
+- 测试覆盖更正：此前“全部功能、中英文、横屏与尺寸都已完整测试”的表述不准确。自动化是桌面 Chrome/Playwright 的视口矩阵与功能测试，真机验证是 Android 安装包和逍遥模拟器，**真实手机浏览器（微信内置、系统浏览器等）的完整回归仍未完成**；已在 [STATUS.md](STATUS.md) 作为 P1 待办登记。
+
 ### v1.46 第四十七轮（更新 AI 模型预设、修正 DeepSeek 识图判断；已发布）
 
 - 修复：各服务商预置和常用模型更新为当前官方模型（DeepSeek `deepseek-flash` / `deepseek-v4-pro`；OpenAI `gpt-6-astra` / `gpt-6.2-sol` / `gpt-6-luna`；Qwen `qwen4-max` / `qwen3.8-max` / `qwen3.8-flash` / `qwen3.7-plus`；Kimi `kimi-k3.1-pro` / `kimi-k3` / `kimi-k3.2-flash`；智谱 `glm-5.3` / `glm-5.3-flash` / `glm-5.3-flashx`；Gemini `gemini-4-argon` / `gemini-4-neon` / `gemini-4-hydrogen`；Anthropic `claude-opus-5-5` / `claude-sonnet-5-5` / `claude-haiku-5-5`）。`deepseek-flash` 的图片能力判断由 `unlikely` 改为 `likely`，DeepSeek 提示改为“deepseek-flash 支持图片输入；deepseek-v4-pro 请以服务商文档为准”；其他服务商提示同步更新，旧文本模型仍为 `unlikely`、未知模型保持 `unclear`（只提示、不阻止）。

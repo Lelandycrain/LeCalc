@@ -74,7 +74,7 @@ LeCalc 是一款本地优先的数学工作台：同一套 React/TypeScript 前�
     cd LeCalc
     pnpm install --frozen-lockfile
     pnpm typecheck
-    pnpm test           # 196 个单元测试
+    pnpm test           # 197 个单元测试
     pnpm build          # dist/ + PWA service worker + model-manifest.json
 
 本地开发与预览：
@@ -95,7 +95,7 @@ Playwright 配置使用系统 Chrome（channel: chrome）。没有 Chrome 时可
 
 1. `pnpm architecture:check`：检查 `src/core` 不依赖 React/Capacitor/DOM/浏览器存储
 2. `pnpm typecheck`
-3. `pnpm test`（当前 196 项）
+3. `pnpm test`（当前 197 项）
 4. `pnpm build`，随后断言 `dist` 中只有共享的单个 ORT WASM、没有 Vite 重复输出的 wasm
 5. Playwright 功能测试，默认连续跑 **2 轮**（可用 `--rounds=N` 调整）
 6. `scripts/check-layouts.mjs`：中文、English 各跑一次，26 种手机/平板/横屏尺寸 × 10 个工作区 × 2 种语言 = 520 项布局检查
@@ -182,7 +182,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、ONNX Runtime 与小型
 - 状态保存在 IndexedDB（设置、全局历史（含程序员与云端 AI 记录）、草稿、页面、图形、自定义函数、程序员偏好/记忆与云端 AI 配置与 API Key）；应用壳离线由 Workbox 缓存
 - 云端 AI 的纯协议在 `src/core/ai`（服务商预设、请求体、响应/SSE/JSON 解析与 LaTeX 修复），网络与流式传输门面在 `src/lib/aiSolver.ts`（OpenAI/Anthropic/Gemini 三种协议、测试连接），`src/lib/aiImage.ts`（图片压缩）与 `src/pages/CloudAiPage.tsx`（确认、流式预览、停止与结果界面）；每次发送题目内容前必须经过确认弹窗
 - 程序员计算器的纯逻辑在 `src/core/domain/programmer.ts`（BigInt 字长掩码、补码、进制解析与格式化、位运算、移位模式、表达式优先级），界面在 `src/pages/ProgrammerPage.tsx`；进制、字长、移位模式、进位与多槽记忆持久化在 `src/store/appStore.ts` 的 `programmer` 状态中，计算历史写入全局 `history`（workspace: 'programmer'），历史抽屉可筛选并回填。云端 AI 成功回答也会写入全局历史（workspace: 'ai'）
-- 核心分层：`src/core/{model,math,domain,input,ai}` 只放纯 TypeScript/纯数据，不依赖 React、DOM、Capacitor、Zustand、IndexedDB 或 Store（`scripts/check-architecture.mjs` 检查，已接入 `verify:all` 和 PR CI）；`src/lib/platform.ts`、`src/lib/modelPacks.ts`、OCR 引擎、MathLive/KaTeX 与页面组件留在平台/UI 层。架构检查已接入验证流程；当前为 196 项单元测试（26 个文件）与 56 项端到端测试。
+- 核心分层：`src/core/{model,math,domain,input,ai}` 只放纯 TypeScript/纯数据，不依赖 React、DOM、Capacitor、Zustand、IndexedDB 或 Store（`scripts/check-architecture.mjs` 检查，已接入 `verify:all` 和 PR CI）；`src/lib/platform.ts`、`src/lib/modelPacks.ts`、OCR 引擎、MathLive/KaTeX 与页面组件留在平台/UI 层。架构检查已接入验证流程；当前为 197 项单元测试（26 个文件）与 57 项端到端测试。
 - Android 资源审计：ORT 统一到 1.31.1 的 JSEP 运行时，扫描使用 `public/ort` 的单一 WASM；Vite 不再额外输出 hashed WASM。`scripts/audit-android-bundle.mjs` 用于检查 APK 中的模型/字体/ORT 体积，并断言只有一个共享 ORT WASM。
 - PWA 模型清单由 vite.config.ts 在构建时扫描 public/models 生成 model-manifest.json；模型按需下载逻辑在 src/lib/modelPacks.ts；更新提示在 src/app/pwaUpdate.ts
 
@@ -215,7 +215,7 @@ Web 构建会预缓存应用壳、字体、数学引擎、ONNX Runtime 与小型
     cd android
     .\gradlew.bat :app:assembleDebug
 
-APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 v1.46 为 `LeCalc-1.46.apk`）；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk`（当前为 `LeCalc-1.46-debug.apk`），不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
+APK 按 versionName 命名：本机自用下载的签名发布包位于 `android/app/build/outputs/apk/release/LeCalc-<versionName>.apk`（当前 v1.47 为 `LeCalc-1.47.apk`）；调试包额外带 `-debug` 后缀，位于 `android/app/build/outputs/apk/debug/LeCalc-<versionName>-debug.apk`（当前为 `LeCalc-1.47-debug.apk`），不要把它当作正式安装包分发。AAB 是上架应用商店用的发布格式（当前为 `app-release.aab`），不能直接安装到手机。本项目自带的 Gradle Wrapper 指向 Gradle 9.8.2 镜像（腾讯云），因为当前网络从 services.gradle.org 跳转 GitHub 时不可达；在外部环境可以改回官方地址。
 
 > 说明：`pnpm cap:sync` 会先清空生成的 `android/app/src/main/assets/public` 与 `android/app/build/intermediates/assets`，再把 `dist` 里的扫描模型同步进 Android assets；`android/app/src/main/assets/public/models` 应只有 `pix2text-mfr-1.5` 与 `NOTICE.md`。v1.1 尝试过的 Android 模型按需下载已撤回。
 

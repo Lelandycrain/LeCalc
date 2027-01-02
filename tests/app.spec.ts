@@ -251,6 +251,27 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.scan-quad-status')).toContainText(/纸张边缘|默认四角/);
   });
 
+  test('scanning a formula replaces the existing expression instead of appending', async ({ page }) => {
+    test.setTimeout(180000);
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    const field = page.locator('math-field').first();
+    await field.evaluate((el: any) => {
+      el.value = '2+2';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.getByRole('button', { name: '扫描输入', exact: true }).click();
+    await page.locator('.modal input[type=file]').nth(1).setInputFiles('fixtures/scan-xplus1.png');
+    await expect(page.locator('.scan-crop img')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: '识别整张图', exact: true }).click();
+    const result = page.locator('.scan-result textarea');
+    await expect(result).toBeVisible({ timeout: 120000 });
+    await expect(result).not.toHaveValue('');
+    await page.getByRole('button', { name: '插入', exact: true }).click();
+    await expect.poll(async () => field.evaluate((el: any) => el.getValue('latex')), { timeout: 10000 }).not.toContain('2+2');
+    await expect.poll(async () => field.evaluate((el: any) => el.getValue('latex')), { timeout: 10000 }).toContain('x');
+  });
+
   test('settings lists only the scanning model pack', async ({ page }) => {
     await page.goto('/#/calc');
     await page.getByRole('button', { name: '设置', exact: true }).first().click();

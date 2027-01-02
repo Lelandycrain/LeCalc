@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-02（v1.46）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-02（v1.47）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,15 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.47 第四十八轮（修复 OCR 微分写法导致的积分解析失败、扫描结果追加）
+
+- **定积分/OCR 微分写法**：`stripSizeCommands` 归一化 `\operatorname{d}`、`\operatorname*{d}`、`\operatorname d`、`\mathrm d`、`\textnormal{d}`、`\text{d}`、`\mbox{d}`、`{\rm d}`、`\mathbf{d}` 等常见微分写法为 `d`（仅当后面跟变量），并清理 `\left.`/`\right.` 无形定界符。修复 `\int_1^8 x^2 \operatorname{d}x` 等合法定积分因写法差异报“无法识别这个数学表达式”的问题；三重积分中提前写的微分也能正确排序。新增单元测试覆盖 9 种微分写法（结果 `511/3`）与带这些写法的三重积分（`1/48`）。
+- **扫描插入**：扫描面板的“插入”改为**替换当前数学输入**，避免连续扫描把两个公式拼成一个；手动 LaTeX 粘贴、常数和函数面板仍保持光标处插入。新增 Playwright OCR 端到端用例：已有 `2+2` 时扫描 `x+1=2`，断言旧表达式被替换；补充英文提示“已替换为识别结果，可继续修改”。
+- **复现与边界**：干净输入 `\int_1^8 x^2 dx`、把用户截图中的公式区域交给本地 OCR、以及相册三重积分原图的本地 OCR 结果均可正常计算（`511/3`、`1/48`）。但从截图无法恢复浏览器内实际保存的隐藏 LaTeX；本地发现未加花括号的 `x^2` 配合 `\operatorname{d}` 等 OCR 写法会触发与截图相同的短错误，且第二次扫描会追加到旧表达式（截图二）。这两类问题已修复；若仍可复现，需要扫描面板中的 LaTeX 原文才能继续定位。
+- **测试覆盖更正**：此前“全部功能、中英文、横屏与尺寸都已完整测试”的表述不准确。现有自动化是桌面 Chrome/Playwright 的 26 种视口布局矩阵和功能测试，真机验证是 Android 安装包（以及逍遥模拟器），**没有在真实手机浏览器（微信内置浏览器、厂商浏览器等）逐项验证所有功能、中英文、横屏、软键盘、文件/相机、下载/分享和 PWA 缓存更新**。本次手机网页版问题正是该缺口暴露；已把“真实手机浏览器完整回归”列回 [STATUS.md](docs/STATUS.md) 的待办。
+- **验证**：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 56002）：197 项单元（26 文件）、57 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。本地 clean 构建签名 APK `LeCalc-1.47.apk` 144,213,920 字节（SHA-256 `965965AEE12343B41746C4C4F5C31BBD277ECD3ED4EABD169ED68352FFEC8275`）、AAB 144,729,049 字节（SHA-256 `AA6FB6B244E3F5D5BB9360BCDE2D057D54E8EF6C87DD28CC15FF3985A7064CBB`）；versionCode 48 / versionName 1.47；`apksigner` v2 通过，证书 `CN=LeCal`。
+- **真机安装**：vivo Y50 5G（V2443A，Android 15，WebView 126.0.6478.71）从 v1.46 覆盖安装到 v1.47（versionCode 48），保留设备数据和设置。该版本 Web 行为由单元/Playwright 和本地 OCR 复现验证；本轮没有在 vivo 的系统浏览器或微信内置浏览器重跑完整功能矩阵，详见 [STATUS.md](docs/STATUS.md)。
 
 ### v1.46 第四十七轮（更新 AI 模型预设并修正 DeepSeek 识图判断）
 

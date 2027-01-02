@@ -769,6 +769,7 @@
   "先点一下数学输入框，再选择输入方式": "Tap the math input field first, then choose an input method",
   "没有找到正在编辑的数学输入框": "Couldn't find the math input field being edited",
   "公式已插入，可继续修改": "Formula inserted; you can keep editing it",
+  "已替换为识别结果，可继续修改": "Replaced with the recognized result; you can keep editing it",
   "先点一下数学输入框，或直接使用键盘输入": "Tap the math input field first, or just use the keyboard",
   "自定义函数（已定义": "Custom functions (",
   "个）": " defined)",
@@ -2196,5 +2197,5 @@
   "Web 版默认只预缓存应用壳与数学引擎。公式扫描模型会在首次使用时联网读取，也可以在这里提前下载，之后断网使用。已下载的模型只保存在本机浏览器缓存中。": "By default the Web version pre-caches only the app shell and math engine. The formula scanning model is fetched online on first use, or you can download it in advance here to use offline later. Downloaded models are stored only in this browser's local cache.",
   "表达式、历史、笔记、图形、图片和手写笔画都不离开设备。Web 版预缓存应用壳与数学引擎，扫描模型可在上一节按需下载并离线使用；Android APK 已内置扫描模型。": "Expressions, history, notes, graphs, images, and ink strokes never leave your device. The Web version pre-caches the app shell and math engine; the scanning model can be downloaded on demand in the section above for offline use. The Android APK includes the scanning model.",
   "识别完成后，可在右侧逐条修改 LaTeX，再点对应“插入”。扫描针对印刷体公式。": "When recognition finishes, edit each LaTeX result on the right, then click its \"Insert\". Scanning is for printed formulas.",
-  "LeCalc v1.46 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。": "LeCalc v1.46 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning runs on a local ONNX model."
+  "LeCalc v1.47 · 计算、程序员、求解、绘图、统计、矩阵与向量、数据表格、工具、笔记与可选的云端 AI，支持多格式导出与分享。数值与解析由 Compute Engine、Nerdamer 驱动，输入由 MathLive 承载；印刷公式扫描在本机 ONNX 模型上运行。": "LeCalc v1.47 · Calculate, Programmer, Solve, Graph, Statistics, Matrix & Vector, Data table, Tools, Notes, and optional Cloud AI, with multi-format export and sharing. Numeric and symbolic computation is powered by Compute Engine and Nerdamer, with input by MathLive; printed-formula scanning runs on a local ONNX model."
 }

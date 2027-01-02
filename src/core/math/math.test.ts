@@ -125,6 +125,23 @@ describe('numeric calculation', () => {
     expect(sum.exactLatex.replace(/\s/g, '')).toMatch(/n|frac/);
     expect(calc('\\lim_{x\\to0}\\frac{\\sin x}{x}', 'RAD').exactPlain).toContain('1');
   });
+  it('evaluates definite and iterated integrals with OCR differential spellings', () => {
+    for (const latex of [
+      '\\int_{1}^{8} x^2 \\operatorname{d}x',
+      '\\int_{1}^{8} x^2 \\operatorname{d} x',
+      '\\int_{1}^{8} x^2 \\operatorname*{d} x',
+      '\\int_{1}^{8} x^2 \\operatorname d x',
+      '\\int_{1}^{8} x^2 \\mathrm d x',
+      '\\int_{1}^{8} x^2 \\textnormal{d} x',
+      '\\int_{1}^{8} x^2 {\\rm d} x',
+      '\\int_{1}^{8} x^2 \\mathbf{d} x',
+      '\\int_{1}^{8} x^2 \\left.dx\\right.',
+    ]) expect(calc(latex).exactPlain, latex).toBe('511/3');
+    expect(calc('\\int_0^1 x^2 \\text{d}x').exactPlain).toBe('1/3');
+    expect(calc('\\int_0^1 x^2 \\mbox{d}x').exactPlain).toBe('1/3');
+    const triple = calc('\\int_0^1 \\operatorname{d}x \\int_0^{(1-x)/2} \\operatorname{d}y \\int_0^{1-x-2y} z \\operatorname{d}z');
+    expect(triple.exactPlain.replace(/\\s/g, '')).toBe('1/48');
+  });
   it('reports helpful failures', () => {
     expect(calculateLatex('2+', 'DEG')).toMatchObject({ ok: false, code: 'incomplete' });
     expect(calculateLatex('\\frac{1}{0}', 'DEG')).toMatchObject({ ok: false, code: 'division-by-zero' });

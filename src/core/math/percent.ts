@@ -2,8 +2,25 @@ export type PercentMode = 'calculator' | 'absolute';
 
 const ABS_PERCENT = '\\times\\frac{1}{100}';
 
-export function stripSizeCommands(latex: string): string {
+/**
+ * OCR and math keyboards spell the differential in several ways: d, \mathrm d,
+ * \operatorname{d}, \operatorname*{d}, \textnormal{d}, {\rm d}, or styled d.
+ * Normalize only a styled single d followed by a variable, so an ordinary
+ * styled variable is left alone. This keeps integrals parseable and also lets
+ * the early-differential reordering see the same d token.
+ */
+function normalizeStyledDifferential(latex: string): string {
+  const followedByVariable = String.raw`(?=\s*(?:\\[,;!]\s*)*[A-Za-z])`;
   return latex
+    .replace(new RegExp(String.raw`\\(?:mathrm|mathbf|mathit|mathsf|mathtt|mathcal|operatorname|text|textnormal|mbox)\s*\*?\s*\{\s*d\s*\}` + followedByVariable, 'g'), 'd')
+    .replace(new RegExp(String.raw`\\operatorname\s*\*?\s+d` + followedByVariable, 'g'), 'd')
+    .replace(/\\mathrm\s+d(?=\s*(?:\\[,;!]\s*)*[A-Za-z])/g, 'd')
+    .replace(/\{\s*\\rm\s+d\s*\}(?=\s*(?:\\[,;!]\s*)*[A-Za-z])/g, 'd');
+}
+
+export function stripSizeCommands(latex: string): string {
+  return normalizeStyledDifferential(latex)
+    .replace(/\\(?:left|right)\s*\./g, '')
     .replace(/\\left(?![a-zA-Z])/g, '')
     .replace(/\\right(?![a-zA-Z])/g, '')
     .replace(/\\displaystyle/g, '')
