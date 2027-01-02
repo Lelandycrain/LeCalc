@@ -638,9 +638,15 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .share-card__header .brand { color: #b34113; }
 .share-card__header .brand__mark { width: 30px; height: 30px; }
 .share-card__body { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 22px 0 18px; text-align: center; }
-.share-card__expression { max-width: 100%; color: #4a5460; font-size: 1.1rem; overflow-x: auto; }
+.share-card__expression { display: flex; align-items: center; width: 100%; max-width: 100%; color: #4a5460; font-size: 1.1rem; overflow-x: auto; }
+.share-card__expression > .math-formula { flex: 0 0 auto; margin: 0 auto; max-width: none; white-space: nowrap; }
+.share-card__expression .katex-html { white-space: nowrap; }
 .share-card__expression .katex { font-size: 1.1em; }
-.share-card__result { display: flex; align-items: center; justify-content: center; gap: 11px; max-width: 100%; color: #18212b; font-size: 1.45rem; overflow-x: auto; }
+.share-card__result { display: flex; align-items: center; justify-content: flex-start; gap: 11px; width: 100%; max-width: 100%; color: #18212b; font-size: 1.45rem; overflow-x: auto; }
+.share-card__result > :first-child { margin-left: auto; }
+.share-card__result > :last-child { margin-right: auto; }
+.share-card__result .math-formula { flex: 0 0 auto; max-width: none; overflow: visible; white-space: nowrap; }
+.share-card__result .katex-html { white-space: nowrap; }
 .share-card__result .katex { font-size: 1.55em; }
 .share-card__relation { color: #b34113; font-family: var(--font-math); font-size: 1.6rem; flex: 0 0 auto; }
 .share-card__footer { display: flex; justify-content: space-between; gap: 10px; color: #8d7c66; font-family: var(--font-notes); font-size: 0.72rem; }

@@ -43,6 +43,42 @@ test.describe('LeCalc core workspaces', () => {
     await expect(page.locator('.history-item')).toHaveCount(1);
   });
 
+  test('share image keeps the whole expression inside a stable card width', async ({ page }) => {
+    await page.addInitScript(() => {
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: any[]) => {
+        if (timeout === 80) return nativeSetTimeout(handler, 2000, ...args);
+        return nativeSetTimeout(handler, timeout, ...args);
+      }) as typeof window.setTimeout;
+    });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    for (const label of ['5', '乘以', '3', '等于']) await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('.result-panel__value')).toContainText('15', { timeout: 8000 });
+    await page.getByRole('button', { name: '分享', exact: true }).click();
+    await page.getByRole('tab', { name: '图片卡片' }).click();
+    const layout = await page.locator('.share-card__expression').evaluate(el => {
+      const body = el.closest('.share-card__body');
+      const container = el.getBoundingClientRect();
+      const bases = Array.from(el.querySelectorAll('.katex-base')).map(base => {
+        const rect = base.getBoundingClientRect();
+        return { top: Math.round(rect.top), left: rect.left, right: rect.right };
+      });
+      return {
+        width: container.width,
+        containerLeft: container.left,
+        containerRight: container.right,
+        bodyWidth: body?.getBoundingClientRect().width ?? 0,
+        bases
+      };
+    });
+    expect(layout.bases.length).toBeGreaterThan(0);
+    expect(layout.width).toBeGreaterThan(layout.bodyWidth * 0.9);
+    expect(new Set(layout.bases.map(base => base.top)).size).toBe(1);
+    expect(layout.bases.every(base => base.left >= layout.containerLeft && base.right <= layout.containerRight + 0.5)).toBe(true);
+    await expect(page.locator('.share-card-image')).toBeVisible({ timeout: 15000 });
+  });
+
   test('equation solving, graphing, notes and conversion are functional', async ({ page }) => {
     await page.goto('/#/solve');
     await page.getByRole('button', { name: /解一元二次方程/ }).click();

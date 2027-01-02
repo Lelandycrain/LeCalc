@@ -11,6 +11,20 @@ import { useToastStore } from '../store/toastStore';
 type ShareFormat = 'plain' | 'markdown' | 'latex' | 'image';
 type ShareNotice = { tone: 'success' | 'error'; text: string };
 
+/** html-to-image lays the card out again with embedded fonts; wait for the
+ * KaTeX faces and the next two frames so a trailing glyph cannot be measured
+ * before those fonts settle (seen intermittently in the WeChat WebView). */
+async function waitForShareFonts() {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  const fontWork = Promise.allSettled([
+    document.fonts.load('1em KaTeX_Main', '0123456789×·=+-/'),
+    document.fonts.load('1em KaTeX_Math', 'x'),
+    document.fonts.load('1em KaTeX_AMS', '∈∞')
+  ]).then(() => document.fonts.ready);
+  await Promise.race([fontWork, new Promise<void>(resolve => window.setTimeout(resolve, 2000))]);
+  await new Promise<void>(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
+}
+
 export function ShareSheet() {
   const request = useAppStore(state => state.shareRequest);
   const close = useAppStore(state => state.closeShare);
@@ -68,6 +82,7 @@ export function ShareSheet() {
 
   const makeImage = async (): Promise<string | null> => {
     if (!cardRef.current) return null;
+    await waitForShareFonts();
     // The share card uses system UI fonts (see .share-card) so only the math
     // fonts used by KaTeX have to be embedded. This keeps exports sharp while
     // avoiding the multi-second embed of the full Noto/LXGW font families.
