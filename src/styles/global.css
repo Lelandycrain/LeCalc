@@ -621,10 +621,17 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .info-tile p { margin: 0; font-size: 0.74rem; line-height: 1.6; }
 
 /* ---------- share ---------- */
+.share-hint { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface-2); color: var(--muted); font-size: 0.74rem; line-height: 1.55; }
+.share-hint > svg { flex: 0 0 auto; margin-top: 2px; color: var(--accent-deep); }
+.share-hint strong { display: block; margin-bottom: 2px; color: var(--ink-2); font-size: 0.78rem; font-weight: 650; }
+.share-hint p { margin: 0; }
 .share-options { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 12px; }
 .share-preview { padding: 15px; border: 1px solid var(--line-soft); border-radius: 20px; background: var(--surface-2); max-height: 48dvh; overflow: auto; }
 .share-preview__text { margin: 0; padding: 14px; border-radius: 13px; background: var(--surface); color: var(--ink-2); font-size: 0.79rem; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .share-note { margin: 11px 2px 0; color: var(--muted); font-size: 0.74rem; line-height: 1.55; }
+.share-feedback { margin: 11px 0 0; padding: 9px 12px; border-radius: 13px; font-size: 0.76rem; line-height: 1.55; }
+.share-feedback--success { background: var(--success-soft); color: var(--success); }
+.share-feedback--error { background: var(--danger-soft); color: var(--danger); }
 .share-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 16px; }
 .share-card { --font-ui: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; --font-notes: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; --font-math: 'Cambria Math', 'STIX Two Math', serif; width: 100%; min-height: 255px; display: flex; flex-direction: column; padding: 24px 26px 18px; border: 1px solid #e6daca; border-radius: 22px; background: #fbf6ed; color: #18212b; box-shadow: 0 16px 36px -24px rgba(72, 45, 16, 0.35); font-family: var(--font-ui); }
 .share-card__header { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: #806f5a; font-size: 0.68rem; letter-spacing: 0.04em; }

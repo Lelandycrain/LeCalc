@@ -7,9 +7,13 @@ test.describe('LeCalc core workspaces', () => {
     await page.goto('/#/calc');
     await page.waitForSelector('math-field');
     for (const label of ['2', '加上', '3', '乘以', '4', '等于']) {
-      await page.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('button', { name: label, exact: true }).click();
     }
     await expect(page.locator('.result-panel__value')).toContainText('14', { timeout: 8000 });
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'share', { value: async () => undefined, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    });
     await page.locator('.calc-result .copy-menu__split .tool-button').first().click();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toContain('14');
@@ -26,8 +30,8 @@ test.describe('LeCalc core workspaces', () => {
     ]);
     expect(download.suggestedFilename()).toBe('lecalc-result.png');
     await page.evaluate(() => {
-      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
-      Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'share', { value: () => Promise.reject(new Error('sharing unavailable')), configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
     });
     const [shareDownload] = await Promise.all([
       page.waitForEvent('download', { timeout: 15000 }),
@@ -2022,4 +2026,41 @@ test.describe('LeCalc core workspaces', () => {
     }
   });
 
+});
+
+test.describe('mobile WeChat share fallback', () => {
+  test.use({
+    userAgent: 'Mozilla/5.0 (Linux; Android 15; V2443A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.6478.71 Mobile Safari/537.36 MicroMessenger/8.0.50.2701(0x28003253) WeChat/arm64 Weixin NetType/WIFI Language/zh_CN ABI/arm64',
+    viewport: { width: 360, height: 800 }
+  });
+
+  test('copies text with clear guidance and offers long-press image sharing', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    });
+    await page.goto('/#/calc');
+    await page.waitForSelector('math-field');
+    for (const label of ['2', '加上', '3', '乘以', '4', '等于']) {
+      await page.getByRole('button', { name: label, exact: true }).click();
+    }
+    await expect(page.locator('.result-panel__value')).toContainText('14', { timeout: 8000 });
+    await page.getByRole('button', { name: '分享', exact: true }).click();
+    await expect(page.locator('.share-sheet')).toBeVisible();
+    await expect(page.locator('.share-hint')).toContainText('微信内请这样分享');
+    await expect(page.locator('.share-hint')).toContainText('在浏览器中打开');
+    await expect(page.locator('.share-actions').getByRole('button', { name: '分享', exact: true })).toHaveCount(0);
+    await page.locator('.share-actions').getByRole('button', { name: '复制内容', exact: true }).click();
+    await expect(page.locator('.share-feedback')).toContainText('已复制。回到聊天窗口');
+    await expect(page.locator('.share-actions').getByRole('button', { name: '已复制', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('14');
+    await page.getByRole('tab', { name: '图片卡片' }).click();
+    await expect(page.locator('.share-card-image')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.share-hint')).toContainText('长按下方图片');
+    await expect(page.locator('.share-note')).toContainText('转发给朋友');
+    await expect(page.locator('.share-actions').getByRole('button', { name: '分享', exact: true })).toHaveCount(0);
+    await expect(page.locator('.share-actions')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '保存图片' })).toHaveCount(0);
+  });
 });

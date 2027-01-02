@@ -6,6 +6,39 @@ import { Filesystem, Directory } from '@capacitor/filesystem';
 
 export const isNative = () => Capacitor.isNativePlatform();
 
+function hasNavigatorShare(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+}
+
+function isShareCancel(error: unknown): boolean {
+  const name = error && typeof error === 'object' && 'name' in error ? String((error as { name?: unknown }).name || '') : '';
+  const message = String(error);
+  return /abort|cancel/i.test(name + ' ' + message);
+}
+
+/** Whether a share action can open the platform share UI instead of only copying. */
+export function canShareText(): boolean {
+  return isNative() || hasNavigatorShare();
+}
+
+/** Whether the current browser can share a generated PNG file. */
+export function canShareImageFile(): boolean {
+  if (isNative()) return true;
+  if (!hasNavigatorShare() || typeof navigator.canShare !== 'function' || typeof File === 'undefined') return false;
+  try {
+    const probe = new File([new Uint8Array([0])], 'lecalc-share.png', { type: 'image/png' });
+    return navigator.canShare({ files: [probe] });
+  } catch {
+    return false;
+  }
+}
+
+/** WeChat's in-app browser can forward a long-pressed image but cannot open Web Share. */
+export function isWeChatMobileBrowser(userAgent?: string): boolean {
+  const ua = userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  return /MicroMessenger/i.test(ua) && /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+}
+
 /** Resolve a bundled asset (runtime wasm, icons, fonts) against the app's base URL. */
 export function assetUrl(path: string): string {
   return new URL(path.replace(/^\/+/, ''), document.baseURI).href;
@@ -44,22 +77,22 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export async function shareText(payload: { title?: string; text: string }): Promise<'shared' | 'copied' | 'failed'> {
+export async function shareText(payload: { title?: string; text: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   try {
     if (isNative()) {
       await Share.share({ title: payload.title, text: payload.text, dialogTitle: payload.title });
       return 'shared';
     }
   } catch (error) {
-    if (String(error).toLowerCase().includes('cancel')) return 'failed';
+    if (isShareCancel(error)) return 'cancelled';
   }
   try {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    if (hasNavigatorShare()) {
       await navigator.share({ title: payload.title, text: payload.text });
       return 'shared';
     }
   } catch (error) {
-    if (String(error).toLowerCase().includes('abort')) return 'failed';
+    if (isShareCancel(error)) return 'cancelled';
   }
   return (await copyText(payload.text)) ? 'copied' : 'failed';
 }
@@ -128,7 +161,7 @@ function dataUrlToBase64(dataUrl: string): string {
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
 }
 
-export async function shareImage(dataUrl: string, filename: string, title: string): Promise<'shared' | 'downloaded' | 'failed'> {
+export async function shareImage(dataUrl: string, filename: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled' | 'failed'> {
   if (isNative()) {
     try {
       const written = await Filesystem.writeFile({
@@ -138,22 +171,25 @@ export async function shareImage(dataUrl: string, filename: string, title: strin
       });
       await Share.share({ title, files: [written.uri], dialogTitle: title });
       return 'shared';
-    } catch {
+    } catch (error) {
       // Do not fall through to an <a download> inside Android WebView: it silently does nothing.
-      return 'failed';
+      return isShareCancel(error) ? 'cancelled' : 'failed';
     }
   }
   try {
     const blob = await (await fetch(dataUrl)).blob();
     const file = new File([blob], filename, { type: 'image/png' });
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+    if (hasNavigatorShare() && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
       await navigator.share({ title, files: [file] });
       return 'shared';
     }
   } catch (error) {
-    if (String(error).toLowerCase().includes('abort')) return 'failed';
+    if (isShareCancel(error)) return 'cancelled';
     // otherwise fall through to download
   }
+  // WeChat blocks <a download> for generated data URLs and only offers image
+  // forwarding through a long-press; do not claim a download that did not happen.
+  if (isWeChatMobileBrowser()) return 'failed';
   try {
     const blob = await (await fetch(dataUrl)).blob();
     downloadBlob(filename, blob);
