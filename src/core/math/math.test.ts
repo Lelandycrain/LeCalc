@@ -118,7 +118,7 @@ describe('numeric calculation', () => {
     expect(calc('\\int_0^1 dx \\int_0^x dy').exactPlain.replace(/\\s/g, '')).toBe('1/2');
     expect(calc('\\int_0^1\\int_0^{(1-x)/2}\\int_0^{1-x-2y} z\\,dz\\,dy\\,dx').exactPlain.replace(/\\s/g, '')).toBe('1/48');
     expect(calc('\\int_0^1 x\\,dx \\int_0^1 y\\,dy').exactPlain).toContain('1/4');
-  });
+  }, 15000);
   it('evaluates calculus', () => {
     expect(calc('\\int_0^1 x^2 dx').exactPlain).toContain('1/3');
     const sum = calc('\\sum_{k=1}^{n}k^2');

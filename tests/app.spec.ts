@@ -2049,7 +2049,7 @@ test.describe('mobile WeChat share fallback', () => {
     await page.getByRole('button', { name: '分享', exact: true }).click();
     await expect(page.locator('.share-sheet')).toBeVisible();
     await expect(page.locator('.share-hint')).toContainText('微信内请这样分享');
-    await expect(page.locator('.share-hint')).toContainText('在浏览器中打开');
+    await expect(page.locator('.share-hint')).not.toContainText('在浏览器中打开');
     await expect(page.locator('.share-actions').getByRole('button', { name: '分享', exact: true })).toHaveCount(0);
     await page.locator('.share-actions').getByRole('button', { name: '复制内容', exact: true }).click();
     await expect(page.locator('.share-feedback')).toContainText('已复制。回到聊天窗口');
