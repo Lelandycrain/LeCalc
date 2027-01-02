@@ -26,6 +26,7 @@
 - **测试覆盖更正**：此前“全部功能、中英文、横屏与尺寸都已完整测试”的表述不准确。现有自动化是桌面 Chrome/Playwright 的 26 种视口布局矩阵和功能测试，真机验证是 Android 安装包（以及逍遥模拟器），**没有在真实手机浏览器（微信内置浏览器、厂商浏览器等）逐项验证所有功能、中英文、横屏、软键盘、文件/相机、下载/分享和 PWA 缓存更新**。本次手机网页版问题正是该缺口暴露；已把“真实手机浏览器完整回归”列回 [STATUS.md](docs/STATUS.md) 的待办。
 - **验证**：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 56002）：197 项单元（26 文件）、57 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。本地 clean 构建签名 APK `LeCalc-1.47.apk` 144,213,920 字节（SHA-256 `965965AEE12343B41746C4C4F5C31BBD277ECD3ED4EABD169ED68352FFEC8275`）、AAB 144,729,049 字节（SHA-256 `AA6FB6B244E3F5D5BB9360BCDE2D057D54E8EF6C87DD28CC15FF3985A7064CBB`）；versionCode 48 / versionName 1.47；`apksigner` v2 通过，证书 `CN=LeCal`。
 - **真机安装**：vivo Y50 5G（V2443A，Android 15，WebView 126.0.6478.71）从 v1.46 覆盖安装到 v1.47（versionCode 48），保留设备数据和设置。该版本 Web 行为由单元/Playwright 和本地 OCR 复现验证；本轮没有在 vivo 的系统浏览器或微信内置浏览器重跑完整功能矩阵，详见 [STATUS.md](docs/STATUS.md)。
+- **发布**：`v1.47` tag 位于 commit `3c6395b`；Release workflow run `53242195648` 成功，官方附件 `LeCalc-1.47.apk` 144,213,920 字节（SHA-256 `cd8201fa70b842e83a6af8468762b06d231aee3f90cd4cf4cce1660d10614ef2`）；Pages workflow run `53242002681` 成功，站点返回 200（主 JS `assets/index-QnDBILCM.js`）。
 
 ### v1.46 第四十七轮（更新 AI 模型预设并修正 DeepSeek 识图判断）
 
