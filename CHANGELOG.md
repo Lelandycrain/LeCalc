@@ -1,6 +1,6 @@
 # LeCalc 更新历史
 
-最后更新：2027-01-02（v1.50）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
+最后更新：2027-01-02（v1.51）。本文件只记录各版本的功能变更，是历史记录而不是当前待办；当前未完成事项见 [docs/STATUS.md](docs/STATUS.md)，发布与验证记录见 [docs/RELEASE_HISTORY.md](docs/RELEASE_HISTORY.md)。
 
 ## 文档再收敛（2027-01-01）
 
@@ -17,6 +17,15 @@
 - [docs/RELEASE.md](docs/RELEASE.md) 只保留发布流程、上架资料与检查清单；发布阻塞项移入 STATUS，逐版本验证与 CI 记录移入 RELEASE_HISTORY。
 - 纯文档整理：未修改应用代码、版本号、APK 或 CI 行为。
 ## 版本记录（按新到旧）
+
+### v1.51 第五十二轮（Android 无目标分享自动复制；相机权限拒绝提示；已发布）
+
+- **无目标分享**：Android 原生分享文本前新增目标检测：`ShareTargetsPlugin` 通过 `PackageManager.queryIntentActivities(ACTION_SEND, MATCH_DEFAULT_ONLY)` 检查 `text/plain` 是否有接收方，`AndroidManifest.xml` 增加对应 `<queries>` 以适配 Android 11+ 包可见性。无目标时 `shareText` 直接调用原生剪贴板并返回已复制，界面显示“系统分享不可用，内容已复制”，不再打开没有应用的系统分享器后再报“已取消分享”。有目标时继续打开系统分享器；用户取消仍提示“已取消分享”，不覆盖剪贴板。
+- **相机权限**：扫描公式的相机文件输入监听 `cancel` 事件，并在 Android 原生下用 `Camera.checkPermissions()` 区分权限未授予与普通取消。未授权时提示“没有获得相机权限。请在系统设置中允许 LeCalc 使用相机后重试，或改用“从相册 / 文件选择”。”；已授权但取消拍照时提示“没有选择图片。可以重试“拍照”，或改用“从相册 / 文件选择”。”。拍照和相册选择的成功路径未改。该提示依赖文件输入的 `cancel` 事件；实测 WebView 113 会派发，MEmu 的 WebView 104 不派发，旧 WebView 上可能仍无提示。
+- **自动化**：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 50325）：210 项单元（26 文件）、61 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查；`pnpm audit:android` 通过（模型 9 文件、单个共享 ORT WASM）。新增 3 项原生分享回退单元测试与 1 项相机取消提示 E2E 用例。
+- **模拟器复测**：v1.51 正式 release APK 在 MEmu（MI 9 / Android 9 / WebView 104）上禁用全部文本分享目标后，点分享直接提示“系统分享不可用，内容已复制”且输入框粘贴得到 `8 * 7 = 56`；恢复目标后系统分享器可打开。Android 14 AVD（WebView 113）确认有分享目标时 `<queries>` 生效并打开系统选择器；撤销相机权限后拒绝弹窗无崩溃，连续拒绝后仍会提示相机权限不足，`pm grant` 重新授权后系统相机 App 可重新打开。vivo 真机本轮未重新撤销相机权限或做全量回归。
+- **本地构建（JDK 21，clean release）**：APK `LeCalc-1.51.apk` 144,218,488 字节（SHA-256 `721C82DC110C9AD37418D7F524D82629A732DC7DB4A48355F9B368EE2E8C9063`）、AAB `app-release.aab` 144,734,222 字节（SHA-256 `EE06EDD278D31655D5D176E4A2EFD984E9B0978E54DD46F11123781715F9A96A`）；versionCode 52 / versionName 1.51；`apksigner` v2 通过，证书 `CN=LeCal`；`pnpm audit:android` 通过。
+- **发布**：`v1.51` tag 位于 commit `d1ccaf9`；Release workflow run `53299806309` 成功，官方附件 `LeCalc-1.51.apk` 144,218,488 字节（GitHub asset digest `sha256:4b330c8d9be57e76cfbc54e76f4141c1341fb38025cb97c513c835ba7616ba43`）；Pages workflow run `53299806004` 成功，公开站点返回 200，主 JS `assets/index-CpXrlhJl.js`。
 
 ### v1.50 第五十一轮（修复定积分键盘模板与 dx 之间缺少分隔）
 

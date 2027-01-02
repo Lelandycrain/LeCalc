@@ -4,6 +4,15 @@
 
 ## 各版本验证结果
 
+### v1.51 第五十二轮（Android 无目标分享自动复制；相机权限拒绝提示；已发布）
+
+- 修复：Android 原生文本分享先通过新增的 `ShareTargetsPlugin` 查询 `ACTION_SEND`/`text/plain` 目标（`MATCH_DEFAULT_ONLY`），并在 AndroidManifest 加入对应 `<queries>`；没有目标时直接复制文本并提示“系统分享不可用，内容已复制”，不再打开空分享器后显示“已取消分享”。有目标时仍打开系统分享器；取消仍不复制。扫描公式的相机输入监听 `cancel` 事件，并用 `Camera.checkPermissions()` 区分权限未授予与普通取消：未授权时提示到系统设置允许相机权限或改用相册；已授权但取消拍照时提示没有选择图片。
+- 自动化：`pnpm verify:all --rounds=2` 通过（`VERIFY_ALL_PASSED rounds=2 offline=true`，端口 50325）：210 项单元（26 文件）、61 项 Playwright × 2、中文/English 各 260 项布局（共 520 项）、离线/模型检查。新增 3 项原生分享回退单元测试与 1 项相机取消提示 Playwright 用例；`pnpm typecheck` 与 `pnpm audit:android` 通过（模型 9 文件、单个共享 ORT WASM）。
+- 本地构建（JDK 21，clean release）：APK `LeCalc-1.51.apk` 144,218,488 字节（SHA-256 `721C82DC110C9AD37418D7F524D82629A732DC7DB4A48355F9B368EE2E8C9063`）、AAB `app-release.aab` 144,734,222 字节（SHA-256 `EE06EDD278D31655D5D176E4A2EFD984E9B0978E54DD46F11123781715F9A96A`）；versionCode 52 / versionName 1.51；`apksigner` v2 通过，证书 `CN=LeCal`。
+- 模拟器复测：MEmu v1.51 release（MI 9 / Android 9 / WebView 104）禁用全部文本分享目标（查询 `No activities found`）后，点分享直接显示“系统分享不可用，内容已复制”，不打开系统选择器；清空输入后粘贴得到 `8 * 7 = 56`。恢复目标后查询 20 个 Activity，分享再次打开系统选择器。Android 14 AVD（API 34 / WebView 113）确认 6 个目标包可见并打开系统分享面板；撤销相机权限后首次拒绝无崩溃，连续两次拒绝后第三次点击无系统弹窗但仍通过无障碍事件记录到应用提示“没有获得相机权限。请在系统设置中允许 LeCalc 使用相机后重试，或改用“从相册 / 文件选择”。”；`pm grant` 重新授权后系统相机 App 可重新打开。相机提示依赖文件输入 `cancel` 事件，WebView 104 不派发该事件，旧 WebView 上可能仍无提示；vivo 真机未在本轮撤销权限或升级到 v1.51。
+- 清理：MEmu 和 Android 14 AVD 均清空应用数据、恢复测试包的启用/显示/权限设置，并关闭模拟器；未修改 vivo 手机上的数据、权限或 API Key。
+- 发布：`v1.51` tag 位于 commit `d1ccaf9`；Release workflow run `53299806309` 成功，官方附件 `LeCalc-1.51.apk` 144,218,488 字节，GitHub asset digest `sha256:4b330c8d9be57e76cfbc54e76f4141c1341fb38025cb97c513c835ba7616ba43`（本地 clean 构建同大小，SHA-256 `721C82DC110C9AD37418D7F524D82629A732DC7DB4A48355F9B368EE2E8C9063`）；Pages workflow run `53299806004` 成功，公开站点返回 200，主 JS `assets/index-CpXrlhJl.js`。
+
 ### v1.50 第五十一轮（修复定积分键盘模板与 dx 之间缺少分隔；已发布）
 
 - 复现：用“微积分 → 定积分”模板填入 `1`、`5`、`x^2` 后，MathLive 把单个数字指数序列化为不带花括号的 `x^2`，模板末尾直接跟 `dx`，实际得到 `\int_{1}^{5}x^2dx`，网页、微信网页与共用同一 Web 资源的 Android 端均报“无法识别这个数学表达式”。对照验证 `\int_{1}^{5}x^{2}dx`、`\int_{1}^{5}x^2\,dx`、`\int_{1}^{5} x^2 dx` 都能算出 `124/3`（`41.333333333333`）。
